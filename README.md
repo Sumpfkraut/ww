@@ -6,9 +6,11 @@ Werwolf im Browser für bis zu 11 Personen (10 Spieler und Erzähler) mit Webcam
 
 1. Wer den Raum zuerst betritt, ist Erzähler und sitzt in der Mitte. In der Lobby lässt sich das Amt weitergeben (Maus auf eine Person, «Erzählen lassen»).
 2. Ab 7 Personen (mit Erzähler) meldet der Erzähler den Raum bereit. Dann kommt niemand Neues mehr herein, bis er ihn wieder öffnet.
-3. In den Einstellungen wählt er 1 bis 4 Werwölfe (Standard 2), welche Sonderrollen dabei sind und die Gesinnung jeder Rolle. Alle übrigen Spieler sind Dorfbewohner.
+3. In den Einstellungen wählt er 1 bis 4 Werwölfe (Standard 2), welche Sonderrollen dabei sind und die Gesinnung von Seherin, Hexe, Jäger und Amor (bei Werwolf, Arzt und Dorfbewohner ist sie fest). Alle übrigen Spieler sind Dorfbewohner.
 4. «Zufällig verteilen» mischt die Rollen. Nur der Erzähler sieht sie und kann sie per Klick auf ein Rollenschild ändern. Ist eine Sonderrolle schon vergeben, tauschen die beiden.
 5. «Spiel starten» zeigt jedem die eigene Rolle. Es bleibt Tag, bis der Erzähler die Nacht einläutet. Nachts weckt er eine Rolle nach der anderen.
+
+Zum Testen füllt «Mit Bots füllen» alle freien Plätze. Bots tun nichts, weichen echten Leuten und lassen sich mit einem Klick wieder entfernen.
 
 ## Rollen
 

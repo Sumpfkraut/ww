@@ -6,6 +6,7 @@ export const MAX_WOLVES = 4;
 export const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor']; // je höchstens einmal
 export const ROLES = ['villager', 'werewolf', ...SPECIALS];
 const SIDES = ['good', 'evil', 'neutral'];
+const FIXED_SIDES = ['werewolf', 'doctor', 'villager']; // Gesinnung nicht wählbar
 
 const defaults = () => ({
   wolves: 2,
@@ -46,14 +47,18 @@ export class Room {
   // Wer neu lädt, bekommt eine neue id. Der key bleibt gleich, darum merkt sich das Spiel nur keys.
   byKey(key) { return this.players.find((p) => p.key === key); }
   idOf(key) { return this.byKey(key)?.id ?? null; }
-  get online() { return this.players.filter((p) => p.online); }
+  get online() { return this.players.filter((p) => p.online && !p.bot); }
   get village() { return this.players.filter((p) => p.id !== this.narratorId); }
 
   // Liefert den Spieler oder den Grund, warum er nicht hereinkommt.
   add({ name, token, send = () => {} }) {
     const seat = token ? this.players.findIndex((p) => p.token === token) : -1;
     if (seat < 0 && this.ready) return 'locked';
-    if (seat < 0 && this.players.length >= MAX_PLAYERS) return 'full';
+    if (seat < 0 && this.players.length >= MAX_PLAYERS) {
+      const bot = this.players.findLast((p) => p.bot); // Bots machen Platz für echte Leute
+      if (!bot) return 'full';
+      this.players.splice(this.players.indexOf(bot), 1);
+    }
     const id = this.nextId++;
     const player = {
       id, key: id, name, token, send, online: true, mic: false, cam: false,
@@ -72,10 +77,19 @@ export class Room {
     return player;
   }
 
+  // Bots sitzen nur da, damit man allein testen kann. Sie wählen nie etwas.
+  fillBots() {
+    for (let n = 1; this.players.length < MAX_PLAYERS; n++) {
+      const name = `Bot ${n}`;
+      if (!this.players.some((p) => p.name === name)) this.add({ name }).bot = true;
+    }
+  }
+
   remove(id) {
     this.players = this.players.filter((p) => p.id !== id);
+    if (this.players.every((p) => p.bot)) this.players = []; // Bots allein halten keinen Raum offen
     if (this.narratorId === id) {
-      this.narratorId = (this.online[0] ?? this.players[0])?.id ?? null;
+      this.narratorId = (this.online[0] ?? this.players.find((p) => !p.bot))?.id ?? null;
       this.reset(); // Ohne den bisherigen Erzähler ist die Partie nicht zu retten.
     }
     if (this.phase === 'lobby') this.reset();
@@ -119,6 +133,12 @@ export class Room {
         this.ready = ready;
         return true;
       }
+      case 'bots':
+        if (inGame || this.ready) return false;
+        if (this.players.some((p) => p.bot)) this.players = this.players.filter((p) => !p.bot);
+        else if (this.players.length < MAX_PLAYERS) this.fillBots();
+        else return false;
+        return true;
       case 'config': return !inGame && this.configure(msg);
       case 'deal': {
         if (inGame || !this.ready) return false;
@@ -157,7 +177,7 @@ export class Room {
         }
         return true;
       case 'narrator':
-        if (inGame || !target?.online) return false;
+        if (inGame || !target?.online || target.bot) return false;
         this.narratorId = target.id;
         this.reset();
         return true;
@@ -172,7 +192,7 @@ export class Room {
   configure({ wolves, role, on, side }) {
     const s = this.settings;
     if (side !== undefined) {
-      if (!ROLES.includes(role) || !SIDES.includes(side)) return false;
+      if (!ROLES.includes(role) || FIXED_SIDES.includes(role) || !SIDES.includes(side)) return false;
       s.side[role] = side;
       return true;
     }
@@ -379,7 +399,7 @@ export class Room {
       partner: inLove ? this.idOf(this.lovers.find((k) => k !== viewer.key)) : null,
       ...(boss && { settings: this.settings, dealt: this.dealt, report: this.report() }),
       players: this.players.map((p) => ({
-        id: p.id, name: p.name, online: p.online, mic: p.mic, cam: p.cam,
+        id: p.id, name: p.name, bot: !!p.bot, online: p.online, mic: p.mic, cam: p.cam,
         alive: p.alive, awake: sees && !!p.awake, role: this.roleFor(viewer, p),
       })),
     };
