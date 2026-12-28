@@ -43,6 +43,7 @@ const antler = '<path d="M0 26Q-20 8 -17 -26M-15 4Q-32 0 -36 -18M-17 -10Q-5 -14 
 const target = '<circle r="15" fill="#fffaf0" stroke="#c42835" stroke-width="5"/><circle r="5" fill="#c42835"/>';
 const heart = (color) => `<path d="M0 14Q-20 0 -14 -10Q-7 -18 0 -8Q7 -18 14 -10Q20 0 0 14z" fill="${color}" stroke="#fff" stroke-width="2"/>`;
 const wing = '<path d="M20 26Q-30 26 -34 -22Q-22 -8 -12 -10Q-16 -20 -12 -28Q-2 -10 8 -10Q18 0 20 26z" fill="#fff" stroke="#f3b6cb" stroke-width="2"/>';
+const star = '<path d="M0 -24L6 -8L23 -7L10 4L14 21L0 12L-14 21L-10 4L-23 -7L-6 -8z" fill="#ffd45e" stroke="#7a3d12" stroke-width="3" stroke-linejoin="round"/>';
 const arrow = '<path d="M-44 0H40" stroke="#d99a3c" stroke-width="4"/><path d="M36 -9L54 0L36 9z" fill="#e2467c"/><path d="M-50 -8l12 8l-12 8M-41 -8l12 8l-12 8" fill="none" stroke="#fff" stroke-width="4"/>';
 
 // Zotteliges Fell: gezackte Aussenkante, gerade Innenkante. Fester Startwert, damit alle gleich aussehen.
@@ -82,6 +83,9 @@ const FRAMES = {
   cupid: () => border('#d9467c', 12) + border('#ffb3cd', 6) + border('#fff', 2, -4)
     + flip(at(4, 22, wing)) + [110, W - 110].map((x) => at(x, 0, heart('#e2467c'), 0, 0.8)).join('')
     + at(6, 180, heart('#ff7aa5'), -15) + at(W - 4, 170, heart('#e2467c'), 15) + at(W - 62, H, arrow, -8, 0.9) + at(70, H, heart('#ff7aa5'), 0, 0.7),
+  custom1: () => border('#7a3d12', 14) + border('#e08a2c', 9) + border('#ffe3a6', 2, -4)
+    + flip(at(8, 10, star) + at(4, 135, diamond, 0, 1.5) + at(10, H - 8, star, 20, 0.7)) + at(110, 0, diamond) + at(W - 110, 0, diamond)
+    + at(110, H, diamond) + at(W - 110, H, diamond),
   doctor: () => border('#1fb9c4', 11) + border('#c8fbff', 4, 0)
     + [[70, 0], [W - 70, 0]].map(([x, y]) => at(x, y, `<rect x="-34" y="-9" width="68" height="18" rx="5" fill="#fff"/>${cross}`)).join('')
     + at(2, 80, pill, 70) + at(W - 2, 110, pill, 110) + at(3, 215, pill, 40) + at(W - 40, H, pill, -15),
@@ -91,5 +95,6 @@ const FRAMES = {
 };
 
 export function frameSvg(role) {
+  if (role === 'custom2') role = 'custom1';
   return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${(FRAMES[role] ?? FRAMES.unknown)()}</svg>`;
 }
