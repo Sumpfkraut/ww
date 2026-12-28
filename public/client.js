@@ -211,6 +211,10 @@ function updateRoom(msg) {
   $('readyBtn').textContent = msg.ready ? 'Raum wieder öffnen' : 'Raum bereit melden';
   $('readyBtn').classList.toggle('primary', !msg.ready);
   $('setBtn').hidden = inGame;
+  const bots = msg.players.some((p) => p.bot);
+  $('botBtn').hidden = inGame || msg.ready;
+  $('botBtn').disabled = !bots && count >= msg.max;
+  $('botBtn').textContent = bots ? 'Bots entfernen' : 'Mit Bots füllen';
   $('dealBtn').hidden = $('startBtn').hidden = true;
   if (isNarrator && !inGame) {
     const { extra } = drawSettings(msg);
@@ -329,7 +333,13 @@ for (const role of ['werewolf', ...SPECIALS, 'villager']) {
     field.ariaLabel = `${ROLE_NAMES[role]} dabei`;
     field.onchange = () => act('config', { role, on: field.checked });
   }
-  const side = make('select', '', make('td', '', tr));
+  const sideCell = make('td', '', tr);
+  setRows.set(role, { field });
+  if (['werewolf', 'doctor', 'villager'].includes(role)) { // fest, nicht wählbar
+    sideCell.textContent = SIDES[role === 'werewolf' ? 'evil' : 'good'];
+    continue;
+  }
+  const side = make('select', '', sideCell);
   for (const [key, label] of Object.entries(SIDES)) side.add(new Option(label, key));
   side.ariaLabel = `Gesinnung ${ROLE_NAMES[role]}`;
   side.onchange = () => act('config', { role, side: side.value });
@@ -341,7 +351,7 @@ function drawSettings({ settings: s, players, ready, dealt }) {
   const chosen = s.wolves + SPECIALS.filter((r) => s.on[r]).length;
   const extra = chosen - village;
   for (const [role, { field, side }] of setRows) {
-    side.value = s.side[role];
+    if (side) side.value = s.side[role];
     if (role === 'werewolf') field.value = s.wolves;
     else if (role === 'villager') field.textContent = Math.max(0, -extra);
     else field.checked = s.on[role];
@@ -617,14 +627,14 @@ function updateSeat(p, isNarrator, inGame) {
   seat.wakeBtn.textContent = p.awake ? 'Einschlafen' : 'Wecken';
   seat.aliveBtn.hidden = !plays;
   seat.aliveBtn.textContent = p.alive ? 'Ausscheiden' : 'Zurückholen';
-  seat.narratorBtn.hidden = inGame || !isNarrator || !other;
-  seat.muteBtn.hidden = !other || seat.hidden;
+  seat.narratorBtn.hidden = inGame || !isNarrator || !other || p.bot;
+  seat.muteBtn.hidden = !other || seat.hidden || p.bot;
   showState(p.id);
 }
 
 function showState(id) {
   const p = player(id), seat = seats.get(id);
-  if (p && seat) seat.state.textContent = !p.online ? 'getrennt' : seat.hidden && room.phase === 'night' ? (room.task?.can.includes(id) ? '' : 'schläft') : seat.link || (p.mic ? '' : 'stumm');
+  if (p && seat) seat.state.textContent = !p.online ? 'getrennt' : seat.hidden && room.phase === 'night' ? (room.task?.can.includes(id) ? '' : 'schläft') : p.bot ? 'Bot' : seat.link || (p.mic ? '' : 'stumm');
 }
 
 function attachTrack(id, track) {
@@ -731,6 +741,7 @@ $('linkBtn').onclick = async () => {
     $('hint').textContent = link;
   }
 };
+$('botBtn').onclick = () => act('bots');
 $('readyBtn').onclick = () => act('ready');
 $('startBtn').onclick = () => act('start');
 $('phaseBtn').onclick = () => act('phase');
