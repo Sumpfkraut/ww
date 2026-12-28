@@ -5,18 +5,35 @@ Werwolf im Browser für bis zu 11 Personen (10 Spieler und Erzähler) mit Webcam
 ## Ablauf
 
 1. Wer den Raum zuerst betritt, ist Erzähler und sitzt in der Mitte. In der Lobby lässt sich das Amt weitergeben (Maus auf eine Person, «Erzählen lassen»).
-2. Ab 7 Personen (mit Erzähler) meldet der Erzähler den Raum bereit. Dann kommt niemand Neues mehr herein, bis er ihn wieder öffnet. Im bereiten Raum verteilt er die Rollen: Werwolf, Seher, Arzt und Dorfbewohner.
-3. Der Erzähler wechselt zwischen Tag und Nacht, weckt nachts eine Rolle oder einzelne Personen, lässt Personen ausscheiden und kann Rollen ändern.
+2. Ab 7 Personen (mit Erzähler) meldet der Erzähler den Raum bereit. Dann kommt niemand Neues mehr herein, bis er ihn wieder öffnet.
+3. In den Einstellungen wählt er 1 bis 4 Werwölfe (Standard 2), welche Sonderrollen dabei sind und die Gesinnung jeder Rolle. Alle übrigen Spieler sind Dorfbewohner.
+4. «Zufällig verteilen» mischt die Rollen. Nur der Erzähler sieht sie und kann sie per Klick auf ein Rollenschild ändern. Ist eine Sonderrolle schon vergeben, tauschen die beiden.
+5. «Spiel starten» zeigt jedem die eigene Rolle. Es bleibt Tag, bis der Erzähler die Nacht einläutet. Nachts weckt er eine Rolle nach der anderen.
 
+## Rollen
+
+| Rolle | Fähigkeit | Gesinnung (Standard) |
+|---|---|---|
+| Dorfbewohner | keine | gut |
+| Werwolf | wählt mit dem Rudel ein Opfer, die Mehrheit zählt, bei Gleichstand stirbt niemand | böse |
+| Seherin | erfährt pro Nacht die Gesinnung einer Person, nie die Rolle | gut |
+| Hexe | Heiltrank und Gifttrank, je einmal pro Spiel | gut |
+| Jäger | reisst beim Ausscheiden eine Person mit | gut |
+| Amor | verkuppelt zwei Personen, die gemeinsam sterben | neutral |
+| Arzt (anfangs aus) | schützt pro Nacht eine Person, nicht zweimal nacheinander dieselbe | gut |
+
+Das Liebespaar erfährt voneinander, wenn der Erzähler es weckt. Mit «Tag anbrechen» scheiden die Opfer der Nacht aus.
+
+## Ansicht
 Sitzordnung am Tag: Der offene Raum zeigt 4 Plätze oben, 4 unten, je einen links und rechts und den Erzähler in der Mitte. Bereit gemeldet, bleiben nur besetzte Plätze: 10 Personen sitzen mit 3 statt 4 unten, 9 im Raster 3 × 3, bei 8 fehlt unten Mitte, bei 7 auch oben Mitte.
 
 Nachts rücken alle an den Rand. Wer geweckt wird, kommt in die Mitte, und der Erzähler rückt kleiner nach unten. Schlafende sehen und hören nur den Erzähler und erfahren nicht, wer wach ist. Bild und Ton blendet dabei der Browser aus, technisch kommen die Datenströme weiter an.
 
-Jeder sieht nur die Rollen, die er kennen darf: die eigene, als Werwolf die anderen Wölfe, als Erzähler alle. Wer ausscheidet, wird aufgedeckt. Der Server verschickt geheime Rollen gar nicht erst an andere.
+Jeder sieht nur die eigene Rolle, der Erzähler sieht alle. Auch Ausgeschiedene werden nicht aufgedeckt. Der Server verschickt geheime Rollen gar nicht erst an andere.
 
 Bricht eine Verbindung während der Partie ab, bleibt der Platz eine Minute frei. Neu laden und wieder beitreten genügt.
 
-Nachtaktionen, Abstimmungen und die Siegprüfung führt der Erzähler von Hand, sie sind noch nicht eingebaut.
+Abstimmungen und die Siegprüfung führt der Erzähler von Hand, sie sind noch nicht eingebaut.
 
 ## Betrieb
 
