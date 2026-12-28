@@ -42,7 +42,7 @@ test('Stapel: gewählte Rollen einmal, Rest Dorfbewohner, zu viele Rollen gehen 
 test('Einstellungen: nur Erzähler, nur gültige Werte, nur vor dem Start', () => {
   const { room, players: [n, a] } = fill(7);
   assert.equal(room.act(a.id, { do: 'config', wolves: 1 }), false);
-  for (const bad of [{ wolves: 0 }, { wolves: 5 }, { wolves: '2' }, { role: 'villager', on: false }, { role: 'seer', on: 1 }, { role: 'seer', side: 'x' }, { role: '__proto__', side: 'good' }]) {
+  for (const bad of [{ wolves: 0 }, { wolves: 5 }, { wolves: '2' }, { role: 'villager', on: false }, { role: 'seer', on: 1 }, { role: 'seer', side: 'x' }, { role: 'werewolf', side: 'good' }, { role: 'doctor', side: 'evil' }, { role: 'villager', side: 'neutral' }, { role: '__proto__', side: 'good' }]) {
     assert.equal(room.act(n.id, { do: 'config', ...bad }), false);
   }
   assert.equal(room.act(n.id, { do: 'config', wolves: 1 }), true);
@@ -240,4 +240,26 @@ test('bereiter Raum ist zu, bis er wieder geöffnet wird oder unter 7 Personen f
   assert.equal(room.ready, true);
   room.remove(room.players[3].id);
   assert.equal(room.ready, false);
+});
+
+test('Bots: füllen den Raum, machen echten Leuten Platz, werden nie Erzähler und halten keinen Raum offen', () => {
+  const { room, players: [n, a] } = fill(2);
+  assert.equal(room.act(a.id, { do: 'bots' }), false);
+  room.act(n.id, { do: 'bots' });
+  const bots = () => room.players.filter((p) => p.bot);
+  assert.deepEqual([room.players.length, bots().length, room.online.length], [MAX_PLAYERS, 9, 2]);
+  assert.equal(new Set(room.players.map((p) => p.name)).size, MAX_PLAYERS);
+  assert.equal(typeof room.add({ name: 'echt', token: 'e' }), 'object');
+  assert.deepEqual([room.players.length, bots().length], [MAX_PLAYERS, 8]);
+  assert.equal(room.act(n.id, { do: 'narrator', id: bots()[0].id }), false);
+  for (const what of ['ready', 'deal', 'start', 'phase']) assert.equal(room.act(n.id, { do: what }), true);
+  assert.equal(room.act(n.id, { do: 'bots' }), false);
+  room.act(n.id, { do: 'end' }); room.act(n.id, { do: 'ready' });
+  room.act(n.id, { do: 'bots' });
+  assert.deepEqual([room.players.length, bots().length], [3, 0]);
+  room.act(n.id, { do: 'bots' });
+  room.remove(n.id);
+  assert.equal(room.narratorId, a.id);
+  room.remove(a.id); room.remove(room.players.find((p) => !p.bot).id);
+  assert.equal(room.players.length, 0);
 });
