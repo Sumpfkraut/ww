@@ -25,8 +25,8 @@ test('Kartenstapel passt immer zur Spielerzahl', () => {
   }
 });
 
-test('nur der Erzähler steuert, und erst ab 3 Mitspielern', () => {
-  const { room, players: [n, a] } = fill(3);
+test('nur der Erzähler steuert, und erst ab 7 Personen', () => {
+  const { room, players: [n, a] } = fill(6);
   assert.equal(room.act(n.id, { do: 'start' }), false);
   room.add({ name: 'D', token: 'd' });
   assert.equal(room.act(a.id, { do: 'start' }), false);
@@ -35,7 +35,7 @@ test('nur der Erzähler steuert, und erst ab 3 Mitspielern', () => {
 });
 
 test('geheime Rollen bleiben geheim', () => {
-  const { room, players: [n, w1, w2, s, v] } = fill(5);
+  const { room, players: [n, w1, w2, s, v] } = fill(7);
   room.act(n.id, { do: 'start' });
   w1.role = w2.role = 'werewolf'; s.role = 'seer'; v.role = 'villager';
   assert.equal(roleSeen(room, w1, w2), 'werewolf');
@@ -50,7 +50,7 @@ test('geheime Rollen bleiben geheim', () => {
 });
 
 test('Tag und Nacht wechseln, Runde zählt pro Nacht', () => {
-  const { room, players: [n] } = fill(4);
+  const { room, players: [n] } = fill(7);
   room.act(n.id, { do: 'start' });
   room.act(n.id, { do: 'phase' });
   assert.deepEqual([room.phase, room.round], ['day', 1]);
@@ -72,7 +72,7 @@ test('Rückkehrer behalten Platz, Rolle und Erzähleramt, auch im vollen Raum', 
 });
 
 test('Nachzügler schauen zu, verlorener Erzähler führt zurück in die Lobby', () => {
-  const { room, players: [n, a] } = fill(4);
+  const { room, players: [n, a] } = fill(7);
   room.act(n.id, { do: 'start' });
   assert.equal(room.add({ name: 'spät', token: 'z' }).role, 'spectator');
   room.remove(n.id);
