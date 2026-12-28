@@ -2,7 +2,7 @@
 
 export const ROLE_NAMES = {
   narrator: 'Erzähler', villager: 'Dorfbewohner', werewolf: 'Werwolf',
-  seer: 'Seher', doctor: 'Arzt',
+  seer: 'Seherin', witch: 'Hexe', hunter: 'Jäger', cupid: 'Amor', doctor: 'Arzt',
 };
 
 const W = 480, H = 270;
@@ -36,6 +36,15 @@ const claw = '<path d="M-9 -20q5 20 -2 42q-6 -20 2 -42zM3 -24q5 22 -2 46q-6 -22 
 const ear = '<path d="M-16 -34L44 -1L10 9L-2 40z" fill="#5d6a80"/><path d="M-9 -23L24 -2L6 4L1 23z" fill="#e58a94"/>';
 const drops = '<circle r="6" fill="#c42835"/><circle cx="7" cy="13" r="3.500" fill="#c42835"/><circle cx="-6" cy="16" r="2.500" fill="#c42835"/>';
 
+const flask = (color) => `<path d="M-6 -24h12v13l11 21a7 7 0 0 1 -6 10h-22a7 7 0 0 1 -6 -10l11 -21z" fill="#e9f3ff" fill-opacity=".9"/><path d="M-10 0h20l6 11a6 6 0 0 1 -5 8h-22a6 6 0 0 1 -5 -8z" fill="${color}"/><circle cx="-3" cy="8" r="2.500" fill="#fff" fill-opacity=".7"/><rect x="-8" y="-29" width="16" height="7" rx="2" fill="#9a6a3c"/>`;
+const witchHat = '<path d="M-19 8Q-8 -22 12 -40Q8 -18 21 8z" fill="#3a2163"/><ellipse cx="1" cy="9" rx="36" ry="8" fill="#4c2c80"/><path d="M-18 7q19 8 38 0l-3 -9q-16 6 -31 0z" fill="#8edb4a"/>';
+const leaf = '<path d="M0 -17q15 10 0 34q-15 -24 0 -34z" fill="#6fae4a"/><path d="M0 -12v27" stroke="#2f5d2c" stroke-width="2"/>';
+const antler = '<path d="M0 26Q-20 8 -17 -26M-15 4Q-32 0 -36 -18M-17 -10Q-5 -14 -4 -30" fill="none" stroke="#d9b98a" stroke-width="7" stroke-linecap="round"/>';
+const target = '<circle r="15" fill="#fffaf0" stroke="#c42835" stroke-width="5"/><circle r="5" fill="#c42835"/>';
+const heart = (color) => `<path d="M0 14Q-20 0 -14 -10Q-7 -18 0 -8Q7 -18 14 -10Q20 0 0 14z" fill="${color}" stroke="#fff" stroke-width="2"/>`;
+const wing = '<path d="M20 26Q-30 26 -34 -22Q-22 -8 -12 -10Q-16 -20 -12 -28Q-2 -10 8 -10Q18 0 20 26z" fill="#fff" stroke="#f3b6cb" stroke-width="2"/>';
+const arrow = '<path d="M-44 0H40" stroke="#d99a3c" stroke-width="4"/><path d="M36 -9L54 0L36 9z" fill="#e2467c"/><path d="M-50 -8l12 8l-12 8M-41 -8l12 8l-12 8" fill="none" stroke="#fff" stroke-width="4"/>';
+
 // Zotteliges Fell: gezackte Aussenkante, gerade Innenkante. Fester Startwert, damit alle gleich aussehen.
 function fur(out, color) {
   let seed = 7;
@@ -64,6 +73,15 @@ const FRAMES = {
     + flip(at(10, 14, crystal, -35, 0.9) + at(28, 6, crystal, -70, 0.6))
     + [130, 350].map((x) => at(x, 0, starSign)).join('')
     + at(8, H - 14, card('#5a54d6', starSign), -10) + at(W - 8, H - 14, card('#4a7be8', moonSign), 10),
+  witch: () => border('#3a2163', 13) + border('#7d4cc4', 8) + border('#8edb4a', 2, -5)
+    + [150, 330].map((x) => at(x, H, starSign, 0, 0.9)).join('')
+    + at(16, 4, witchHat, -14, 1.05) + at(W - 6, 62, flask('#e2434b'), 8, 0.95) + at(6, H - 34, flask('#58c13c'), -8, 0.95),
+  hunter: () => border('#26451f', 14) + border('#4c7a37', 9) + border('#c9a25e', 2, -4)
+    + flip(at(16, 12, antler, -12) + at(4, 118, leaf, 12) + at(-2, 148, leaf, -28, 0.8) + at(120, 0, leaf, 90, 0.8))
+    + at(W - 10, H - 14, target) + at(10, H - 14, leaf, 40),
+  cupid: () => border('#d9467c', 12) + border('#ffb3cd', 6) + border('#fff', 2, -4)
+    + flip(at(4, 22, wing)) + [110, W - 110].map((x) => at(x, 0, heart('#e2467c'), 0, 0.8)).join('')
+    + at(6, 180, heart('#ff7aa5'), -15) + at(W - 4, 170, heart('#e2467c'), 15) + at(W - 62, H, arrow, -8, 0.9) + at(70, H, heart('#ff7aa5'), 0, 0.7),
   doctor: () => border('#1fb9c4', 11) + border('#c8fbff', 4, 0)
     + [[70, 0], [W - 70, 0]].map(([x, y]) => at(x, y, `<rect x="-34" y="-9" width="68" height="18" rx="5" fill="#fff"/>${cross}`)).join('')
     + at(2, 80, pill, 70) + at(W - 2, 110, pill, 110) + at(3, 215, pill, 40) + at(W - 40, H, pill, -15),

@@ -3,11 +3,17 @@ import { frameSvg, ROLE_NAMES } from './frames.js';
 
 const $ = (id) => document.getElementById(id);
 const ROLE_HELP = {
-  werewolf: 'Nachts wählt ihr Wölfe gemeinsam ein Opfer. Tagsüber lässt du dir nichts anmerken.',
-  seer: 'Jede Nacht zeigt dir der Erzähler, ob eine Person zu den Werwölfen gehört.',
-  doctor: 'Jede Nacht darfst du eine Person vor den Werwölfen schützen.',
-  villager: 'Finde tagsüber heraus, wer die Werwölfe sind, und überzeuge das Dorf.',
+  villager: 'Du hast nachts nichts zu tun. Finde tagsüber heraus, wer die Werwölfe sind, und stimme mit ab.',
+  werewolf: 'Nachts wählst du mit deinem Rudel ein Opfer. Tagsüber lässt du dir nichts anmerken.',
+  seer: 'Jede Nacht erfährst du von einer Person, ob sie gut, böse oder neutral ist.',
+  witch: 'Dein Heiltrank rettet das Opfer der Nacht, dein Gifttrank tötet eine Person. Jeder Trank reicht nur einmal.',
+  hunter: 'Wenn du ausscheidest, reisst du noch eine Person mit.',
+  cupid: 'In der ersten Nacht verkuppelst du zwei Personen. Stirbt eine davon, stirbt auch die andere.',
+  doctor: 'Jede Nacht schützt du eine Person vor den Werwölfen, aber nie zweimal nacheinander dieselbe.',
 };
+const SIDES = { good: 'Gut', evil: 'Böse', neutral: 'Neutral' };
+const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor'];
+const PICK = { werewolf: 'Opfer', seer: 'Prüfen', witch: 'Vergiften', doctor: 'Schützen', cupid: 'Verlieben', hunter: 'Mitreissen' };
 
 let ws = null;
 let mesh = null;
@@ -20,7 +26,7 @@ let micOn = false;
 let audioCtx = null;
 const seats = new Map();  // id -> Platz mit Video, Ton und Pegelmessung
 const empties = [];
-const wakeButtons = [['werewolf', 'Werwölfe'], ['seer', 'Seher'], ['doctor', 'Arzt']].map(([role, label]) => {
+const wakeButtons = [['cupid', 'Amor'], ['lovers', 'Liebespaar'], ['seer', 'Seherin'], ['doctor', 'Arzt'], ['werewolf', 'Werwölfe'], ['witch', 'Hexe']].map(([role, label]) => {
   const btn = make('button', '', $('wakeBar'));
   btn.type = 'button';
   btn.textContent = label;
@@ -178,6 +184,7 @@ const player = (id) => room?.players.find((p) => p.id === id);
 
 function updateRoom(msg) {
   const oldRole = player(myId)?.role;
+  const oldSeen = room?.task?.seen;
   room = msg;
   const me = player(myId);
   const isNarrator = msg.narrator === myId;
@@ -195,7 +202,6 @@ function updateRoom(msg) {
     seats.delete(id);
   }
   for (const p of msg.players) updateSeat(p, isNarrator, inGame);
-  arrange();
 
   const count = msg.players.length;
   const missing = msg.min - count;
@@ -204,34 +210,158 @@ function updateRoom(msg) {
   $('readyBtn').disabled = !msg.ready && missing > 0;
   $('readyBtn').textContent = msg.ready ? 'Raum wieder öffnen' : 'Raum bereit melden';
   $('readyBtn').classList.toggle('primary', !msg.ready);
-  $('startBtn').hidden = inGame || !msg.ready;
+  $('setBtn').hidden = inGame;
+  $('dealBtn').hidden = $('startBtn').hidden = true;
+  if (isNarrator && !inGame) {
+    const { extra } = drawSettings(msg);
+    $('dealBtn').hidden = !msg.ready;
+    $('dealBtn').disabled = extra > 0;
+    $('dealBtn').textContent = msg.dealt ? 'Neu mischen' : 'Zufällig verteilen';
+    $('dealBtn').classList.toggle('primary', !msg.dealt);
+    $('startBtn').hidden = !msg.dealt;
+  } else if ($('settings').open) $('settings').close();
   $('phaseBtn').hidden = $('endBtn').hidden = !inGame;
   $('phaseBtn').textContent = night ? 'Tag anbrechen' : 'Nacht einläuten';
   $('linkBtn').hidden = msg.ready;
   $('wakeBar').hidden = !night;
   for (const btn of wakeButtons) {
-    const group = msg.players.filter((p) => p.role === btn.dataset.wake && p.alive);
+    const role = btn.dataset.wake;
+    const all = msg.players.filter((p) => (role === 'lovers' ? msg.report?.lovers.length === 2 && msg.report.lovers.includes(p.id) : p.role === role));
+    const group = all.filter((p) => p.alive);
+    btn.hidden = all.length === 0 || (role === 'cupid' && msg.report?.cupidDone);
     btn.disabled = group.length === 0;
-    btn.setAttribute('aria-pressed', group.length > 0 && group.every((p) => p.awake));
+    btn.setAttribute('aria-pressed', group.length > 0 && msg.players.every((p) => p.awake === group.includes(p)));
   }
 
+  const names = (ids) => ids.map((id) => player(id)?.name).join(' und ');
   const boss = player(msg.narrator)?.name;
   const awake = msg.players.filter((p) => p.awake).map((p) => p.name);
   let text;
   if (night) {
     text = `Nacht ${msg.round}: ` + (isNarrator
       ? (awake.length ? `Wach: ${awake.join(', ')}` : 'Das Dorf schläft')
-      : me?.awake ? 'Du bist wach' : 'Du schläfst');
-  } else if (inGame) text = `Tag ${msg.round}: Das Dorf berät sich`;
-  else if (msg.ready) text = `Raum bereit mit ${count} Personen. ` + (isNarrator ? 'Du kannst die Rollen verteilen.' : `${boss} verteilt gleich die Rollen.`);
+      : !me?.alive ? 'Du bist ausgeschieden' : me.awake ? 'Du bist wach' : 'Du schläfst');
+  } else if (inGame && msg.round === 0) text = 'Das Spiel beginnt. ' + (isNarrator ? 'Läute die Nacht ein, sobald alle ihre Rolle kennen.' : 'Merk dir deine Rolle.');
+  else if (inGame) text = `Tag ${msg.round}: ` + (msg.died.length ? `${names(msg.died)} ${msg.died.length > 1 ? 'haben' : 'hat'} die Nacht nicht überlebt` : 'Alle haben die Nacht überlebt');
+  else if (msg.dealt) text = 'Rollen verteilt, nur du siehst sie. Klicke auf ein Rollenschild, um es zu ändern.';
+  else if (msg.ready) text = `Raum bereit mit ${count} Personen. ` + (isNarrator ? 'Du kannst die Rollen verteilen.' : `${boss} verteilt die Rollen.`);
   else if (!isNarrator) text = `${count} von ${msg.max} im Raum. ${boss} erzählt.`;
   else if (missing > 0) text = `Du erzählst. ${missing === 1 ? 'Es fehlt noch 1 Person' : `Es fehlen noch ${missing} Personen`}.`;
   else text = `${count} von ${msg.max} im Raum. Melde den Raum bereit, sobald alle da sind.`;
   $('status').textContent = text;
 
-  if (!inGame || isNarrator) $('card').hidden = true;
-  else if (me?.role !== oldRole && ROLE_HELP[me?.role]) showCard(me.role);
+  const seen = msg.task?.seen;
+  if (!inGame || isNarrator || (cardKind === 'seen' && !seen)) hideCard();
+  if (inGame && !isNarrator && me?.role !== oldRole && ROLE_HELP[me?.role]) showRole();
+  if (seen && !oldSeen) showCard('seen', `${player(seen.id)?.name} ist`, SIDES[seen.side], '');
+  showTask(msg, isNarrator, me);
+  arrange(); // zuletzt, weil die Höhe der Fussleiste zählt
 }
+
+// ---------- Fähigkeiten ----------
+
+function showTask(msg, isNarrator, me) {
+  const nameOf = (id) => player(id)?.name;
+  const { task, report } = msg;
+  let text = '';
+  if (task) {
+    text = {
+      werewolf: () => (task.victim ? `Euer Opfer: ${nameOf(task.victim)}` : task.votes.length ? 'Ihr seid euch noch nicht einig.' : 'Wählt gemeinsam ein Opfer.'),
+      seer: () => (task.seen ? `${nameOf(task.seen.id)} ist ${SIDES[task.seen.side].toLowerCase()}.` : 'Wen möchtest du prüfen? Du hast eine Wahl pro Nacht.'),
+      witch: () => (task.healUsed ? 'Dein Heiltrank ist verbraucht.' : task.victim ? `Opfer der Werwölfe: ${nameOf(task.victim)}.` : 'Diese Nacht gibt es kein Opfer zu retten.')
+        + (task.poisonUsed ? ' Dein Gifttrank ist verbraucht.' : ' Vergiften kannst du, musst aber nicht.'),
+      doctor: () => (task.picked.length ? `Du schützt ${nameOf(task.picked[0])}.` : 'Wen möchtest du heute Nacht schützen?'),
+      cupid: () => (task.picked.length === 2 ? `Verliebt: ${task.picked.map(nameOf).join(' und ')}` : `Wähle ${task.picked.length ? 'noch eine Person' : 'zwei Personen'}, die sich verlieben.`),
+      hunter: () => 'Du scheidest aus. Wen reisst du mit?',
+    }[task.duty]();
+  } else if (msg.partner && (me.awake || msg.phase === 'day') && me.alive) {
+    text = `Du bist verliebt in ${nameOf(msg.partner)}. Stirbt eine Person von euch, stirbt auch die andere.`;
+  } else if (isNarrator && report?.shooter) {
+    text = `${nameOf(report.shooter)} (Jäger) wählt, wer mitgerissen wird.`;
+  } else if (isNarrator && msg.phase === 'night') {
+    text = report.doomed.length ? `Stirbt nach jetzigem Stand: ${report.doomed.map(nameOf).join(' und ')}` : 'Nach jetzigem Stand stirbt niemand.';
+  }
+  $('taskText').textContent = text;
+  $('task').hidden = !text;
+  $('healBtn').hidden = !(task?.duty === 'witch' && task.victim);
+  $('healBtn').textContent = task?.heal ? 'Heiltrank gegeben' : 'Heiltrank geben';
+  $('healBtn').setAttribute('aria-pressed', !!task?.heal);
+}
+$('healBtn').onclick = () => act('heal');
+
+// Kleiner Hinweis auf der Kachel: Stimmen des Rudels, für den Erzähler auch alles andere.
+function markOf(id) {
+  const { task, report } = room;
+  const marks = [];
+  const votes = (report ?? task)?.votes?.filter(([, to]) => to === id).map(([from]) => player(from)?.name) ?? [];
+  if (votes.length) marks.push(`Opfer von ${votes.join(', ')}`);
+  if (report) {
+    if (report.lovers.includes(id)) marks.push('verliebt');
+    if (report.seen?.id === id) marks.push(`geprüft: ${SIDES[report.seen.side]}`);
+    if (report.guard === id) marks.push('geschützt');
+    if (report.heal && report.victim === id) marks.push('geheilt');
+    if (report.poison === id) marks.push('vergiftet');
+  } else if (room.partner === id) marks.push('verliebt');
+  return marks.join(' · ');
+}
+
+// ---------- Einstellungen ----------
+
+const setRows = new Map();
+for (const role of ['werewolf', ...SPECIALS, 'villager']) {
+  const tr = make('tr', '', $('setRows'));
+  const th = make('th', '', tr);
+  th.scope = 'row';
+  th.textContent = ROLE_NAMES[role];
+  const td = make('td', '', tr);
+  let field;
+  if (role === 'werewolf') {
+    field = make('select', '', td);
+    for (const n of [1, 2, 3, 4]) field.add(new Option(n, n));
+    field.ariaLabel = 'Anzahl Werwölfe';
+    field.onchange = () => act('config', { wolves: Number(field.value) });
+  } else if (role === 'villager') field = make('span', '', td);
+  else {
+    const label = make('label', '', td);
+    field = make('input', '', label);
+    field.type = 'checkbox';
+    label.append('dabei');
+    field.ariaLabel = `${ROLE_NAMES[role]} dabei`;
+    field.onchange = () => act('config', { role, on: field.checked });
+  }
+  const side = make('select', '', make('td', '', tr));
+  for (const [key, label] of Object.entries(SIDES)) side.add(new Option(label, key));
+  side.ariaLabel = `Gesinnung ${ROLE_NAMES[role]}`;
+  side.onchange = () => act('config', { role, side: side.value });
+  setRows.set(role, { field, side });
+}
+
+function drawSettings({ settings: s, players, ready, dealt }) {
+  const village = players.length - 1;
+  const chosen = s.wolves + SPECIALS.filter((r) => s.on[r]).length;
+  const extra = chosen - village;
+  for (const [role, { field, side }] of setRows) {
+    side.value = s.side[role];
+    if (role === 'werewolf') field.value = s.wolves;
+    else if (role === 'villager') field.textContent = Math.max(0, -extra);
+    else field.checked = s.on[role];
+  }
+  const note = $('setNote');
+  const short = players.length < room.min;
+  note.classList.toggle('bad', extra > 0 && !short);
+  if (short) note.textContent = `Gewählt sind ${chosen} Rollen, dafür braucht es ${Math.max(chosen, room.min - 1)} Spieler und den Erzähler. Zurzeit ${village === 1 ? 'ist 1 Spieler' : `sind ${village} Spieler`} da.`;
+  else if (extra > 0) note.textContent = `${extra === 1 ? 'Eine Rolle' : `${extra} Rollen`} zu viel für ${village} Spieler. Schalte Rollen aus oder verringere die Werwölfe.`;
+  else if (s.wolves * 2 >= village) note.textContent = 'Achtung: Die Werwölfe sind von Anfang an mindestens die Hälfte der Spieler.';
+  else if (!ready) note.textContent = 'Verteilen kannst du, sobald der Raum bereit gemeldet ist.';
+  else note.textContent = dealt ? 'Änderst du eine Anzahl, musst du neu verteilen.' : '';
+  $('setDeal').disabled = !ready || extra > 0;
+  $('setDeal').textContent = dealt ? 'Neu mischen' : 'Zufällig verteilen';
+  return { extra };
+}
+$('setBtn').onclick = () => $('settings').showModal();
+$('setClose').onclick = () => $('settings').close();
+$('setDeal').onclick = () => { act('deal'); $('settings').close(); };
+$('dealBtn').onclick = () => act('deal');
 
 // Nachts sieht und hört man nur den Erzähler und, wenn man selbst wach ist, die anderen Wachen.
 function hiddenFromMe(p) {
@@ -263,6 +393,8 @@ function arrange() {
   if (!room) return;
   const grid = $('grid');
   const phone = innerWidth <= 700;
+  // Am Handy liegt die Fussleiste über der Seite, darunter muss Platz bleiben.
+  $('game').style.paddingBottom = phone ? `${$('foot').offsetHeight}px` : '';
   const W = grid.clientWidth, view = grid.parentElement.clientHeight - $('foot').offsetHeight;
   const gap = phone ? 22 : Math.min(38, Math.max(20, innerHeight * 0.036));
   const others = room.players.filter((p) => p.id !== room.narrator);
@@ -348,16 +480,24 @@ addEventListener('resize', () => {
   still = setTimeout(() => $('grid').classList.remove('still'), 150);
 });
 
-function showCard(role) {
-  const name = document.createElement('b');
-  name.textContent = ROLE_NAMES[role];
-  const ok = document.createElement('button');
+// ---------- Karte ----------
+
+let cardKind = null;
+function showCard(kind, before, big, after) {
+  cardKind = kind;
+  const name = make('b');
+  name.textContent = big;
+  const ok = make('button', 'primary');
   ok.type = 'button';
-  ok.className = 'primary';
   ok.textContent = 'Verstanden';
-  ok.onclick = () => { $('card').hidden = true; };
-  $('card').replaceChildren('Du bist', name, ROLE_HELP[role], document.createElement('br'), ok);
+  ok.onclick = hideCard;
+  $('card').replaceChildren(before, name, after, make('br'), ok);
   $('card').hidden = false;
+}
+function hideCard() { cardKind = null; $('card').hidden = true; }
+function showRole() {
+  const { role } = player(myId);
+  showCard('role', 'Du bist', ROLE_NAMES[role], ROLE_HELP[role]);
 }
 
 // ---------- Plätze ----------
@@ -388,14 +528,22 @@ function getSeat(id) {
   const audio = make('audio', '', el);
   audio.autoplay = true;
   const frame = make('div', 'frame', el);
-  const role = make('div', 'role', el);
+  const role = make('button', 'role', el); // das eigene Schild öffnet die Rollenkarte
+  role.onclick = () => showRole();
+  // Vor dem Start ist das Schild für den Erzähler ein Dropdown.
+  const drop = make('div', 'drop', el);
+  const roleSelect = make('select', 'role', drop);
+  for (const key of ['villager', 'werewolf', ...SPECIALS]) roleSelect.add(new Option(ROLE_NAMES[key], key));
+  roleSelect.onchange = () => act('role', { id, role: roleSelect.value });
   const name = make('div', 'name', el);
   const state = make('div', 'state', el);
+  const mark = make('div', 'mark', el);
+  const pickBtn = make('button', 'pick', el);
+  const pick = () => { if (!pickBtn.hidden) act('pick', { id }); };
+  pickBtn.onclick = pick;
+  screen.onclick = pick;
   const tools = make('div', 'tools', el);
 
-  const roleSelect = make('select', '', tools);
-  for (const key of ['villager', 'werewolf', 'seer', 'doctor']) roleSelect.add(new Option(ROLE_NAMES[key], key));
-  roleSelect.onchange = () => act('role', { id, role: roleSelect.value });
   const wakeBtn = make('button', '', tools);
   wakeBtn.onclick = () => act('wake', { id });
   const aliveBtn = make('button', '', tools);
@@ -411,9 +559,9 @@ function getSeat(id) {
     muteBtn.textContent = seat.muted ? 'Ton an' : 'Ton aus';
     audio.muted = seat.muted || seat.hidden;
   };
-  for (const b of [wakeBtn, aliveBtn, narratorBtn, muteBtn]) b.type = 'button';
+  for (const b of [role, pickBtn, wakeBtn, aliveBtn, narratorBtn, muteBtn]) b.type = 'button';
 
-  seat = { el, initial, video, audio, frame, role, name, state, roleSelect, wakeBtn, aliveBtn, narratorBtn, muteBtn, link: '', muted: false, hidden: false, shown: null, analyser: null, source: null, talkUntil: 0 };
+  seat = { el, initial, video, audio, frame, role, name, state, drop, roleSelect, mark, pickBtn, wakeBtn, aliveBtn, narratorBtn, muteBtn, link: '', muted: false, hidden: false, shown: null, analyser: null, source: null, talkUntil: 0 };
   seats.set(id, seat);
   return seat;
 }
@@ -439,9 +587,32 @@ function updateSeat(p, isNarrator, inGame) {
   seat.initial.textContent = p.name[0].toUpperCase();
   const other = p.id !== myId;
   const plays = inGame && isNarrator && other;
-  seat.roleSelect.hidden = !plays;
-  seat.roleSelect.ariaLabel = `Rolle von ${p.name}`;
-  if (p.role in ROLE_NAMES) seat.roleSelect.value = p.role;
+  seat.role.disabled = !(p.id === myId && ROLE_HELP[p.role]);
+  seat.role.title = seat.role.disabled ? '' : 'Rollenkarte ansehen';
+  // Dropdown nur vor dem Start. Unmögliches (0 oder 5 Werwölfe) ist ausgegraut.
+  const choose = !!room.dealt && !inGame && isNarrator && other;
+  seat.drop.hidden = !choose;
+  seat.role.hidden = choose;
+  if (choose) {
+    const wolves = room.players.filter((q) => q.role === 'werewolf').length;
+    const held = new Set(room.players.map((q) => q.role));
+    seat.roleSelect.ariaLabel = `Rolle von ${p.name}`;
+    for (const o of seat.roleSelect.options) {
+      const swap = SPECIALS.includes(o.value) && held.has(o.value);
+      o.disabled = o.value !== p.role && !swap && (p.role === 'werewolf' ? wolves === 1 : o.value === 'werewolf' && wolves === 4);
+    }
+    seat.roleSelect.value = p.role;
+  }
+  const { task } = room;
+  const can = !!task?.can.includes(p.id);
+  const picked = !!task && (task.picked.includes(p.id) || !!task.votes?.some(([from, to]) => from === myId && to === p.id));
+  el.classList.toggle('can', can);
+  el.classList.toggle('picked', picked);
+  seat.pickBtn.hidden = !can;
+  seat.pickBtn.textContent = can ? (picked ? 'Gewählt' : PICK[task.duty]) : '';
+  seat.pickBtn.ariaLabel = can ? `${PICK[task.duty]}: ${p.name}` : null;
+  seat.pickBtn.setAttribute('aria-pressed', picked);
+  seat.mark.textContent = markOf(p.id);
   seat.wakeBtn.hidden = !plays || room.phase !== 'night' || !p.alive;
   seat.wakeBtn.textContent = p.awake ? 'Einschlafen' : 'Wecken';
   seat.aliveBtn.hidden = !plays;
@@ -453,7 +624,7 @@ function updateSeat(p, isNarrator, inGame) {
 
 function showState(id) {
   const p = player(id), seat = seats.get(id);
-  if (p && seat) seat.state.textContent = !p.online ? 'getrennt' : seat.hidden ? 'schläft' : seat.link || (p.mic ? '' : 'stumm');
+  if (p && seat) seat.state.textContent = !p.online ? 'getrennt' : seat.hidden && room.phase === 'night' ? (room.task?.can.includes(id) ? '' : 'schläft') : seat.link || (p.mic ? '' : 'stumm');
 }
 
 function attachTrack(id, track) {

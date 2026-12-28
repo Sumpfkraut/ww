@@ -55,20 +55,37 @@
   <div id="card" role="status" hidden></div>
   <footer id="foot">
     <p id="hint" role="status"></p>
+    <div id="task" role="status" hidden><span id="taskText"></span><button type="button" id="healBtn" hidden></button></div>
     <div class="bar">
       <button type="button" id="micBtn" aria-pressed="false">Mikrofon</button>
       <button type="button" id="camBtn" aria-pressed="false">Kamera</button>
       <button type="button" id="linkBtn">Einladen</button>
       <span id="narratorBar" hidden>
         <span id="wakeBar" role="group" aria-label="Wecken" hidden>Wecken:</span>
+        <button type="button" id="setBtn">Einstellungen</button>
         <button type="button" class="primary" id="readyBtn">Raum bereit melden</button>
-        <button type="button" class="primary" id="startBtn">Rollen verteilen</button>
+        <button type="button" class="primary" id="dealBtn">Zufällig verteilen</button>
+        <button type="button" class="primary" id="startBtn">Spiel starten</button>
         <button type="button" class="primary" id="phaseBtn">Tag anbrechen</button>
         <button type="button" id="endBtn">Partie beenden</button>
       </span>
     </div>
   </footer>
 </main>
+
+<dialog id="settings" aria-labelledby="setTitle">
+  <h2 id="setTitle">Einstellungen</h2>
+  <table>
+    <thead><tr><th scope="col">Rolle</th><th scope="col">Anzahl</th><th scope="col">Gesinnung</th></tr></thead>
+    <tbody id="setRows"></tbody>
+  </table>
+  <p class="note">Die Seherin erfährt nur die Gesinnung einer Person, nie die Rolle.</p>
+  <p id="setNote" class="note" role="status"></p>
+  <div class="bar">
+    <button type="button" id="setClose">Schliessen</button>
+    <button type="button" class="primary" id="setDeal">Zufällig verteilen</button>
+  </div>
+</dialog>
 
 <div id="lost" role="alertdialog" aria-labelledby="lostText" hidden>
   <p id="lostText">Die Verbindung zum Raum ist abgebrochen. Dein Platz bleibt während einer Partie eine Minute frei.</p>
