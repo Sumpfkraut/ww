@@ -3,16 +3,22 @@
 export const MAX_PLAYERS = 11; // mit Erzähler
 export const MIN_PLAYERS = 7; // mit Erzähler
 export const MAX_WOLVES = 4;
-export const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor']; // je höchstens einmal
+export const MAX_DRAG = 3; // so viele darf eine eigene Rolle höchstens mitreissen
+export const CUSTOM = ['custom1', 'custom2']; // vom Erzähler benannt
+export const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor', ...CUSTOM]; // je höchstens einmal
+// In dieser Reihenfolge weckt der Erzähler.
+const WAKE_ORDER = ['cupid', 'lovers', 'seer', 'doctor', ...CUSTOM, 'werewolf', 'witch'];
 export const ROLES = ['villager', 'werewolf', ...SPECIALS];
 const SIDES = ['good', 'evil', 'neutral'];
 const FIXED_SIDES = ['werewolf', 'doctor', 'villager']; // Gesinnung nicht wählbar
 
 const defaults = () => ({
   wolves: 2,
-  on: { seer: true, witch: true, hunter: true, cupid: true, doctor: false },
+  on: { seer: true, witch: true, hunter: true, cupid: true, doctor: false, custom1: false, custom2: false },
   // Gesinnung: nur das erfährt die Seherin.
-  side: { villager: 'good', werewolf: 'evil', seer: 'good', witch: 'good', hunter: 'good', cupid: 'neutral', doctor: 'good' },
+  side: { villager: 'good', werewolf: 'evil', seer: 'good', witch: 'good', hunter: 'good', cupid: 'neutral', doctor: 'good', custom1: 'neutral', custom2: 'neutral' },
+  // voted / other: wie viele die Rolle mitreissen darf, wenn sie verbannt wird bzw. anders stirbt
+  custom: Object.fromEntries(CUSTOM.map((r) => [r, { name: '', wakes: false, voted: 0, other: 0 }])),
 });
 
 function shuffle(list) {
@@ -103,11 +109,15 @@ export class Room {
     this.dealt = false; // Rollen verteilt, aber noch nicht gestartet: nur der Erzähler sieht sie
     this.night = this.emptyNight();
     this.lovers = [];
-    this.loversRound = 0;
     this.loveTold = false;
-    this.healUsed = this.poisonUsed = this.shotUsed = false;
+    this.healUsed = this.poisonUsed = false;
     this.lastGuard = null;
-    this.shooter = null; // ausgeschiedener Jäger, der noch wählen darf
+    this.drags = []; // Ausgeschiedene, die noch jemanden mitreissen dürfen: { key, left }
+    this.dragged = new Set(); // wer das schon durfte
+    this.dragLog = []; // heute mitgerissen: { from, to, also }
+    this.vote = null; // Abstimmung des Tages: { stage: open | count | done, round, among, votes, last, choice, out, also }
+    this.step = -1; // zuletzt geweckte Stelle in WAKE_ORDER
+    this.current = null; // Rolle, die gerade über ihren Knopf wach ist
     this.died = []; // in der letzten Nacht gestorben
     for (const p of this.players) { p.role = null; p.alive = true; p.awake = null; }
   }
@@ -117,6 +127,7 @@ export class Room {
   act(id, msg) {
     if (msg.do === 'pick') return this.pick(this.get(id), this.get(msg.id));
     if (msg.do === 'heal') return this.heal(this.get(id));
+    if (msg.do === 'done') return this.endDrag(this.get(id));
     return id === this.narratorId && this.narrate(id, msg);
   }
 
@@ -155,25 +166,44 @@ export class Room {
         return true;
       case 'phase':
         if (!inGame) return false;
-        if (this.phase === 'day') this.dusk(); else this.dawn();
+        if (this.phase === 'night') this.dawn();
+        else if (this.canDusk) this.dusk();
+        else return false;
         return true;
+      case 'vote': // Abstimmung eröffnen, an jedem Tag nach einer Nacht genau einmal
+        if (this.phase !== 'day' || this.round === 0 || this.vote || this.drags.length) return false;
+        this.openVote(1, null, null);
+        return true;
+      case 'count': // auszählen, oder doch noch weiter abstimmen lassen
+        if (!this.vote || this.vote.stage === 'done') return false;
+        this.vote.stage = this.vote.stage === 'open' ? 'count' : 'open';
+        this.vote.choice = null;
+        return true;
+      case 'reveal': return this.vote?.stage === 'count' && this.reveal();
       case 'wake': // eine Rolle oder das Liebespaar (weckt nur diese), eine einzelne Person oder niemand
         if (this.phase !== 'night') return false;
         if (target) {
           if (target.id === id || !target.alive) return false;
           target.awake = target.awake ? null : 'role';
-        } else if (msg.role === 'lovers') {
-          if (this.lovers.length < 2) return false;
-          this.loveTold = true;
-          this.wake((p) => this.lovers.includes(p.key), 'love');
-        } else this.wake((p) => p.role === msg.role, 'role');
+        } else if (msg.role == null) {
+          this.current = null;
+          this.wake(() => false);
+        } else {
+          if (msg.role !== this.nextStep()) return false;
+          this.step = WAKE_ORDER.indexOf(msg.role);
+          this.current = msg.role;
+          if (msg.role === 'lovers') {
+            this.loveTold = true;
+            this.wake((p) => this.lovers.includes(p.key), 'love');
+          } else this.wake((p) => p.role === msg.role, 'role');
+        }
         return true;
       case 'alive':
         if (!inGame || !target || target.id === id) return false;
         if (target.alive) this.kill(target);
         else {
           target.alive = true;
-          if (this.shooter === target.key) this.shooter = null;
+          this.drags = this.drags.filter((x) => x.key !== target.key);
         }
         return true;
       case 'narrator':
@@ -189,8 +219,26 @@ export class Room {
     return false;
   }
 
-  configure({ wolves, role, on, side }) {
+  configure({ wolves, role, on, side, name, wakes, voted, other }) {
     const s = this.settings;
+    const own = CUSTOM.includes(role) ? s.custom[role] : null;
+    if (name !== undefined) {
+      if (!own || typeof name !== 'string') return false;
+      own.name = name.replace(/\s+/g, ' ').trim().slice(0, 16);
+      if (own.name || !s.on[role]) return true;
+      on = false; // ohne Namen keine Rolle
+    }
+    if (wakes !== undefined) {
+      if (!own || typeof wakes !== 'boolean') return false;
+      own.wakes = wakes;
+      return true;
+    }
+    for (const [key, n] of Object.entries({ voted, other })) {
+      if (n === undefined) continue;
+      if (!own || !Number.isInteger(n) || n < 0 || n > MAX_DRAG) return false;
+      own[key] = n;
+      return true;
+    }
     if (side !== undefined) {
       if (!ROLES.includes(role) || FIXED_SIDES.includes(role) || !SIDES.includes(side)) return false;
       s.side[role] = side;
@@ -200,7 +248,7 @@ export class Room {
       if (!Number.isInteger(wolves) || wolves < 1 || wolves > MAX_WOLVES) return false;
       s.wolves = wolves;
     } else {
-      if (!SPECIALS.includes(role) || typeof on !== 'boolean') return false;
+      if (!SPECIALS.includes(role) || typeof on !== 'boolean' || (on && own && !own.name)) return false;
       s.on[role] = on;
     }
     // Andere Auswahl: Die bisherige Verteilung passt nicht mehr.
@@ -211,7 +259,7 @@ export class Room {
 
   // Rolle von Hand ändern. Ist eine Sonderrolle schon vergeben, tauschen die beiden.
   assign(target, role) {
-    if (!ROLES.includes(role) || target.role === role) return false;
+    if (!ROLES.includes(role) || target.role === role || (CUSTOM.includes(role) && !this.settings.custom[role].name)) return false;
     const holder = SPECIALS.includes(role) && this.village.find((p) => p.role === role);
     if (holder) holder.role = target.role;
     else {
@@ -226,12 +274,81 @@ export class Room {
     for (const p of this.players) p.awake = p.id !== this.narratorId && p.alive && !!p.role && test(p) ? how : null;
   }
 
+  // ---------- Reihenfolge der Nacht ----------
+
+  // Rollen, die heute Nacht einen Knopf haben. Wer nicht im Spiel oder ausgeschieden ist, fällt weg.
+  steps() {
+    const lives = (role) => this.village.some((p) => p.alive && p.role === role);
+    return WAKE_ORDER.filter((role) => {
+      if (role === 'cupid') return this.round === 1 && lives(role);
+      if (role === 'lovers') return this.current === role || (!this.loveTold && ((this.round === 1 && lives('cupid')) || this.pairReady));
+      if (CUSTOM.includes(role)) return this.settings.custom[role].wakes && lives(role);
+      return lives(role);
+    });
+  }
+
+  get pairReady() { return this.lovers.length === 2 && this.lovers.some((k) => this.byKey(k)?.alive); }
+
+  nextStep() {
+    if (this.phase !== 'night') return null;
+    return this.steps().find((role) => WAKE_ORDER.indexOf(role) > this.step && (role !== 'lovers' || this.pairReady)) ?? null;
+  }
+
+  // Vor jeder Nacht ausser der ersten wird abgestimmt.
+  get canDusk() { return this.phase === 'day' && !this.drags.length && (this.round === 0 || this.vote?.stage === 'done'); }
+
+  // ---------- Abstimmung ----------
+
+  openVote(round, among, last) {
+    this.vote = { stage: 'open', round, among, votes: new Map(), last, choice: null, out: null, also: [] };
+  }
+
+  get candidates() {
+    return this.village.filter((p) => p.alive && (!this.vote.among || this.vote.among.includes(p.key)));
+  }
+
+  ballots(map) { return [...map].filter(([a, b]) => this.byKey(a)?.alive && this.byKey(b)?.alive); }
+
+  // Alle mit der höchsten Stimmenzahl
+  leaders() {
+    const count = new Map();
+    for (const [, to] of this.ballots(this.vote.votes)) count.set(to, (count.get(to) ?? 0) + 1);
+    const top = Math.max(...count.values());
+    return [...count].filter(([, n]) => n === top).map(([key]) => key);
+  }
+
+  // Wen der Erzähler selbst bestimmen muss: ohne Stimmen alle, nach der Stichwahl die Gleichstehenden.
+  open() {
+    if (this.vote?.stage !== 'count') return [];
+    const top = this.leaders();
+    if (!top.length) return this.candidates.map((p) => p.key);
+    return top.length > 1 && this.vote.round === 2 ? top : [];
+  }
+
+  // Erst jetzt erfahren alle das Resultat.
+  reveal() {
+    const v = this.vote, top = this.leaders(), open = this.open();
+    if (top.length > 1 && v.round === 1) {
+      this.openVote(2, top, v.votes);
+      return true;
+    }
+    if (open.length && !open.includes(v.choice)) return false;
+    v.last = v.votes;
+    v.stage = 'done';
+    v.out = open.length ? v.choice : top[0];
+    v.also = this.killAndList(this.byKey(v.out), 'voted');
+    return true;
+  }
+
   dusk() {
     this.phase = 'night';
     this.round++;
     this.night = this.emptyNight();
     this.died = [];
-    this.shooter = null;
+    this.dragLog = [];
+    this.vote = null;
+    this.step = -1;
+    this.current = null;
     this.wake(() => false);
   }
 
@@ -244,20 +361,42 @@ export class Room {
     this.lastGuard = guard;
     if (this.lovers.length < 2) this.lovers = [];
     this.phase = 'day';
+    this.current = null;
     this.wake(() => false);
     direct.forEach((p) => this.kill(p));
     this.died = before.filter((p) => !p.alive).map((p) => p.key);
   }
 
-  // Ausscheiden: Das Liebespaar geht gemeinsam, der Jäger darf noch jemanden mitreissen.
-  kill(p) {
+  // Ausscheiden: Das Liebespaar geht gemeinsam, Jäger und eigene Rollen dürfen noch jemanden mitreissen.
+  // how: 'voted' = verbannt, 'other' = alles andere
+  kill(p, how = 'other') {
     if (!p?.alive) return;
     p.alive = false;
     p.awake = null;
-    if (p.role === 'hunter' && !this.shotUsed) this.shooter = p.key;
+    const left = p.role === 'hunter' ? 1 : this.settings.custom[p.role]?.[how] ?? 0;
+    if (left && !this.dragged.has(p.key)) this.drags.push({ key: p.key, left });
     if (this.lovers.length === 2 && this.lovers.includes(p.key)) {
       this.kill(this.byKey(this.lovers.find((k) => k !== p.key)));
     }
+  }
+
+  // Scheidet aus und liefert, wer dadurch ebenfalls ausgeschieden ist.
+  killAndList(p, how) {
+    const before = this.village.filter((x) => x.alive);
+    this.kill(p, how);
+    return before.filter((x) => !x.alive && x !== p).map((x) => x.key);
+  }
+
+  // Eigene Rollen dürfen früher aufhören, der Erzähler darf jedes Mitreissen beenden.
+  endDrag(p) {
+    if (!p || this.phase !== 'day' || !this.drags.length) return false;
+    if (p.id === this.narratorId) {
+      this.drags = [];
+      return true;
+    }
+    if (p.role === 'hunter' || !this.drags.some((x) => x.key === p.key)) return false;
+    this.drags = this.drags.filter((x) => x.key !== p.key);
+    return true;
   }
 
   // ---------- Fähigkeiten der Spieler ----------
@@ -284,12 +423,14 @@ export class Room {
 
   // Welche Fähigkeit dieser Spieler gerade einsetzen darf.
   duty(p) {
-    if (!p || p.id === this.narratorId) return null;
-    if (this.phase === 'day') return this.shooter === p.key ? 'hunter' : null;
-    if (this.phase !== 'night' || !p.alive || p.awake !== 'role') return null;
-    if (p.role === 'cupid') {
-      return !this.loveTold && (this.lovers.length < 2 || this.loversRound === this.round) ? 'cupid' : null;
+    if (!p) return null;
+    if (p.id === this.narratorId) return this.open().length ? 'banish' : null;
+    if (this.phase === 'day') {
+      if (this.drags.some((x) => x.key === p.key)) return 'drag';
+      return p.alive && this.vote?.stage === 'open' ? 'vote' : null;
     }
+    if (this.phase !== 'night' || !p.alive || p.awake !== 'role') return null;
+    if (p.role === 'cupid') return this.round === 1 && !this.loveTold ? 'cupid' : null;
     return ['werewolf', 'seer', 'witch', 'doctor'].includes(p.role) ? p.role : null;
   }
 
@@ -301,7 +442,9 @@ export class Room {
       case 'witch': return t !== p && !this.poisonUsed;
       case 'doctor': return t.key !== this.lastGuard;
       case 'cupid': return this.lovers.includes(t.key) || this.lovers.length < 2;
-      case 'hunter': return true;
+      case 'drag': return true;
+      case 'vote': return t !== p && this.candidates.includes(t);
+      case 'banish': return this.open().includes(t.key);
     }
     return false;
   }
@@ -320,13 +463,18 @@ export class Room {
       case 'doctor': n.guard = n.guard === t.key ? null : t.key; break;
       case 'cupid':
         this.lovers = this.lovers.includes(t.key) ? this.lovers.filter((k) => k !== t.key) : [...this.lovers, t.key];
-        this.loversRound = this.round;
         break;
-      case 'hunter':
-        this.shotUsed = true;
-        this.shooter = null;
-        this.kill(t);
+      case 'vote':
+        if (this.vote.votes.get(p.key) === t.key) this.vote.votes.delete(p.key); else this.vote.votes.set(p.key, t.key);
         break;
+      case 'banish': this.vote.choice = t.key; break;
+      case 'drag': {
+        this.dragged.add(p.key);
+        const mine = this.drags.find((x) => x.key === p.key);
+        if (--mine.left === 0) this.drags = this.drags.filter((x) => x !== mine);
+        this.dragLog.push({ from: p.key, to: t.key, also: this.killAndList(t) });
+        break;
+      }
     }
     return true;
   }
@@ -351,8 +499,8 @@ export class Room {
     return t ? { id: t.id, side: this.settings.side[t.role] } : null;
   }
 
-  votes() {
-    return [...this.night.votes].map(([a, b]) => [this.idOf(a), this.idOf(b)]).filter(([a, b]) => a && b);
+  votes(map = this.night.votes) {
+    return [...map].map(([a, b]) => [this.idOf(a), this.idOf(b)]).filter(([a, b]) => a && b);
   }
 
   // Was ein Spieler zum Einsetzen seiner Fähigkeit wissen muss.
@@ -362,6 +510,12 @@ export class Room {
     const task = { duty, can: this.players.filter((t) => this.canPick(p, duty, t)).map((t) => t.id), picked: [] };
     const n = this.night;
     if (duty === 'werewolf') { task.votes = this.votes(); task.victim = this.victim()?.id ?? null; }
+    if (duty === 'vote') task.picked = [this.vote.votes.get(p.key)];
+    if (duty === 'banish') task.picked = [this.vote.choice];
+    if (duty === 'drag') {
+      task.left = this.drags.find((x) => x.key === p.key).left;
+      task.mayStop = p.role !== 'hunter';
+    }
     if (duty === 'seer') task.seen = this.seen();
     if (duty === 'doctor') task.picked = [n.guard];
     if (duty === 'cupid') task.picked = this.lovers;
@@ -382,9 +536,26 @@ export class Room {
     return {
       votes: this.votes(), victim: this.victim()?.id ?? null, seen: this.seen(),
       guard: this.idOf(n.guard), heal: n.heal, poison: this.idOf(n.poison),
-      lovers: this.lovers.map((k) => this.idOf(k)).filter(Boolean), cupidDone: this.loveTold || (this.lovers.length === 2 && this.loversRound < this.round),
-      shooter: this.idOf(this.shooter), doomed: this.doomed().map((p) => p.id),
+      lovers: this.ids(this.lovers), steps: this.phase === 'night' ? this.steps() : [], next: this.nextStep(), current: this.current,
+      drags: this.ids(this.drags.map((x) => x.key)), canDusk: this.canDusk, doomed: this.doomed().map((p) => p.id),
     };
+  }
+
+  ids(keys) { return keys.map((k) => this.idOf(k)).filter(Boolean); }
+
+  // Stand der Abstimmung. Die Stimmen sieht vor der Bestätigung nur der Erzähler.
+  poll(boss) {
+    const v = this.vote;
+    if (!v) return null;
+    const poll = { stage: v.stage, round: v.round, among: v.among ? this.ids(v.among) : null, votes: v.last ? this.votes(v.last) : [], out: this.idOf(v.out), also: this.ids(v.also) };
+    if (boss && v.stage !== 'done') {
+      poll.now = this.votes(new Map(this.ballots(v.votes)));
+      poll.leaders = v.votes.size ? this.ids(this.leaders()) : [];
+      poll.missing = this.village.filter((p) => p.alive && !p.bot && !v.votes.has(p.key)).map((p) => p.id);
+      poll.mustChoose = this.open().length > 0;
+      poll.choice = this.idOf(v.choice);
+    }
+    return poll;
   }
 
   view(viewer) {
@@ -394,7 +565,10 @@ export class Room {
     const inLove = this.loveTold && this.lovers.includes(viewer.key);
     return {
       t: 'room', min: MIN_PLAYERS, max: MAX_PLAYERS, ready: this.ready, phase: this.phase, round: this.round, narrator: this.narratorId,
-      died: this.died.map((k) => this.idOf(k)).filter(Boolean),
+      died: this.ids(this.died),
+      dragLog: this.dragLog.map((x) => ({ from: this.idOf(x.from), to: this.idOf(x.to), also: this.ids(x.also) })).filter((x) => x.from && x.to),
+      poll: this.poll(boss),
+      custom: this.phase !== 'lobby' ? this.settings.custom[viewer.role] ?? null : null, // eigene Rolle mit freiem Namen
       task: this.task(viewer),
       partner: inLove ? this.idOf(this.lovers.find((k) => k !== viewer.key)) : null,
       ...(boss && { settings: this.settings, dealt: this.dealt, report: this.report() }),

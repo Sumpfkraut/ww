@@ -8,7 +8,8 @@ Werwolf im Browser für bis zu 11 Personen (10 Spieler und Erzähler) mit Webcam
 2. Ab 7 Personen (mit Erzähler) meldet der Erzähler den Raum bereit. Dann kommt niemand Neues mehr herein, bis er ihn wieder öffnet.
 3. In den Einstellungen wählt er 1 bis 4 Werwölfe (Standard 2), welche Sonderrollen dabei sind und die Gesinnung von Seherin, Hexe, Jäger und Amor (bei Werwolf, Arzt und Dorfbewohner ist sie fest). Alle übrigen Spieler sind Dorfbewohner.
 4. «Zufällig verteilen» mischt die Rollen. Nur der Erzähler sieht sie und kann sie per Klick auf ein Rollenschild ändern. Ist eine Sonderrolle schon vergeben, tauschen die beiden.
-5. «Spiel starten» zeigt jedem die eigene Rolle. Es bleibt Tag, bis der Erzähler die Nacht einläutet. Nachts weckt er eine Rolle nach der anderen.
+5. «Spiel starten» zeigt jedem die eigene Rolle. Es bleibt Tag, bis der Erzähler die Nacht einläutet. Nachts weckt er eine Rolle nach der anderen. Klickbar ist immer nur der Knopf, der an der Reihe ist: Amor, Liebespaar, Seherin, Arzt, eigene Rollen, Werwölfe, Hexe. Wer nicht im Spiel oder ausgeschieden ist, wird übersprungen.
+6. Ab Tag 1 wird vor jeder Nacht jemand per Abstimmung verbannt. Die Stimmen sieht zuerst nur der Erzähler, mit «Resultat zeigen» alle. Bei Gleichstand gibt es eine Stichwahl, danach entscheidet der Erzähler.
 
 Zum Testen füllt «Mit Bots füllen» alle freien Plätze. Bots tun nichts, weichen echten Leuten und lassen sich mit einem Klick wieder entfernen.
 
@@ -24,6 +25,8 @@ Zum Testen füllt «Mit Bots füllen» alle freien Plätze. Bots tun nichts, wei
 | Amor | verkuppelt zwei Personen, die gemeinsam sterben | neutral |
 | Arzt (anfangs aus) | schützt pro Nacht eine Person, nicht zweimal nacheinander dieselbe | gut |
 
+Dazu kommen zwei eigene Rollen mit freiem Namen, Gesinnung und der Wahl, ob sie nachts erwachen. Je nach Todesart (verbannt oder anders gestorben) dürfen sie 0 bis 3 Personen mitreissen.
+
 Das Liebespaar erfährt voneinander, wenn der Erzähler es weckt. Mit «Tag anbrechen» scheiden die Opfer der Nacht aus.
 
 ## Ansicht
@@ -35,7 +38,7 @@ Jeder sieht nur die eigene Rolle, der Erzähler sieht alle. Auch Ausgeschiedene 
 
 Bricht eine Verbindung während der Partie ab, bleibt der Platz eine Minute frei. Neu laden und wieder beitreten genügt.
 
-Abstimmungen und die Siegprüfung führt der Erzähler von Hand, sie sind noch nicht eingebaut.
+Wer gewonnen hat, stellt der Erzähler fest, eine Siegprüfung ist noch nicht eingebaut.
 
 ## Betrieb
 
