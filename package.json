@@ -1,0 +1,19 @@
+{
+  "name": "werwolf",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Werwolf im Browser für bis zu 12 Personen mit Webcam und Sprachchat",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "selfsigned": "^5.5.0",
+    "ws": "^8.23.4"
+  }
+}

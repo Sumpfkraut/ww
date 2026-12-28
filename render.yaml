@@ -1,0 +1,18 @@
+# Render-Blueprint: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: werwolf
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /
+    envVars:
+      - key: HOSTED
+        value: "1"
+      - key: NODE_VERSION
+        value: "24"
+      # Optional für strenge Netze, im Render-Dashboard ausfüllen (siehe README)
+      # - key: ICE_SERVERS
+      #   sync: false
