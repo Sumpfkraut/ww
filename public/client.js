@@ -184,41 +184,49 @@ function updateRoom(msg) {
     seats.delete(id);
   }
 
-  // Bis 9 Personen 3 x 3, danach 4 x 3. Der Erzähler sitzt in der Mitte.
-  const total = msg.players.length > 9 ? 12 : 9;
-  const cols = total / 3;
+  const count = msg.players.length;
+  const { cols, middle, places } = seating(count);
   $('grid').style.setProperty('--cols', cols);
-  $('grid').style.setProperty('--rows', 3);
-  const middle = cols + Math.floor((cols - 1) / 2);
-  let next = 0;
+  const free = [...places];
   for (const p of msg.players) {
-    let place = middle;
-    if (p.id !== msg.narrator) { if (next === middle) next++; place = next++; }
-    updateSeat(p, place, isNarrator, inGame);
+    updateSeat(p, isNarrator, inGame);
+    sit(seats.get(p.id).el, p.id === msg.narrator ? middle : free.shift(), cols);
   }
-  const used = new Set([...seats.values()].map((s) => Number(s.el.style.order)));
-  const free = Array.from({ length: total }, (_, i) => i).filter((i) => !used.has(i));
   while (empties.length < free.length) empties.push(makeEmpty());
   empties.forEach((el, i) => {
     el.hidden = i >= free.length;
-    if (i < free.length) el.style.order = free[i];
+    if (i < free.length) sit(el, free[i], cols);
   });
 
-  const village = msg.players.length - 1;
+  const missing = msg.min - count;
   $('narratorBar').hidden = !isNarrator;
   $('startBtn').hidden = inGame;
-  $('startBtn').disabled = village < 3;
+  $('startBtn').disabled = missing > 0;
   $('phaseBtn').hidden = $('endBtn').hidden = !inGame;
   $('phaseBtn').textContent = msg.phase === 'night' ? 'Tag anbrechen' : 'Nacht einläuten';
   const boss = player(msg.narrator)?.name;
   $('status').textContent = msg.phase === 'night' ? `Nacht ${msg.round}: Das Dorf schläft`
     : msg.phase === 'day' ? `Tag ${msg.round}: Das Dorf berät sich`
       : isNarrator
-        ? (village < 3 ? `Du erzählst. Es fehlen noch ${3 - village} Mitspieler.` : `${msg.players.length} von 12 im Raum. Du kannst die Rollen verteilen.`)
+        ? (missing > 0 ? `Du erzählst. ${missing === 1 ? 'Es fehlt noch 1 Person' : `Es fehlen noch ${missing} Personen`}.` : `${msg.players.length} von 12 im Raum. Du kannst die Rollen verteilen.`)
         : `${msg.players.length} von 12 im Raum. ${boss} erzählt und verteilt die Rollen.`;
 
   if (!inGame || isNarrator) $('card').hidden = true;
   else if (me?.role !== oldRole && ROLE_HELP[me?.role]) showCard(me.role);
+}
+
+// Plätze im Raster, von links oben gezählt. Der Erzähler sitzt immer in der Mitte.
+// 9 Personen füllen 3 x 3. Bei 8 bleibt unten Mitte leer, bei 7 auch oben Mitte.
+// Die Reihenfolge sorgt dafür, dass niemand umziehen muss, wenn die 8. oder 9. Person kommt.
+function seating(count) {
+  if (count <= 9) return { cols: 3, middle: 4, places: [0, 2, 3, 5, 6, 8, 1, 7].slice(0, Math.max(count, 7) - 1) };
+  return { cols: 4, middle: 5, places: [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11] };
+}
+
+function sit(el, place, cols) {
+  el.style.order = place;
+  el.style.setProperty('--row', Math.floor(place / cols) + 1);
+  el.style.setProperty('--col', (place % cols) + 1);
 }
 
 function showCard(role) {
@@ -288,10 +296,9 @@ function getSeat(id) {
   return seat;
 }
 
-function updateSeat(p, place, isNarrator, inGame) {
+function updateSeat(p, isNarrator, inGame) {
   const seat = getSeat(p.id);
   const { el } = seat;
-  el.style.order = place;
   el.dataset.role = p.role ?? 'unknown';
   el.classList.toggle('me', p.id === myId);
   el.classList.toggle('cam', p.cam);
