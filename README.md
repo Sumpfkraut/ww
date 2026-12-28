@@ -5,8 +5,10 @@ Werwolf im Browser für bis zu 12 Personen mit Webcam und Sprachchat. Eine Perso
 ## Ablauf
 
 1. Wer den Raum zuerst betritt, ist Erzähler und sitzt in der Mitte. In der Lobby lässt sich das Amt weitergeben (Maus auf eine Person, «Erzählen lassen»).
-2. Ab drei Mitspielern kann der Erzähler die Rollen verteilen: Werwolf, Seher, Arzt (ab 5 Mitspielern) und Dorfbewohner.
+2. Ab 7 Personen (mit Erzähler) kann der Erzähler die Rollen verteilen: Werwolf, Seher, Arzt und Dorfbewohner.
 3. Der Erzähler wechselt zwischen Tag und Nacht, lässt Personen ausscheiden und kann Rollen ändern.
+
+Sitzordnung: 9 Personen füllen ein Raster von 3 × 3. Bei 8 bleibt der Platz unten in der Mitte leer, bei 7 auch der oben in der Mitte. Ab 10 Personen wird das Raster 4 × 3.
 
 Jeder sieht nur die Rollen, die er kennen darf: die eigene, als Werwolf die anderen Wölfe, als Erzähler alle. Wer ausscheidet, wird aufgedeckt. Der Server verschickt geheime Rollen gar nicht erst an andere.
 

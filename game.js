@@ -1,7 +1,7 @@
 // Raum- und Rollenverwaltung. Kennt kein Netzwerk: Spieler bekommen nur eine send()-Funktion.
 
 export const MAX_PLAYERS = 12;
-export const MIN_VILLAGE = 3; // Mitspieler ohne Erzähler
+export const MIN_PLAYERS = 7; // mit Erzähler
 export const ROLES = ['villager', 'werewolf', 'seer', 'doctor'];
 
 function shuffle(list) {
@@ -77,7 +77,7 @@ export class Room {
     switch (msg.do) {
       case 'start': {
         const village = this.players.filter((p) => p.id !== id);
-        if (inGame || village.length < MIN_VILLAGE) return false;
+        if (inGame || this.players.length < MIN_PLAYERS) return false;
         const roles = deck(village.length);
         village.forEach((p, i) => { p.role = roles[i]; p.alive = true; });
         this.phase = 'night';
@@ -121,7 +121,7 @@ export class Room {
 
   view(viewer) {
     return {
-      t: 'room', phase: this.phase, round: this.round, narrator: this.narratorId,
+      t: 'room', min: MIN_PLAYERS, phase: this.phase, round: this.round, narrator: this.narratorId,
       players: this.players.map((p) => ({
         id: p.id, name: p.name, online: p.online, mic: p.mic, cam: p.cam,
         alive: p.alive, role: this.roleFor(viewer, p),
