@@ -123,8 +123,8 @@ wss.on('connection', (ws, req) => {
     const target = rooms.get(code) ?? new Room(code);
     const before = target.players.find((p) => p.token === token);
     const player = target.add({ name, token, send });
-    if (!player) {
-      send(JSON.stringify({ t: 'full' }));
+    if (typeof player === 'string') {
+      send(JSON.stringify({ t: 'refused', why: player }));
       return;
     }
     before?.close?.(); // derselbe Spieler hängt noch in einer alten Verbindung
@@ -168,7 +168,7 @@ wss.on('connection', (ws, req) => {
 
   ws.on('close', () => {
     if (!me || !room.players.includes(me)) return;
-    if (room.phase === 'lobby') {
+    if (room.phase === 'lobby' && !room.ready) {
       drop(room, me.id);
       return;
     }

@@ -1,14 +1,16 @@
 # Werwolf Lounge
 
-Werwolf im Browser für bis zu 12 Personen mit Webcam und Sprachchat. Eine Person erzählt, die anderen spielen.
+Werwolf im Browser für bis zu 11 Personen (10 Spieler und Erzähler) mit Webcam und Sprachchat. Eine Person erzählt, die anderen spielen.
 
 ## Ablauf
 
 1. Wer den Raum zuerst betritt, ist Erzähler und sitzt in der Mitte. In der Lobby lässt sich das Amt weitergeben (Maus auf eine Person, «Erzählen lassen»).
-2. Ab 7 Personen (mit Erzähler) kann der Erzähler die Rollen verteilen: Werwolf, Seher, Arzt und Dorfbewohner.
-3. Der Erzähler wechselt zwischen Tag und Nacht, lässt Personen ausscheiden und kann Rollen ändern.
+2. Ab 7 Personen (mit Erzähler) meldet der Erzähler den Raum bereit. Dann kommt niemand Neues mehr herein, bis er ihn wieder öffnet. Im bereiten Raum verteilt er die Rollen: Werwolf, Seher, Arzt und Dorfbewohner.
+3. Der Erzähler wechselt zwischen Tag und Nacht, weckt nachts eine Rolle oder einzelne Personen, lässt Personen ausscheiden und kann Rollen ändern.
 
-Sitzordnung: 9 Personen füllen ein Raster von 3 × 3. Bei 8 bleibt der Platz unten in der Mitte leer, bei 7 auch der oben in der Mitte. Ab 10 Personen wird das Raster 4 × 3.
+Sitzordnung am Tag: Der offene Raum zeigt 4 Plätze oben, 4 unten, je einen links und rechts und den Erzähler in der Mitte. Bereit gemeldet, bleiben nur besetzte Plätze: 10 Personen sitzen mit 3 statt 4 unten, 9 im Raster 3 × 3, bei 8 fehlt unten Mitte, bei 7 auch oben Mitte.
+
+Nachts rücken alle an den Rand. Wer geweckt wird, kommt in die Mitte, und der Erzähler rückt kleiner nach unten. Schlafende sehen und hören nur den Erzähler und erfahren nicht, wer wach ist. Bild und Ton blendet dabei der Browser aus, technisch kommen die Datenströme weiter an.
 
 Jeder sieht nur die Rollen, die er kennen darf: die eigene, als Werwolf die anderen Wölfe, als Erzähler alle. Wer ausscheidet, wird aufgedeckt. Der Server verschickt geheime Rollen gar nicht erst an andere.
 
