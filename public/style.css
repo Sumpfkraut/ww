@@ -106,23 +106,17 @@ button:disabled { opacity: .5; cursor: default; }
 /* ---------- Spielerraster ---------- */
 
 #game { height: calc(100dvh - var(--head)); display: flex; flex-direction: column; }
-#grid {
-  --rows: 3;
-  --gap: clamp(20px, 3.6vh, 38px);
-  --w: min(
-    calc((100vw - 60px - (var(--cols) - 1) * var(--gap)) / var(--cols)),
-    calc((100dvh - var(--head) - var(--foot) - 30px - (var(--rows) - 1) * var(--gap)) / var(--rows) * 16 / 9)
-  );
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: repeat(var(--cols), var(--w));
-  grid-template-rows: repeat(var(--rows), calc(var(--w) * 9 / 16));
-  grid-auto-rows: calc(var(--w) * 9 / 16);
-  gap: var(--gap);
-  place-content: center;
+#grid { position: relative; flex: 1; min-height: 0; }
+.seat {
+  position: absolute; left: 0; top: 0;
+  container-type: inline-size;
+  transition: transform 1.1s cubic-bezier(.45, .05, .2, 1), width 1.1s cubic-bezier(.45, .05, .2, 1), height 1.1s cubic-bezier(.45, .05, .2, 1);
 }
-.seat { grid-area: var(--row) / var(--col); position: relative; container-type: inline-size; }
+.still .seat { transition: none; }
+.awake { z-index: 1; }
+.awake .frame svg { filter: drop-shadow(0 0 14px var(--glow)) !important; }
+.asleep .screen video, .asleep .initial { opacity: 0; }
+.asleep .screen { background: #1a2150; }
 .screen { position: absolute; inset: 0; overflow: hidden; border-radius: 6px; background: #41547f; }
 .screen video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .me .screen video { transform: scaleX(-1); }
@@ -153,12 +147,13 @@ button:disabled { opacity: .5; cursor: default; }
 .offline .screen { filter: brightness(.45); }
 .state { position: absolute; left: 4cqw; top: 6cqw; padding: 0 8px; border-radius: 6px; background: rgb(25 20 50 / .75); color: #fff; font-size: 13px; }
 .state:empty { display: none; }
+@container (max-width: 150px) { .state { left: 50%; top: 42%; transform: translate(-50%, -50%); padding: 0 6px; font-size: 11px; } }
 .empty .screen { background: rgb(255 255 255 / .28); }
 .empty .frame { opacity: .55; }
 .empty .name { background: #f3ead9; color: #594a38; border-color: #a98f70; font-size: max(13px, 4cqw); }
 [data-phase="night"] .empty .screen { background: rgb(20 25 70 / .4); }
 
-.tools { position: absolute; right: 4cqw; top: 6cqw; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 80%; }
+.tools { position: absolute; right: 4cqw; top: 6cqw; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 90%; }
 .tools button, .tools select { min-height: 32px; padding: 0 8px; font-size: 13px; border-radius: 7px; border: 0; background: rgb(255 255 255 / .94); color: var(--ink); }
 /* Erscheint bei Maus oder Tastaturfokus, am Handy beim Antippen der Kachel. */
 .seat:not(:hover):not(:focus-within):not(.open) .tools > :not(.on) { opacity: 0; pointer-events: none; }
@@ -166,7 +161,10 @@ button:disabled { opacity: .5; cursor: default; }
 /* ---------- Fussleiste, Rollenkarte ---------- */
 
 footer { flex: none; min-height: var(--foot); padding: 8px 12px 12px; }
-.bar, #narratorBar { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.bar, #narratorBar, #wakeBar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+#wakeBar { padding: 0 10px; background: rgb(255 250 240 / .92); border-radius: 10px; }
+#wakeBar button { min-height: 34px; margin: 4px 0; padding: 0 12px; }
+#wakeBar button[aria-pressed="true"] { background: var(--glow); border-color: #9a6b00; font-weight: 600; }
 .bar > button[aria-pressed="false"] { background: #e9d5d8; text-decoration: line-through; }
 #hint { width: fit-content; margin: 0 auto 8px; padding: 4px 12px; background: #fffaf0; border-radius: 8px; text-align: center; }
 #card {
@@ -192,9 +190,7 @@ footer { flex: none; min-height: var(--foot); padding: 8px 12px 12px; }
   h1 { font-size: 46px; }
   #orb { left: auto; right: 12px; width: 48px; }
   #game { height: auto; min-height: calc(100dvh - var(--head)); }
-  #grid { --gap: 22px; --w: calc((100vw - 28px - var(--gap)) / 2); --cols: 2 !important; padding: 12px 0 90px; align-content: start; }
-  .seat { grid-area: auto; }
-  .seat.empty { display: none; }
+  #game { padding-bottom: 120px; }
   footer { position: fixed; left: 0; right: 0; bottom: 0; background: rgb(255 250 240 / .92); }
   .bar button { padding: 0 11px; font-size: 14px; }
 }

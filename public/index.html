@@ -53,13 +53,15 @@
 <main id="game" hidden>
   <div id="grid"></div>
   <div id="card" role="status" hidden></div>
-  <footer>
+  <footer id="foot">
     <p id="hint" role="status"></p>
     <div class="bar">
       <button type="button" id="micBtn" aria-pressed="false">Mikrofon</button>
       <button type="button" id="camBtn" aria-pressed="false">Kamera</button>
       <button type="button" id="linkBtn">Einladen</button>
       <span id="narratorBar" hidden>
+        <span id="wakeBar" role="group" aria-label="Wecken" hidden>Wecken:</span>
+        <button type="button" class="primary" id="readyBtn">Raum bereit melden</button>
         <button type="button" class="primary" id="startBtn">Rollen verteilen</button>
         <button type="button" class="primary" id="phaseBtn">Tag anbrechen</button>
         <button type="button" id="endBtn">Partie beenden</button>

@@ -2,7 +2,7 @@
 
 export const ROLE_NAMES = {
   narrator: 'Erzähler', villager: 'Dorfbewohner', werewolf: 'Werwolf',
-  seer: 'Seher', doctor: 'Arzt', spectator: 'Zuschauer',
+  seer: 'Seher', doctor: 'Arzt',
 };
 
 const W = 480, H = 270;
@@ -55,7 +55,6 @@ function fur(out, color) {
 
 const FRAMES = {
   unknown: () => wood(),
-  spectator: () => border('#6d7c94', 9) + border('#a9b6c9', 3, -1),
   villager: () => wood()
     + [60, 95, W - 95, W - 60].map((x) => at(x, 0, stitch) + at(x, H, stitch)).join('')
     + flip(at(8, 135, wheat)) + at(24, 4, hat, -12),

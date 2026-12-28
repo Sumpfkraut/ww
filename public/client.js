@@ -20,6 +20,14 @@ let micOn = false;
 let audioCtx = null;
 const seats = new Map();  // id -> Platz mit Video, Ton und Pegelmessung
 const empties = [];
+const wakeButtons = [['werewolf', 'Werwölfe'], ['seer', 'Seher'], ['doctor', 'Arzt']].map(([role, label]) => {
+  const btn = make('button', '', $('wakeBar'));
+  btn.type = 'button';
+  btn.textContent = label;
+  btn.dataset.wake = role;
+  btn.onclick = () => act('wake', { role: btn.getAttribute('aria-pressed') === 'true' ? null : role });
+  return btn;
+});
 
 // ---------- Himmel ----------
 
@@ -128,8 +136,10 @@ setInterval(() => send({ t: 'ping' }), 60_000);
 
 function handle(msg) {
   switch (msg.t) {
-    case 'full':
-      $('joinError').textContent = 'Dieser Raum ist mit 12 Personen voll. Wähle einen anderen Raum.';
+    case 'refused':
+      $('joinError').textContent = msg.why === 'locked'
+        ? 'Dieser Raum ist bereit gemeldet und nimmt niemanden mehr auf. Der Erzähler kann ihn wieder öffnen.'
+        : 'Dieser Raum ist voll. Wähle einen anderen Raum.';
       break;
     case 'welcome': enter(msg); break;
     case 'room': updateRoom(msg); break;
@@ -172,6 +182,7 @@ function updateRoom(msg) {
   const me = player(myId);
   const isNarrator = msg.narrator === myId;
   const inGame = msg.phase !== 'lobby';
+  const night = msg.phase === 'night';
   document.body.dataset.phase = msg.phase;
 
   const ids = new Set(msg.players.map((p) => p.id));
@@ -183,51 +194,159 @@ function updateRoom(msg) {
     seat.el.remove();
     seats.delete(id);
   }
+  for (const p of msg.players) updateSeat(p, isNarrator, inGame);
+  arrange();
 
   const count = msg.players.length;
-  const { cols, middle, places } = seating(count);
-  $('grid').style.setProperty('--cols', cols);
-  const free = [...places];
-  for (const p of msg.players) {
-    updateSeat(p, isNarrator, inGame);
-    sit(seats.get(p.id).el, p.id === msg.narrator ? middle : free.shift(), cols);
-  }
-  while (empties.length < free.length) empties.push(makeEmpty());
-  empties.forEach((el, i) => {
-    el.hidden = i >= free.length;
-    if (i < free.length) sit(el, free[i], cols);
-  });
-
   const missing = msg.min - count;
   $('narratorBar').hidden = !isNarrator;
-  $('startBtn').hidden = inGame;
-  $('startBtn').disabled = missing > 0;
+  $('readyBtn').hidden = inGame;
+  $('readyBtn').disabled = !msg.ready && missing > 0;
+  $('readyBtn').textContent = msg.ready ? 'Raum wieder öffnen' : 'Raum bereit melden';
+  $('readyBtn').classList.toggle('primary', !msg.ready);
+  $('startBtn').hidden = inGame || !msg.ready;
   $('phaseBtn').hidden = $('endBtn').hidden = !inGame;
-  $('phaseBtn').textContent = msg.phase === 'night' ? 'Tag anbrechen' : 'Nacht einläuten';
+  $('phaseBtn').textContent = night ? 'Tag anbrechen' : 'Nacht einläuten';
+  $('linkBtn').hidden = msg.ready;
+  $('wakeBar').hidden = !night;
+  for (const btn of wakeButtons) {
+    const group = msg.players.filter((p) => p.role === btn.dataset.wake && p.alive);
+    btn.disabled = group.length === 0;
+    btn.setAttribute('aria-pressed', group.length > 0 && group.every((p) => p.awake));
+  }
+
   const boss = player(msg.narrator)?.name;
-  $('status').textContent = msg.phase === 'night' ? `Nacht ${msg.round}: Das Dorf schläft`
-    : msg.phase === 'day' ? `Tag ${msg.round}: Das Dorf berät sich`
-      : isNarrator
-        ? (missing > 0 ? `Du erzählst. ${missing === 1 ? 'Es fehlt noch 1 Person' : `Es fehlen noch ${missing} Personen`}.` : `${msg.players.length} von 12 im Raum. Du kannst die Rollen verteilen.`)
-        : `${msg.players.length} von 12 im Raum. ${boss} erzählt und verteilt die Rollen.`;
+  const awake = msg.players.filter((p) => p.awake).map((p) => p.name);
+  let text;
+  if (night) {
+    text = `Nacht ${msg.round}: ` + (isNarrator
+      ? (awake.length ? `Wach: ${awake.join(', ')}` : 'Das Dorf schläft')
+      : me?.awake ? 'Du bist wach' : 'Du schläfst');
+  } else if (inGame) text = `Tag ${msg.round}: Das Dorf berät sich`;
+  else if (msg.ready) text = `Raum bereit mit ${count} Personen. ` + (isNarrator ? 'Du kannst die Rollen verteilen.' : `${boss} verteilt gleich die Rollen.`);
+  else if (!isNarrator) text = `${count} von ${msg.max} im Raum. ${boss} erzählt.`;
+  else if (missing > 0) text = `Du erzählst. ${missing === 1 ? 'Es fehlt noch 1 Person' : `Es fehlen noch ${missing} Personen`}.`;
+  else text = `${count} von ${msg.max} im Raum. Melde den Raum bereit, sobald alle da sind.`;
+  $('status').textContent = text;
 
   if (!inGame || isNarrator) $('card').hidden = true;
   else if (me?.role !== oldRole && ROLE_HELP[me?.role]) showCard(me.role);
 }
 
-// Plätze im Raster, von links oben gezählt. Der Erzähler sitzt immer in der Mitte.
-// 9 Personen füllen 3 x 3. Bei 8 bleibt unten Mitte leer, bei 7 auch oben Mitte.
-// Die Reihenfolge sorgt dafür, dass niemand umziehen muss, wenn die 8. oder 9. Person kommt.
-function seating(count) {
-  if (count <= 9) return { cols: 3, middle: 4, places: [0, 2, 3, 5, 6, 8, 1, 7].slice(0, Math.max(count, 7) - 1) };
-  return { cols: 4, middle: 5, places: [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11] };
+// Nachts sieht und hört man nur den Erzähler und, wenn man selbst wach ist, die anderen Wachen.
+function hiddenFromMe(p) {
+  if (room.phase !== 'night' || p.id === myId || p.id === room.narrator || myId === room.narrator) return false;
+  return !(player(myId)?.awake && p.awake);
 }
 
-function sit(el, place, cols) {
-  el.style.order = place;
-  el.style.setProperty('--row', Math.floor(place / cols) + 1);
-  el.style.setProperty('--col', (place % cols) + 1);
+// ---------- Sitzordnung ----------
+
+const RATIO = 16 / 9;
+
+// Tagesplätze als [Spalte, Zeile]. Der Erzähler sitzt immer in der Mitte.
+function daySeats(others) {
+  const mid = [1.5, 1];
+  const top = [[0, 0], [1, 0], [2, 0], [3, 0]], sides = [[0, 1], [3, 1]];
+  if (others >= 10) return { cols: 4, mid, spots: [...top, ...sides, [0, 2], [1, 2], [2, 2], [3, 2]] };
+  if (others === 9) return { cols: 4, mid, spots: [...top, ...sides, [0.5, 2], [1.5, 2], [2.5, 2]] };
+  // 8 Spieler: volles 3 x 3. Bei 7 bleibt unten Mitte leer, bei 6 auch oben Mitte.
+  return { cols: 3, mid: [1, 1], spots: [[0, 0], [2, 0], [0, 1], [2, 1], [0, 2], [2, 2], [1, 0], [1, 2]].slice(0, others) };
 }
+
+function put(el, x, y, w) {
+  el.style.width = `${w}px`;
+  el.style.height = `${w / RATIO}px`;
+  el.style.transform = `translate(${x}px, ${y}px)`;
+}
+
+function arrange() {
+  if (!room) return;
+  const grid = $('grid');
+  const phone = innerWidth <= 700;
+  const W = grid.clientWidth, view = grid.parentElement.clientHeight - $('foot').offsetHeight;
+  const gap = phone ? 22 : Math.min(38, Math.max(20, innerHeight * 0.036));
+  const others = room.players.filter((p) => p.id !== room.narrator);
+  const narrator = seats.get(room.narrator)?.el;
+  // Solange der Raum offen ist, stehen alle Plätze da. Bereit gemeldet, bleiben nur die besetzten.
+  const total = room.ready ? others.length : room.max - 1;
+  while (empties.length < total - others.length) empties.push(makeEmpty());
+  empties.forEach((el, i) => { el.hidden = phone || i >= total - others.length; });
+
+  const { cols, mid, spots } = daySeats(total);
+  const pad = 16;
+  let H = view - 2 * pad;
+  const w = Math.min((W - 60 - (cols - 1) * gap) / cols, ((H - 2 * gap) / 3) * RATIO);
+  const h = w / RATIO;
+  const place = ([c, r]) => [(W - cols * w - (cols - 1) * gap) / 2 + c * (w + gap), pad + (H - 3 * h - 2 * gap) / 2 + r * (h + gap)];
+
+  if (room.phase === 'night') {
+    grid.style.height = '';
+    nightSeats({ W, H, pad, gap: phone ? 14 : gap, others, narrator, mid, spots, dayWidth: phone ? W * 0.4 : w, phone });
+    return;
+  }
+  if (phone) { // Hochformat: Erzähler oben, darunter immer zwei nebeneinander
+    const pw = (W - 28 - gap) / 2, ph = pw / RATIO;
+    if (narrator) put(narrator, (W - pw) / 2, pad, pw);
+    others.forEach((p, i) => put(seats.get(p.id).el, 14 + (i % 2) * (pw + gap), pad + (1 + Math.floor(i / 2)) * (ph + gap), pw));
+    grid.style.height = `${pad * 2 + (1 + Math.ceil(others.length / 2)) * (ph + gap)}px`;
+    return;
+  }
+  grid.style.height = '';
+  if (narrator) put(narrator, ...place(mid), w);
+  others.forEach((p, i) => put(seats.get(p.id).el, ...place(spots[i]), w));
+  empties.slice(0, total - others.length).forEach((el, i) => put(el, ...place(spots[others.length + i]), w));
+}
+
+// Nachts rücken alle an den linken oder rechten Rand, Wache kommen in die Mitte.
+function nightSeats({ W, H, pad, gap, others, narrator, mid, spots, dayWidth, phone }) {
+  const sides = [[], []];
+  const byRow = others.map((p, i) => ({ p, c: spots[i][0], r: spots[i][1] })).sort((a, b) => a.r - b.r || a.c - b.c);
+  for (const s of byRow) if (s.c !== mid[0]) sides[s.c < mid[0] ? 0 : 1].push(s);
+  for (const s of byRow) if (s.c === mid[0]) sides[sides[0].length <= sides[1].length ? 0 : 1].push(s);
+  const rows = Math.max(sides[0].length, sides[1].length, 1);
+  const edge = phone ? 8 : 26;
+  const ew = Math.min(W * (phone ? 0.27 : 0.18), ((H - (rows - 1) * gap) / rows) * RATIO), eh = ew / RATIO;
+  sides.forEach((list, side) => {
+    list.sort((a, b) => a.r - b.r);
+    const y0 = pad + (H - list.length * eh - (list.length - 1) * gap) / 2;
+    // Der Platz einer wachen Person bleibt frei, damit sich niemand sonst bewegt.
+    list.forEach((s, i) => { if (!s.p.awake) put(seats.get(s.p.id).el, side ? W - edge - ew : edge, y0 + i * (eh + gap), ew); });
+  });
+
+  const awake = others.filter((p) => p.awake);
+  const x0 = edge + ew + gap, room4 = W - 2 * x0;
+  if (!awake.length) {
+    const nw = Math.min(dayWidth, room4);
+    if (narrator) put(narrator, (W - nw) / 2, pad + (H - nw / RATIO) / 2, nw);
+    return;
+  }
+  const nw = Math.min(dayWidth * 0.62, room4), nh = nw / RATIO;
+  if (narrator) put(narrator, (W - nw) / 2, pad + H - nh, nw);
+  const free = H - nh - gap * 1.4;
+  let best = { w: 0 };
+  for (let cols = 1; cols <= awake.length; cols++) {
+    const lines = Math.ceil(awake.length / cols);
+    const w = Math.min((room4 - (cols - 1) * gap) / cols, ((free - (lines - 1) * gap) / lines) * RATIO, phone ? W : dayWidth * 1.35);
+    if (w > best.w) best = { w, cols, lines };
+  }
+  const { w, cols, lines } = best, h = w / RATIO;
+  awake.forEach((p, i) => {
+    const line = Math.floor(i / cols);
+    const inLine = line === lines - 1 ? awake.length - line * cols : cols;
+    put(seats.get(p.id).el,
+      (W - inLine * w - (inLine - 1) * gap) / 2 + (i % cols) * (w + gap),
+      pad + (free - lines * h - (lines - 1) * gap) / 2 + line * (h + gap), w);
+  });
+}
+
+// Beim Ändern der Fenstergrösse sofort umsetzen statt gleiten.
+let still = 0;
+addEventListener('resize', () => {
+  $('grid').classList.add('still');
+  arrange();
+  clearTimeout(still);
+  still = setTimeout(() => $('grid').classList.remove('still'), 150);
+});
 
 function showCard(role) {
   const name = document.createElement('b');
@@ -277,6 +396,8 @@ function getSeat(id) {
   const roleSelect = make('select', '', tools);
   for (const key of ['villager', 'werewolf', 'seer', 'doctor']) roleSelect.add(new Option(ROLE_NAMES[key], key));
   roleSelect.onchange = () => act('role', { id, role: roleSelect.value });
+  const wakeBtn = make('button', '', tools);
+  wakeBtn.onclick = () => act('wake', { id });
   const aliveBtn = make('button', '', tools);
   aliveBtn.onclick = () => act('alive', { id });
   const narratorBtn = make('button', '', tools);
@@ -285,13 +406,14 @@ function getSeat(id) {
   const muteBtn = make('button', '', tools);
   muteBtn.textContent = 'Ton aus';
   muteBtn.onclick = () => {
-    audio.muted = !audio.muted;
-    muteBtn.classList.toggle('on', audio.muted);
-    muteBtn.textContent = audio.muted ? 'Ton an' : 'Ton aus';
+    seat.muted = !seat.muted;
+    muteBtn.classList.toggle('on', seat.muted);
+    muteBtn.textContent = seat.muted ? 'Ton an' : 'Ton aus';
+    audio.muted = seat.muted || seat.hidden;
   };
-  for (const b of [aliveBtn, narratorBtn, muteBtn]) b.type = 'button';
+  for (const b of [wakeBtn, aliveBtn, narratorBtn, muteBtn]) b.type = 'button';
 
-  seat = { el, initial, video, audio, frame, role, name, state, roleSelect, aliveBtn, narratorBtn, muteBtn, link: '', shown: null, analyser: null, source: null, talkUntil: 0 };
+  seat = { el, initial, video, audio, frame, role, name, state, roleSelect, wakeBtn, aliveBtn, narratorBtn, muteBtn, link: '', muted: false, hidden: false, shown: null, analyser: null, source: null, talkUntil: 0 };
   seats.set(id, seat);
   return seat;
 }
@@ -304,6 +426,10 @@ function updateSeat(p, isNarrator, inGame) {
   el.classList.toggle('cam', p.cam);
   el.classList.toggle('dead', !p.alive);
   el.classList.toggle('offline', !p.online);
+  el.classList.toggle('awake', p.awake);
+  seat.hidden = hiddenFromMe(p);
+  el.classList.toggle('asleep', seat.hidden);
+  seat.audio.muted = seat.muted || seat.hidden;
   if (seat.shown !== el.dataset.role) {
     seat.shown = el.dataset.role;
     seat.frame.innerHTML = frameSvg(seat.shown);
@@ -316,16 +442,18 @@ function updateSeat(p, isNarrator, inGame) {
   seat.roleSelect.hidden = !plays;
   seat.roleSelect.ariaLabel = `Rolle von ${p.name}`;
   if (p.role in ROLE_NAMES) seat.roleSelect.value = p.role;
-  seat.aliveBtn.hidden = !plays || p.role === 'spectator';
+  seat.wakeBtn.hidden = !plays || room.phase !== 'night' || !p.alive;
+  seat.wakeBtn.textContent = p.awake ? 'Einschlafen' : 'Wecken';
+  seat.aliveBtn.hidden = !plays;
   seat.aliveBtn.textContent = p.alive ? 'Ausscheiden' : 'Zurückholen';
   seat.narratorBtn.hidden = inGame || !isNarrator || !other;
-  seat.muteBtn.hidden = !other;
+  seat.muteBtn.hidden = !other || seat.hidden;
   showState(p.id);
 }
 
 function showState(id) {
   const p = player(id), seat = seats.get(id);
-  if (p && seat) seat.state.textContent = !p.online ? 'getrennt' : seat.link || (p.mic ? '' : 'stumm');
+  if (p && seat) seat.state.textContent = !p.online ? 'getrennt' : seat.hidden ? 'schläft' : seat.link || (p.mic ? '' : 'stumm');
 }
 
 function attachTrack(id, track) {
@@ -373,7 +501,7 @@ setInterval(() => {
     let sum = 0;
     for (const s of samples) sum += (s - 128) ** 2;
     if (Math.sqrt(sum / samples.length) > 4 && player(id)?.mic) seat.talkUntil = now + 350;
-    seat.el.classList.toggle('talk', now < seat.talkUntil);
+    seat.el.classList.toggle('talk', now < seat.talkUntil && !seat.hidden);
   }
 }, 100);
 
@@ -432,6 +560,7 @@ $('linkBtn').onclick = async () => {
     $('hint').textContent = link;
   }
 };
+$('readyBtn').onclick = () => act('ready');
 $('startBtn').onclick = () => act('start');
 $('phaseBtn').onclick = () => act('phase');
 let endTimer = 0;
