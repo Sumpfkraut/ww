@@ -14,9 +14,15 @@ const game = (...roles) => {
   const tell = (what, extra) => room.act(n.id, { do: what, ...extra });
   tell('ready'); tell('deal'); tell('start');
   players.slice(1).forEach((p, i) => { p.role = roles[i]; });
-  const wake = (role) => tell('wake', { role });
+  // Weckt der Reihe nach bis zur gewünschten Rolle.
+  const wake = (role) => {
+    while (room.nextStep() && room.nextStep() !== role) tell('wake', { role: room.nextStep() });
+    return tell('wake', { role });
+  };
+  // Nächste Nacht ohne Abstimmung
+  const skip = () => { room.vote = { stage: 'done' }; room.drags = []; return tell('phase'); };
   const pick = (a, b) => room.act(a.id, { do: 'pick', id: b.id });
-  return { room, n, p: players.slice(1), tell, wake, pick };
+  return { room, n, p: players.slice(1), tell, wake, skip, pick };
 };
 const ALL = ['werewolf', 'werewolf', 'seer', 'witch', 'hunter', 'cupid', 'doctor', 'villager'];
 const roleSeen = (room, viewer, p) => room.view(viewer).players.find((x) => x.id === p.id).role;
@@ -106,13 +112,13 @@ test('jeder sieht nur die eigene Rolle, auch Werwölfe und bei Ausgeschiedenen',
 test('Wecken: nur eine Rolle zugleich, Schlafende erfahren nichts, der Tag beendet alles', () => {
   const { room, n, p, tell, wake, pick } = game(...ALL);
   const awake = (viewer) => room.view(viewer).players.filter((x) => x.awake).map((x) => x.id);
-  tell('phase'); wake('werewolf');
+  tell('phase'); wake('seer');
+  assert.deepEqual(awake(n), [p[2].id]);
+  wake('werewolf');
   assert.deepEqual(awake(n), [p[0].id, p[1].id]);
   assert.deepEqual(awake(p[0]), [p[0].id, p[1].id]);
   assert.deepEqual(awake(p[7]), []);
   assert.equal(pick(p[2], p[0]), false); // Seherin schläft
-  wake('seer');
-  assert.deepEqual(awake(n), [p[2].id]);
   tell('phase');
   assert.deepEqual(awake(n), []);
   assert.equal(wake('seer'), false);
@@ -133,20 +139,20 @@ test('Werwölfe: Mehrheit bestimmt, Gleichstand tötet niemanden, Rudel ist tabu
 });
 
 test('Seherin: erfährt nur die Gesinnung, eine Person pro Nacht', () => {
-  const { room, p, tell, wake, pick } = game(...ALL);
+  const { room, p, tell, wake, skip, pick } = game(...ALL);
   tell('phase'); wake('seer');
   assert.equal(pick(p[2], p[2]), false);
   pick(p[2], p[5]);
   assert.deepEqual(room.view(p[2]).task.seen, { id: p[5].id, side: 'neutral' });
   assert.equal(pick(p[2], p[0]), false);
-  tell('phase'); tell('phase'); wake('seer'); pick(p[2], p[0]);
+  tell('phase'); skip(); wake('seer'); pick(p[2], p[0]);
   assert.equal(room.view(p[2]).task.seen.side, 'evil');
 });
 
 test('Hexe: jeder Trank einmal pro Spiel', () => {
-  const { room, p, tell, wake, pick } = game(...ALL);
+  const { room, p, tell, wake, skip, pick } = game(...ALL);
   const heal = () => room.act(p[3].id, { do: 'heal' });
-  tell('phase'); wake('witch');
+  tell('phase'); tell('wake', { id: p[3].id });
   assert.equal(heal(), false); // noch kein Opfer
   wake('werewolf'); pick(p[0], p[7]);
   wake('witch');
@@ -155,30 +161,33 @@ test('Hexe: jeder Trank einmal pro Spiel', () => {
   pick(p[3], p[6]);
   tell('phase');
   assert.deepEqual([p[7].alive, p[6].alive], [true, false]);
-  tell('phase'); wake('werewolf'); pick(p[0], p[7]); wake('witch');
+  skip(); wake('werewolf'); pick(p[0], p[7]); wake('witch');
   assert.equal(room.view(p[3]).task.victim, null);
   assert.equal(heal(), false);
   assert.equal(pick(p[3], p[1]), false);
 });
 
 test('Arzt: schützt vor den Werwölfen, nicht zweimal nacheinander dieselbe Person', () => {
-  const { p, tell, wake, pick } = game(...ALL);
+  const { p, tell, wake, skip, pick } = game(...ALL);
   tell('phase'); wake('doctor'); assert.equal(pick(p[6], p[6]), true);
   wake('werewolf'); pick(p[0], p[6]); tell('phase');
   assert.equal(p[6].alive, true);
-  tell('phase'); wake('doctor');
+  skip(); wake('doctor');
   assert.equal(pick(p[6], p[6]), false);
-  tell('phase'); tell('phase'); wake('doctor');
+  tell('phase'); skip(); wake('doctor');
   assert.equal(pick(p[6], p[6]), true);
 });
 
 test('Jäger: reisst genau eine Person mit, auch nach dem Tod in der Nacht', () => {
   const { room, p, tell, wake, pick } = game(...ALL);
   tell('phase'); wake('werewolf'); pick(p[0], p[4]); tell('phase');
-  assert.equal(room.view(p[4]).task.duty, 'hunter');
+  assert.deepEqual([room.view(p[4]).task.duty, room.view(p[4]).task.mayStop], ['drag', false]);
   assert.equal(room.view(p[7]).task, null);
+  assert.equal(tell('vote'), false); // erst muss der Jäger wählen
+  assert.equal(room.act(p[4].id, { do: 'done' }), false);
   assert.equal(pick(p[4], p[0]), true);
   assert.equal(p[0].alive, false);
+  assert.deepEqual(room.view(p[7]).dragLog, [{ from: p[4].id, to: p[0].id, also: [] }]);
   assert.equal(pick(p[4], p[1]), false);
 });
 
@@ -186,7 +195,7 @@ test('Amor: genau zwei, Paar erfährt es beim Wecken, stirbt gemeinsam, Jäger i
   const { room, p, tell, wake, pick } = game(...ALL);
   tell('phase'); wake('cupid');
   pick(p[5], p[0]);
-  assert.equal(wake('lovers'), false);
+  assert.equal(tell('wake', { role: 'lovers' }), false);
   pick(p[5], p[4]);
   assert.equal(pick(p[5], p[7]), false);
   assert.equal(room.view(p[0]).partner, null);
@@ -194,11 +203,11 @@ test('Amor: genau zwei, Paar erfährt es beim Wecken, stirbt gemeinsam, Jäger i
   assert.equal(room.view(p[0]).partner, p[4].id);
   assert.equal(room.view(p[7]).partner, null);
   assert.equal(pick(p[0], p[7]), false); // als Verliebter wach, nicht als Werwolf
-  wake('cupid');
+  tell('wake', { id: p[5].id });
   assert.equal(pick(p[5], p[0]), false);
   tell('phase'); tell('alive', { id: p[0].id });
   assert.deepEqual([p[0].alive, p[4].alive], [false, false]);
-  assert.equal(room.view(p[4]).task.duty, 'hunter');
+  assert.equal(room.view(p[4]).task.duty, 'drag');
 });
 
 test('Rückkehrer behalten Platz, Rolle, Wahl und Erzähleramt, auch im vollen Raum', () => {
@@ -262,4 +271,110 @@ test('Bots: füllen den Raum, machen echten Leuten Platz, werden nie Erzähler u
   assert.equal(room.narratorId, a.id);
   room.remove(a.id); room.remove(room.players.find((p) => !p.bot).id);
   assert.equal(room.players.length, 0);
+});
+
+test('Weckreihenfolge: nur die nächste Rolle, Fehlende und Ausgeschiedene werden übersprungen', () => {
+  const { room, p, tell, skip, pick } = game('werewolf', 'seer', 'witch', 'cupid', 'villager', 'villager');
+  const w = (role) => tell('wake', { role });
+  tell('phase');
+  assert.deepEqual(room.steps(), ['cupid', 'lovers', 'seer', 'werewolf', 'witch']);
+  assert.equal(w('werewolf'), false);
+  assert.equal(w('cupid'), true);
+  assert.equal(room.nextStep(), 'seer'); // noch kein Paar
+  pick(p[3], p[4]); pick(p[3], p[5]);
+  assert.equal(room.nextStep(), 'lovers');
+  for (const role of ['lovers', 'seer', 'werewolf', 'witch']) assert.equal(w(role), true);
+  assert.equal(room.nextStep(), null);
+  assert.equal(w('seer'), false);
+  tell('phase'); tell('alive', { id: p[1].id }); skip();
+  assert.deepEqual(room.steps(), ['werewolf', 'witch']);
+});
+
+test('Abstimmung: nicht vor Nacht 1, danach Pflicht, geheim bis zur Bestätigung', () => {
+  const { room, n, p, tell, pick } = game(...ALL);
+  assert.equal(tell('vote'), false);
+  tell('phase'); tell('phase');
+  assert.equal(tell('phase'), false);
+  assert.equal(tell('vote'), true);
+  assert.equal(pick(p[0], p[0]), false);
+  assert.equal(pick(p[0], n), false);
+  pick(p[0], p[7]); pick(p[1], p[7]); pick(p[2], p[0]);
+  assert.deepEqual([room.view(p[3]).poll.votes, room.view(p[3]).poll.now, room.view(n).poll.now.length], [[], undefined, 3]);
+  assert.equal(tell('reveal'), false);
+  tell('count');
+  assert.equal(pick(p[3], p[0]), false);
+  assert.ok(!JSON.stringify(room.view(p[3]).poll).includes('leaders'));
+  assert.deepEqual(room.view(n).poll.leaders, [p[7].id]);
+  assert.equal(p[7].alive, true);
+  tell('reveal');
+  assert.equal(p[7].alive, false);
+  assert.deepEqual([room.view(p[3]).poll.out, room.view(p[3]).poll.votes.length], [p[7].id, 3]);
+  assert.equal(tell('vote'), false);
+  assert.equal(tell('phase'), true);
+  assert.equal(room.vote, null);
+});
+
+test('Abstimmung: Gleichstand gibt Stichwahl, danach oder ohne Stimmen entscheidet der Erzähler', () => {
+  const { room, n, p, tell, pick } = game(...ALL);
+  tell('phase'); tell('phase'); tell('vote');
+  pick(p[0], p[7]); pick(p[1], p[6]); tell('count');
+  assert.equal(room.view(p[2]).poll.among, null);
+  tell('reveal');
+  assert.deepEqual([room.vote.round, room.view(p[2]).poll.among, room.view(p[2]).poll.votes.length], [2, [p[7].id, p[6].id], 2]);
+  assert.equal(pick(p[0], p[5]), false);
+  pick(p[0], p[7]); pick(p[1], p[6]); tell('count');
+  assert.equal(tell('reveal'), false);
+  assert.equal(pick(n, p[5]), false);
+  assert.equal(pick(n, p[6]), true);
+  assert.equal(tell('reveal'), true);
+  assert.deepEqual([p[6].alive, p[7].alive], [false, true]);
+  tell('phase'); tell('phase'); tell('vote'); tell('count');
+  assert.equal(tell('reveal'), false);
+  pick(n, p[7]); tell('reveal');
+  assert.equal(p[7].alive, false);
+});
+
+test('Eigene Rollen: Name nötig, Mitreissen je nach Todesart, früher aufhören, Kette mit Jäger', () => {
+  const { room, players: [n, ...p] } = fill(9);
+  const tell = (what, extra) => room.act(n.id, { do: what, ...extra });
+  const pick = (a, b) => room.act(a.id, { do: 'pick', id: b.id });
+  const set = (extra) => tell('config', { role: 'custom1', ...extra });
+  assert.equal(set({ on: true }), false);
+  assert.equal(set({ name: '  Goethe ' }), true);
+  assert.equal(set({ on: true }), true);
+  for (const bad of [{ voted: 4 }, { other: -1 }, { voted: 1.5 }, { wakes: 1 }, { name: 5 }]) assert.equal(set(bad), false);
+  assert.equal(tell('config', { role: 'seer', voted: 1 }), false);
+  set({ voted: 2 }); set({ wakes: true }); set({ side: 'evil' });
+  tell('ready'); tell('deal');
+  assert.equal(count(room.players.map((x) => x.role), 'custom1'), 1);
+  tell('start');
+  ['custom1', 'hunter', 'werewolf', 'werewolf', 'villager', 'villager', 'villager', 'villager'].forEach((r, i) => { p[i].role = r; });
+  assert.equal(room.view(p[0]).custom.name, 'Goethe');
+  assert.ok(!JSON.stringify(room.view(p[1])).includes('Goethe'));
+  tell('phase');
+  assert.deepEqual(room.steps(), ['custom1', 'werewolf']);
+  tell('phase'); tell('vote'); pick(p[4], p[0]); tell('count'); tell('reveal');
+  assert.equal(room.view(p[0]).task.left, 2);
+  pick(p[0], p[1]);
+  assert.equal(room.view(p[1]).task.duty, 'drag');
+  assert.equal(tell('phase'), false);
+  assert.equal(room.act(p[0].id, { do: 'done' }), true);
+  pick(p[1], p[2]);
+  assert.deepEqual(p.map((x) => x.alive), [false, false, false, true, true, true, true, true]);
+  assert.equal(tell('phase'), true);
+  // anderer Tod: Standard 0
+  tell('alive', { id: p[0].id }); room.dragged.clear(); tell('alive', { id: p[0].id });
+  assert.equal(room.drags.length, 0);
+  set({ name: '' });
+  assert.equal(room.settings.on.custom1, true); // während der Partie fest
+  tell('end'); set({ name: '' });
+  assert.equal(room.settings.on.custom1, false);
+});
+
+test('Erzähler kann Mitreissen beenden, wenn niemand reagiert', () => {
+  const { room, p, tell } = game(...ALL);
+  tell('phase'); tell('phase'); tell('alive', { id: p[4].id });
+  assert.equal(room.drags.length, 1);
+  assert.equal(tell('done'), true);
+  assert.equal(tell('vote'), true);
 });
