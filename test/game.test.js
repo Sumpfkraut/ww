@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Room, deck, MAX_PLAYERS } from '../game.js';
+import { existsSync } from 'node:fs';
+import { Room, deck, MAX_PLAYERS, ICONS } from '../game.js';
+import { frameSvg, ICON_NAMES } from '../public/frames.js';
 
 const fill = (n) => {
   const room = new Room('T');
@@ -340,6 +342,27 @@ test('Eigene Rolle wählt nachts: so viele wie erlaubt, nur der Erzähler erfäh
   for (const bad of [4, -1, 1.5, '2']) assert.equal(r.act(boss.id, { do: 'config', role: 'custom1', picks: bad }), false);
   assert.equal(r.act(boss.id, { do: 'config', role: 'seer', picks: 1 }), false);
   assert.equal(r.act(boss.id, { do: 'config', role: 'custom1', picks: 3 }), true);
+});
+
+test('Icon der eigenen Rolle: nur bekannte, Standard Stern, in beiden Designs gezeichnet', () => {
+  const { room, players: [boss, other] } = fill(7);
+  assert.equal(room.settings.custom.custom1.icon, 'star');
+  assert.deepEqual(Object.keys(ICON_NAMES), ICONS);
+  const set = (extra) => room.act(boss.id, { do: 'config', role: 'custom1', ...extra });
+  for (const bad of ['', 'Stern', 'toString', null, 1, ['mug']]) assert.equal(set({ icon: bad }), false);
+  assert.equal(set({ role: 'seer', icon: 'mug' }), false);
+  assert.equal(room.act(other.id, { do: 'config', role: 'custom1', icon: 'mug' }), false);
+  assert.equal(set({ icon: 'mug' }), true);
+  assert.deepEqual(['custom1', 'custom2'].map((r) => room.settings.custom[r].icon), ['mug', 'star']);
+  set({ name: 'Wirt' }); set({ on: true });
+  assert.equal(room.view(other).guide.custom.custom1.icon, 'mug');
+  for (const design of ['finster', 'maerchen']) {
+    const looks = ICONS.map((i) => frameSvg('custom2', design, true, i));
+    assert.equal(new Set(looks).size, ICONS.length);
+    assert.ok(looks.every((s) => !/undefined|NaN/.test(s)));
+    assert.equal(frameSvg('custom1', design), looks[0]);
+  }
+  for (const i of ICONS.slice(1)) assert.ok(existsSync(new URL(`../public/finster/icon-${i}.webp`, import.meta.url)));
 });
 
 test('Bots: füllen den Raum, machen echten Leuten Platz, werden nie Erzähler und halten keinen Raum offen', () => {
@@ -841,7 +864,7 @@ test('Voreinstellung: lädt alles, prüft jeden Wert, null stellt den Standard h
   const mine = structuredClone(standard);
   Object.assign(mine, { design: 'maerchen', reveal: false, watch: 'sleep', wolves: 3 });
   mine.on.mayor = mine.on.custom1 = true; mine.on.seer = false; mine.side.dove = 'neutral';
-  mine.custom.custom1 = { name: 'Wirt', rules: 'Schenkt aus.', wakes: true, picks: 3, voted: 1, other: 2 };
+  mine.custom.custom1 = { name: 'Wirt', rules: 'Schenkt aus.', icon: 'mug', wakes: true, picks: 3, voted: 1, other: 2 };
   assert.equal(load(a, mine), false);
   assert.equal(load(n, JSON.parse(JSON.stringify(mine))), true);
   assert.deepEqual(room.settings, mine);
