@@ -119,6 +119,7 @@
 [data-design="finster"] .empty .name { color: #cdbf9f; }
 [data-design="finster"] select.role option { color: var(--ink); background: #14110f; }
 [data-design="finster"] [data-role="fool"] .frame svg { filter: drop-shadow(0 0 9px #6d2a86); }
+[data-design="finster"] [data-role="cat"] .frame svg { filter: drop-shadow(0 0 9px #a8702c); }
 [data-design="finster"] [data-role="dove"] .frame svg { filter: drop-shadow(0 0 9px #5d7282); }
 [data-design="finster"] [data-role="goethe"] .frame svg { filter: drop-shadow(0 0 9px #8d835f); }
 [data-design="finster"] .side button { border-width: 1px; border-image-width: 0 4cqw; border-image-outset: 2px 1cqw; }
@@ -128,6 +129,7 @@
 [data-design="finster"] .pick:hover:not(:disabled) { color: #1a0f04; }
 [data-design="finster"] .pick[aria-pressed="true"] { color: #ffe9c4; background: none; border-image-source: url(finster/rot.webp); text-shadow: 0 1px 3px #000; }
 
+[data-design="finster"] .den { --cat: url(finster/katze.webp); border-radius: 2px; }
 [data-design="finster"] .jaws { --gum: #1d0b0d; border-radius: 2px; }
 /* Gegenstände stehen frei auf dem Rahmen. Leere Flaschen sind durchsichtig, Verbrauchtes ist nur noch ein Schatten. */
 [data-design="finster"] .item svg { height: 17.5cqw; filter: drop-shadow(0 0 1px #000) drop-shadow(0 2px 5px #000); }

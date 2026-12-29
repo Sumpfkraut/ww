@@ -20,6 +20,7 @@ const ROLE_HELP = {
   mayor: 'Du bist ein gewöhnlicher Dorfbewohner, bis du tagsüber deine Rolle öffentlich machst. Danach zählt deine Stimme doppelt.',
   croc: 'Du bist ein gewöhnlicher Dorfbewohner. Fressen dich die Werwölfe, stirbt einer von ihnen, und du wirst selbst zum Werwolf.',
 };
+const CAT_HELP = 'Bis zum nächsten Morgen kannst du nichts tun: nicht abstimmen, keine Fähigkeit einsetzen und nicht sprechen. Versuchst du es, miaut die Katze. Danach zieht sie weiter, und du hast deine Rolle wieder.';
 // Erklärungen für die Rollenübersicht
 const GUIDE = {
   villager: 'Hat nachts nichts zu tun. Findet tagsüber heraus, wer die Werwölfe sind, und stimmt mit ab.',
@@ -34,6 +35,7 @@ const GUIDE = {
   goethe: 'Verzaubert jede Nacht eine Person, die am folgenden Tag in Reimen sprechen soll.',
   mayor: 'Ist ein gewöhnlicher Dorfbewohner, bis er tagsüber seine Rolle öffentlich macht. Danach zählt seine Stimme doppelt.',
   croc: 'Ist ein gewöhnlicher Dorfbewohner. Fressen ihn die Werwölfe, stirbt zufällig einer von ihnen, und das Krokodil wird selbst zum Werwolf.',
+  cat: 'Gehört niemandem. Ab dem ersten Morgen sitzt sie jeden Tag bei jemand anderem. Wer sie hat, kann bis zum nächsten Morgen weder abstimmen noch sprechen noch eine Fähigkeit einsetzen. Stirbt die Person oder wird sie verbannt, wirkt ihre Fähigkeit nicht: Sie scheidet allein aus, und die Katze mit ihr. Nur wer mit ihr verliebt ist, stirbt trotzdem mit. Arzt und Heiltrank können sie retten.',
 };
 const SIDES = { good: 'Gut', evil: 'Böse', neutral: 'Neutral' };
 const CUSTOM = ['custom1', 'custom2'];
@@ -296,16 +298,17 @@ function updateRoom(msg) {
   const oldRole = player(myId)?.role;
   const oldSeen = room?.task?.seen;
   const oldMayor = room ? room.mayor : msg.mayor;
-  const oldWon = room?.won;
+  const oldWon = room?.won, oldCat = room?.cat;
   const oldRhymer = room ? room.rhymer : msg.rhymer;
   // Neue Treffer: Der Fleck erscheint erst, wenn die Taube darüber geflogen ist.
   const hits = room && room.phase !== 'lobby' && !calm.matches ? msg.players.filter((p) => p.splat && !player(p.id)?.splat && player(p.id)).map((p) => p.id) : [];
   hits.forEach((id) => flying.add(id));
   const scenes = room && msg.phase !== 'lobby' && !calm.matches ? msg.players.map((p) => [p.id, sceneOf(player(p.id), p, room.phase === 'night' && msg.phase === 'day', msg.poll?.out === p.id)]).filter(([, kind]) => kind) : [];
-  for (const [id] of scenes) getSeat(id).busy = true; // die Zähne gehören bis zum Schluss dem Effekt
   // Neu Verliebte: Die Herzen erscheinen erst, wenn Amors Pfeil trifft.
   const loved = room && chosen(room) && !calm.matches ? (chosen(msg) ?? []).filter((id) => !chosen(room).includes(id)) : [];
-  loved.forEach((id) => aimed.add(id));
+  loved.forEach((id) => aimed.love.add(id));
+  const dosed = room?.phase === 'night' && msg.phase === 'night' && !calm.matches ? msg.players.filter((p) => p.ward && player(p.id) && !player(p.id).ward).map((p) => p.id) : [];
+  dosed.forEach((id) => aimed.ward.add(id));
   const joined = !room, wasNight = room?.phase === 'night';
   room = msg;
   const me = player(myId);
@@ -414,10 +417,13 @@ function updateRoom(msg) {
   $('status').textContent = text;
 
   const seen = msg.task?.seen;
-  if (!inGame || (isNarrator && cardKind !== 'won') || (cardKind === 'seen' && !seen) || (cardKind === 'rhyme' && msg.rhymer !== myId)) hideCard();
+  if (!inGame || (isNarrator && cardKind !== 'won') || (cardKind === 'seen' && !seen) || (cardKind === 'rhyme' && msg.rhymer !== myId) || (cardKind === 'cat' && msg.cat !== myId)) hideCard();
   if (oldRole === 'croc' && me?.role === 'werewolf' && inGame && !msg.won) {
     if (me.alive) showCard('role', 'Die Werwölfe wollten dich fressen. Jetzt bist du', 'Werwolf', 'Einer von ihnen hat das nicht überlebt. Ab der nächsten Nacht jagst du mit dem Rudel.');
   } else if (inGame && !isNarrator && me?.role !== oldRole && ROLE_HELP[me?.role]) showRole();
+  if (me?.alive && !msg.won && (msg.cat === myId) !== (oldCat === myId)) {
+    if (msg.cat === myId) showCat(); else showRole('Die Katze ist weitergezogen. Du bist wieder');
+  }
   if (msg.mayor && !oldMayor && msg.mayor !== myId && !isNarrator && !WATCH && !cardKind) showCard('mayor', `${player(msg.mayor)?.name} ist`, 'Bürgermeister', 'Diese Stimme zählt ab jetzt doppelt.');
   if (seen && !oldSeen) showCard('seen', `${player(seen.id)?.name} ist`, SIDES[seen.side], '');
   if (msg.rhymer === myId && oldRhymer !== myId) showCard('rhyme', 'Göthe hat dich verzaubert', 'Sprich in Reimen', 'So gut du kannst, bis zur nächsten Nacht.');
@@ -429,50 +435,34 @@ function updateRoom(msg) {
   arrange(); // zuletzt, weil die Höhe der Fussleiste zählt
   hits.forEach(fly);
   // Bei der ersten Wahl gleitet die Kachel des Amor oft noch in die Mitte.
-  loved.forEach((id, i) => setTimeout(shoot, i * 350, id));
+  loved.forEach((id, i) => setTimeout(shoot, i * 350, id, 'love'));
+  dosed.forEach((id) => shoot(id, 'ward'));
   // Am Morgen gleiten die Kacheln zuerst an ihren Platz.
   if (scenes.length) setTimeout(() => scenes.forEach(([id, kind]) => playScene(id, kind)), wasNight && !night ? 1000 : 0);
 }
 
-// ---------- Biss, Rettung und Tod ----------
+// ---------- Rettung und Tod ----------
 
-// Was seit dem letzten Stand geschah. Wodurch jemand gestorben ist, schickt der Server nur Erzähler und Zuschauern.
+// Was seit dem letzten Stand geschah. Wodurch jemand gestorben ist, erfährt niemand.
 function sceneOf(old, now, morning, banished) {
   if (!old) return null;
-  if (old.alive && !now.alive) return banished ? 'judged' : ['bite', 'poison'].includes(now.fate) ? now.fate : 'dead';
-  if (morning) return ['healed', 'guarded', 'croc'].includes(now.fate) && now.alive ? now.fate : null;
-  return now.aura && now.aura !== old.aura ? now.aura === 'heal' ? 'heal' : 'potion' : null;
+  if (old.alive && !now.alive) return banished ? 'judge' : 'skull';
+  if (morning) return now.alive ? { healed: 'heal', guarded: 'ward' }[now.fate] : null;
+  return now.aura && now.aura !== old.aura ? now.aura : null;
 }
 
 // Stellung der Eckzähne in Prozent der Kachelbreite, ganz zu treffen sich die Reihen in der Mitte.
-const JAWS = { 0: 0, 20: 15, 50: 23 }, SHUT = 40;
+const JAWS = { 0: 0, 20: 15, 50: 23 };
 const setJaws = (seat, to) => seat.jaws.style.setProperty('--b', to);
 
-function burst(seat, kind, after = 0) {
-  setTimeout(() => {
-    const el = make('div', 'burst', seat.fx), art = fxArt(room.design);
-    el.dataset.kind = kind;
-    if (kind !== 'love') el.innerHTML = kind === 'heal' ? Array.from({ length: 12 }, (_, i) => `<b style="left:${6 + ((i * 37) % 88)}%;animation-delay:${(i % 6) * 0.13}s"></b>`).join('') : art[kind];
-    setTimeout(() => el.remove(), 2400);
-  }, after);
+function burst(seat, kind) {
+  const el = make('div', 'burst', seat.fx), art = fxArt(room.design);
+  el.dataset.kind = kind;
+  if (kind === 'heal') el.innerHTML = Array.from({ length: 12 }, (_, i) => `<b style="left:${6 + ((i * 37) % 88)}%;animation-delay:${(i % 6) * 0.13}s"></b>`).join('');
+  else if (art[kind] && kind !== 'love') el.innerHTML = art[kind];
+  setTimeout(() => el.remove(), 2400);
 }
-
-function playScene(id, kind) {
-  const seat = seats.get(id);
-  if (!seat) return;
-  const jaws = (...steps) => { for (const [ms, to] of steps) setTimeout(() => setJaws(seat, to), ms); };
-  let time = 0;
-  if (kind === 'bite') { jaws([0, 8], [380, SHUT], [1700, 0]); burst(seat, 'skull', 800); time = 1900; }
-  if (kind === 'croc') { jaws([0, 8], [380, SHUT], [1300, 0]); time = 1500; }
-  if (kind === 'guarded') { jaws([0, 8], [380, 25], [640, 0]); burst(seat, 'ward', 260); time = 1000; }
-  if (kind === 'healed') { jaws([0, 28], [500, 0]); burst(seat, 'heal', 250); time = 900; }
-  if (kind === 'heal') { jaws([0, 0]); burst(seat, 'heal'); }
-  if (kind === 'potion') burst(seat, 'poison');
-  if (kind === 'poison') { burst(seat, 'poison'); burst(seat, 'skull', 1000); }
-  if (kind === 'dead') burst(seat, 'skull');
-  if (kind === 'judged') burst(seat, 'judge');
-  setTimeout(() => { seat.busy = false; setJaws(seat, JAWS[player(id)?.bite ?? 0]); }, time);
-}
+const playScene = (id, kind) => { if (seats.has(id)) burst(seats.get(id), kind); };
 
 // ---------- Taube ----------
 
@@ -506,44 +496,145 @@ function fly(id) {
   setTimeout(() => bird.remove(), T);
 }
 
-// ---------- Amor ----------
+// ---------- Amor und Arzt ----------
 
-const aimed = new Set(); // Ziele, deren Pfeil noch unterwegs ist
+const aimed = { love: new Set(), ward: new Set() }; // Ziele, zu denen Pfeil oder Pillen noch unterwegs sind
 // Wen Amor diese Nacht gewählt hat, soweit man es sehen darf
 const chosen = (msg) => (msg.phase !== 'night' ? null : msg.report?.lovers ?? (msg.task?.duty === 'cupid' ? msg.task.picked : null));
 const inLove = (id) => !!(room.report?.lovers ?? room.pair ?? chosen(room) ?? [room.partner]).includes(id);
 
-// Der Pfeil fliegt vom Amor zum Ziel, dann leuchtet dessen Rahmen pink. Zu sich selbst schiesst Amor nicht.
-function shoot(id) {
-  const from = room.players.find((p) => p.role === 'cupid'), target = seats.get(id);
+// Amor schickt einen Pfeil, der Arzt ein paar Pillen. Beim Treffer leuchtet der Rahmen, und Herzen oder Schild erscheinen.
+const FLIGHT = {
+  love: { from: 'cupid', light: '#ff4fa0', glow: 'love', shown: inLove, send: sendArrow },
+  ward: { from: 'doctor', light: '#27d8bd', glow: 'dose', shown: (id) => !!player(id)?.ward, send: sendPills },
+};
+function shoot(id, kind) {
+  const { from: role, light, glow, shown, send } = FLIGHT[kind];
+  const from = room.players.find((p) => p.role === role), target = seats.get(id);
   const land = () => {
-    aimed.delete(id);
+    aimed[kind].delete(id);
     const seat = seats.get(id);
     if (!seat) return;
-    seat.love.hidden = !inLove(id);
-    if (seat.love.hidden) return;
-    seat.love.classList.add('fresh');
-    const glow = (light, size) => ({ filter: `brightness(${light}) drop-shadow(0 0 ${size}px #ff4fa0) drop-shadow(0 0 ${size}px #ff4fa0)` });
-    seat.frame.animate([glow(1, 0), { ...glow(1.7, 16), offset: 0.2 }, { ...glow(1.4, 12), offset: 0.6 }, glow(1, 0)], 1300);
-    burst(seat, 'love');
+    seat[kind].hidden = !shown(id);
+    if (seat[kind].hidden) return;
+    seat[kind].classList.add('fresh');
+    const shine = (power, size) => ({ filter: `brightness(${power}) drop-shadow(0 0 ${size}px ${light}) drop-shadow(0 0 ${size}px ${light})` });
+    seat.frame.animate([shine(1, 0), { ...shine(1.7, 16), offset: 0.2 }, { ...shine(1.4, 12), offset: 0.6 }, shine(1, 0)], 1300);
+    burst(seat, glow);
   };
-  if (!target || !from || from.id === id) return land();
-  const a = spot(seats.get(from.id).el), b = spot(target.el), mid = (s) => [s.x + s.w / 2, s.y + (s.w * 9) / 32];
-  const [x0, y0] = mid(a), [x1, y1] = mid(b), long = Math.max(56, Math.min(110, b.w * 0.36)), wide = long / 5;
+  if (!target || !from || from.id === id) { land(); return; } // zu sich selbst fliegt nichts
+  const mid = (el) => { const s = spot(el); return [s.x + s.w / 2, s.y + (s.w * 9) / 32, s.w]; };
+  setTimeout(land, send(mid(seats.get(from.id).el), mid(target.el)));
+}
+
+// Beide liefern, nach wie vielen Millisekunden sie treffen.
+function sendArrow([x0, y0], [x1, y1, w]) {
+  const long = Math.max(56, Math.min(110, w * 0.36)), wide = long / 5, T = 1000;
   const turn = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI + 90;
   const el = make('div', 'shaft', $('grid'));
   el.innerHTML = itemSvg('arrow', true, room.design);
   el.style.width = `${wide}px`;
   el.style.height = `${long}px`;
   const step = (x, y, size, opacity, offset, easing) => ({ transform: `translate(${x - wide / 2}px, ${y - long / 2}px) rotate(${turn}deg) scale(${size})`, opacity, offset, easing });
-  const T = 1000;
   el.animate([step(x0, y0, 0.6, 0, 0), step(x0, y0, 1, 1, 0.15, 'cubic-bezier(.5, 0, .9, .6)'), step(x1, y1, 1, 1, 0.7), step(x1, y1, 1, 1, 0.85), step(x1, y1, 0.8, 0, 1)], { duration: T, fill: 'forwards' });
-  setTimeout(land, T * 0.7);
   setTimeout(() => el.remove(), T);
+  return T * 0.7;
+}
+
+function sendPills([x0, y0, w0], [x1, y1, w1]) {
+  const art = fxArt(room.design).pills, size = Math.max(18, Math.min(34, w1 * 0.13)), T = 900, GAP = 80, N = 7;
+  for (let i = 0; i < N; i++) {
+    const el = make('div', 'pill', $('grid')), spin = between(-540, 540);
+    el.innerHTML = art[i % art.length];
+    el.style.width = el.style.height = `${size}px`;
+    const a = [x0 + between(-0.12, 0.12) * w0, y0 + between(-0.08, 0.08) * w0], z = [x1 + between(-0.22, 0.22) * w1, y1 + between(-0.12, 0.12) * w1];
+    const top = [(a[0] + z[0]) / 2, Math.min(a[1], z[1]) - between(40, 130)]; // im Bogen
+    const at = (t, k) => (1 - t) ** 2 * a[k] + 2 * (1 - t) * t * top[k] + t * t * z[k];
+    const steps = Array.from({ length: 13 }, (_, n) => { const t = n / 12; return { transform: `translate(${at(t, 0) - size / 2}px, ${at(t, 1) - size / 2}px) rotate(${spin * t}deg)`, opacity: t === 0 || t === 1 ? 0 : 1 }; });
+    el.animate(steps, { duration: T, delay: i * GAP, fill: 'both', easing: 'ease-in-out' }).finished.then(() => el.remove(), () => {});
+  }
+  return T + 3 * GAP;
+}
+
+// ---------- Katze ----------
+
+const showCat = () => showCard('cat', 'Heute sitzt bei dir', 'Die Katze', CAT_HELP);
+const isCat = (id) => !!room && room.cat === id;
+const hush = (seat, id) => { seat.audio.muted = seat.muted || seat.hidden || isCat(id); };
+
+// Sie läuft vor der Kamera durch, bleibt stehen, legt sich hin und verschwindet auch mal kurz.
+async function prowl(seat) {
+  const el = seat.cat = make('div', 'cat', seat.den), nap = (ms) => new Promise((done) => setTimeout(done, ms));
+  let x = -30;
+  if (calm.matches) { el.dataset.pose = 'lie'; el.style.left = '50%'; return; }
+  const walk = async (to) => {
+    if (seat.cat !== el) return; // inzwischen weitergezogen
+    el.dataset.pose = 'walk';
+    el.classList.toggle('back', to < x);
+    seat.stroll = el.animate([{ left: `${x}%` }, { left: `${to}%` }], { duration: Math.abs(to - x) * 70, fill: 'forwards' });
+    await seat.stroll.finished.catch(() => {});
+    el.style.left = `${x = to}%`;
+    seat.stroll.cancel();
+    seat.stroll = null;
+  };
+  while (seat.cat === el) {
+    await walk(between(25, 75));
+    el.dataset.pose = 'stand';
+    await nap(between(500, 1500));
+    if (Math.random() < 0.65) { el.dataset.pose = 'lie'; await nap(between(6000, 12000)); }
+    if (Math.random() < 0.6) {
+      await walk(Math.random() < 0.5 ? -30 : 130);
+      await nap(between(500, 2500));
+      el.style.left = `${x = Math.random() < 0.5 ? -30 : 130}%`;
+    }
+  }
+}
+
+function drawCat(seat, on) {
+  if (on === !!seat.cat) return;
+  if (on) { prowl(seat); return; }
+  const old = seat.cat;
+  seat.cat = null;
+  old.animate({ opacity: 0 }, { duration: 500, fill: 'forwards' });
+  setTimeout(() => { seat.stroll?.finish(); old.remove(); }, 500);
+}
+
+// Will die Person sprechen, miaut die Katze einmal. Erst nach einer Pause wieder.
+function speakAsCat(seat, now) {
+  const fresh = now - seat.heardAt > 1200 && now - seat.mewAt > 2500;
+  seat.heardAt = now;
+  if (!fresh || !seat.cat) return;
+  seat.mewAt = now;
+  const el = seat.cat;
+  el.classList.add('mew');
+  seat.stroll?.pause();
+  setTimeout(() => { el.classList.remove('mew'); if (seat.stroll?.playState === 'paused') seat.stroll.play(); }, 1100);
+  if (!seat.muted) meow();
+}
+
+// Aus Tönen gebaut, ohne Tondatei: Die Stimme steigt und fällt, zwei Filter formen «i-a-u».
+function meow() {
+  const t = audioCtx.currentTime, T = between(0.7, 0.95), base = between(430, 560);
+  const voice = audioCtx.createOscillator(), out = audioCtx.createGain();
+  const slide = (param, ...points) => { param.setValueAtTime(points[0], t); points.slice(1).forEach((v, i) => param.exponentialRampToValueAtTime(v, t + (T * (i + 1)) / (points.length - 1))); };
+  voice.type = 'sawtooth';
+  slide(voice.frequency, base * 0.8, base * 1.35, base * 1.3, base * 1.05, base * 0.7);
+  for (const [q, level, ...path] of [[4, 1, 500, 900, 1100, 800, 450], [7, 0.7, 2300, 2100, 1500, 1200, 850]]) {
+    const filter = audioCtx.createBiquadFilter(), gain = audioCtx.createGain();
+    filter.type = 'bandpass';
+    filter.Q.value = q;
+    gain.gain.value = level;
+    slide(filter.frequency, ...path);
+    voice.connect(filter).connect(gain).connect(out);
+  }
+  slide(out.gain, 0.001, 0.5, 0.55, 0.35, 0.001);
+  out.connect(audioCtx.destination);
+  voice.start(t);
+  voice.stop(t + T);
 }
 
 // Was heute geschehen ist. Rollen werden dabei nie genannt.
-function dayText({ round, died, poll, dragLog, rhymer }, names) {
+function dayText({ round, died, poll, dragLog, rhymer, cat, catLeft }, names) {
   const parts = [];
   if (poll?.stage === 'count') parts.push('Die Stimmen werden ausgezählt');
   else if (poll?.stage === 'open') parts.push(poll.round === 2 ? `Stichwahl zwischen ${names(poll.among)}` : 'Wer soll das Dorf verlassen? Stimmt ab');
@@ -556,6 +647,8 @@ function dayText({ round, died, poll, dragLog, rhymer }, names) {
     parts.push(`${names([from])} reisst ${names([to])} mit`);
     if (also.length) parts.push(`${names(also)} stirbt ebenfalls`);
   }
+  if (cat && !poll) parts.push(`Die Katze sitzt bei ${names([cat])}`);
+  if (catLeft) parts.push('Die Katze ist nicht mehr im Spiel');
   return `Tag ${round}: ${parts.join('. ')}`;
 }
 
@@ -581,6 +674,8 @@ function showTask(msg, isNarrator, me) {
       vote: () => (task.picked.length ? `Deine Stimme: ${nameOf(task.picked[0])}. Du kannst sie noch ändern.` : 'Wer soll verbannt werden? Deine Stimme sieht vorerst nur der Erzähler.'),
       banish: () => (poll.leaders.length ? 'Wieder Gleichstand. ' : 'Niemand hat abgestimmt. ') + (poll.choice ? `Du verbannst ${nameOf(poll.choice)}.` : 'Bestimme, wer verbannt wird.'),
     }[task.duty]();
+  } else if (me?.alive && msg.cat === myId) {
+    text = 'Die Katze sitzt bei dir. Bis zum nächsten Morgen kannst du nichts tun.';
   } else if (me?.awake && msg.custom) {
     text = 'Der Erzähler sagt dir, was du tun kannst.';
   } else if (msg.partner && (me.awake || msg.phase === 'day') && me.alive) {
@@ -597,6 +692,9 @@ function showTask(msg, isNarrator, me) {
   } else if (isNarrator && msg.phase === 'night') {
     text = report.doomed.length ? `Stirbt nach jetzigem Stand: ${report.doomed.map(nameOf).join(' und ')}` : report.bitten ? '' : 'Nach jetzigem Stand stirbt niemand.';
     if (report.bitten) text += `${text && '. '}${nameOf(report.bitten)} ist das Krokodil und wird zum Werwolf, dafür stirbt ein zufälliger Werwolf.`;
+    // Sitzt die Katze bei der aufgerufenen Rolle, wacht niemand auf.
+    const called = msg.players.filter((p) => p.alive && p.role && p.role === report.current);
+    if (called.length && called.every((p) => p.id === msg.cat)) text = `${nameOf(msg.cat)} hat die Katze und schläft weiter. Rufe die Rolle nur zum Schein auf.`;
     if (report.thinking.length) text = `${report.thinking.map(nameOf).join(' und ')} überleg${report.thinking.length > 1 ? 'en' : 't'} noch.`;
   }
   $('taskText').textContent = text;
@@ -625,7 +723,7 @@ function markOf(id) {
   const { task, report } = room;
   const marks = [];
   if (room.rhymer === id) marks.push('in Reimen');
-  if (room.mayor === id && room.phase === 'day' && player(id)?.alive) marks.push('Stimme zählt doppelt');
+  if (room.mayor === id && room.phase === 'day' && player(id)?.alive && !isCat(id)) marks.push('Stimme zählt doppelt');
   if (report?.turned === id) marks.push('war Krokodil');
   const votes = (report ?? task)?.votes?.filter(([, to]) => to === id).map(([from]) => player(from)?.name) ?? [];
   if (votes.length) marks.push(`Opfer von ${votes.join(', ')}`);
@@ -650,7 +748,7 @@ function markOf(id) {
 // ---------- Einstellungen ----------
 
 const setRows = new Map();
-for (const role of ['werewolf', ...SPECIALS, 'villager']) {
+for (const role of ['werewolf', ...SPECIALS, 'cat', 'villager']) {
   const tr = make('tr', '', $('setRows'));
   const th = make('th', '', tr);
   th.scope = 'row';
@@ -694,6 +792,7 @@ for (const role of ['werewolf', ...SPECIALS, 'villager']) {
   }
   const sideCell = make('td', '', tr);
   setRows.set(role, { field });
+  if (role === 'cat') { sideCell.textContent = 'wie die Person'; continue; }
   if (['werewolf', 'doctor', 'fool', 'goethe', 'mayor', 'croc', 'villager'].includes(role)) { // fest, nicht wählbar
     sideCell.textContent = SIDES[role === 'werewolf' ? 'evil' : 'good'];
     continue;
@@ -1000,11 +1099,12 @@ function showCard(kind, before, big, after) {
   $('card').hidden = false;
 }
 function hideCard() { cardKind = null; $('card').hidden = true; }
-function showRole() {
+function showRole(before = 'Du bist') {
+  if (isCat(myId) && !room.won) { showCat(); return; }
   const { role } = player(myId);
   const { voted = 0, other = 0, rules } = room.custom ?? {};
   const drag = [voted && `Wirst du verbannt, darfst du ${people(voted)} mitreissen.`, other && `Stirbst du anders, darfst du ${people(other)} mitreissen.`].filter(Boolean);
-  showCard('role', 'Du bist', roleName(role), [rules || ROLE_HELP[role], ...drag].join(rules ? '\n' : ' '));
+  showCard('role', before, roleName(role), [rules || ROLE_HELP[role], ...drag].join(rules ? '\n' : ' '));
 }
 
 // ---------- Plätze ----------
@@ -1036,6 +1136,7 @@ function getSeat(id) {
   audio.autoplay = true;
   const aura = make('div', 'aura', el);
   const jaws = make('div', 'jaws', el);
+  const den = make('div', 'den', el);
   const frame = make('div', 'frame', el);
   const fx = make('div', 'fx', el);
   const items = make('div', 'items', el);
@@ -1082,12 +1183,12 @@ function getSeat(id) {
     seat.muted = !seat.muted;
     muteBtn.classList.toggle('on', seat.muted);
     muteBtn.textContent = seat.muted ? 'Ton an' : 'Ton aus';
-    audio.muted = seat.muted || seat.hidden;
+    hush(seat, id);
     showState(id);
   };
   for (const b of [role, pickBtn, wakeBtn, aliveBtn, narratorBtn, muteBtn]) b.type = 'button';
 
-  seat = { el, aura, jaws, fx, ward, love, busy: false, initial, video, audio, frame, right, splat, items, itemsKey: '', role, name, muteIcons, state, drop, roleSelect, mark, pickBtn, wakeBtn, aliveBtn, narratorBtn, muteBtn, link: '', muted: false, hidden: false, shown: null, analyser: null, source: null, talkUntil: 0 };
+  seat = { el, aura, jaws, den, cat: null, stroll: null, heardAt: -1e9, mewAt: -1e9, fx, ward, love, initial, video, audio, frame, right, splat, items, itemsKey: '', role, name, muteIcons, state, drop, roleSelect, mark, pickBtn, wakeBtn, aliveBtn, narratorBtn, muteBtn, link: '', muted: false, hidden: false, shown: null, analyser: null, source: null, talkUntil: 0 };
   seats.set(id, seat);
   return seat;
 }
@@ -1104,8 +1205,8 @@ function face(btn, icon, label) {
 
 function updateSeat(p, isNarrator, inGame) {
   const seat = getSeat(p.id);
-  const { el } = seat;
-  el.dataset.role = p.role ?? 'unknown';
+  const { el } = seat, cat = isCat(p.id);
+  el.dataset.role = cat ? 'cat' : p.role ?? 'unknown';
   el.classList.toggle('me', p.id === myId);
   el.classList.toggle('cam', p.cam);
   el.classList.toggle('dead', !p.alive);
@@ -1113,7 +1214,8 @@ function updateSeat(p, isNarrator, inGame) {
   el.classList.toggle('awake', p.awake);
   seat.hidden = hiddenFromMe(p);
   el.classList.toggle('asleep', seat.hidden);
-  seat.audio.muted = seat.muted || seat.hidden;
+  hush(seat, p.id);
+  drawCat(seat, cat);
   const look = `${el.dataset.role} ${room.design}`;
   if (seat.shown !== look) {
     seat.shown = look;
@@ -1125,14 +1227,16 @@ function updateSeat(p, isNarrator, inGame) {
     seat.ward.innerHTML = art.ward;
     seat.love.innerHTML = `<i>${art.love}</i>`.repeat(3);
   }
-  if (!seat.busy) setJaws(seat, JAWS[p.bite ?? 0]);
+  setJaws(seat, JAWS[p.bite ?? 0]);
   seat.aura.dataset.kind = p.aura ?? '';
-  seat.ward.hidden = !p.ward;
-  seat.love.hidden = !inLove(p.id) || aimed.has(p.id);
+  seat.ward.hidden = !p.ward || aimed.ward.has(p.id);
+  if (!p.ward) seat.ward.classList.remove('fresh');
+  seat.love.hidden = !inLove(p.id) || aimed.love.has(p.id);
   if (!inLove(p.id)) seat.love.classList.remove('fresh');
   drawItems(seat, p);
   seat.splat.hidden = !p.splat || flying.has(p.id);
-  seat.role.textContent = roleName(p.role) ?? (inGame ? 'Unbekannt' : '');
+  // Wer die Rolle dahinter kennt, liest sie nach der Katze.
+  seat.role.textContent = cat ? ROLE_NAMES.cat + (p.role && p.id !== myId ? ` · ${roleName(p.role)}` : '') : roleName(p.role) ?? (inGame ? 'Unbekannt' : '');
   seat.name.textContent = p.name;
   seat.initial.textContent = p.name[0].toUpperCase();
   const other = p.id !== myId;
@@ -1170,7 +1274,7 @@ function updateSeat(p, isNarrator, inGame) {
   // Wecken nur bei Rollen, die diese Nacht etwas zu tun haben
   const steps = room.report?.steps ?? [];
   const wakes = p.awake || steps.includes(p.role) || (steps.includes('lovers') && room.report.lovers.includes(p.id));
-  seat.wakeBtn.hidden = !plays || room.phase !== 'night' || !p.alive || !wakes;
+  seat.wakeBtn.hidden = !plays || room.phase !== 'night' || !p.alive || cat || !wakes;
   face(seat.wakeBtn, p.awake ? 'moon' : 'sun', p.awake ? 'Einschlafen' : 'Wecken');
   seat.aliveBtn.hidden = !plays;
   face(seat.aliveBtn, p.alive ? 'skull' : 'back', p.alive ? 'Ausscheiden' : 'Zurückholen');
@@ -1250,7 +1354,7 @@ setInterval(() => {
     seat.analyser.getByteTimeDomainData(samples);
     let sum = 0;
     for (const s of samples) sum += (s - 128) ** 2;
-    if (Math.sqrt(sum / samples.length) > 4 && player(id)?.mic) seat.talkUntil = now + 350;
+    if (Math.sqrt(sum / samples.length) > 4 && player(id)?.mic) { if (isCat(id)) speakAsCat(seat, now); else seat.talkUntil = now + 350; }
     seat.el.classList.toggle('talk', now < seat.talkUntil && !seat.hidden);
   }
 }, 100);

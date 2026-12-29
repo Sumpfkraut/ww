@@ -24,12 +24,13 @@ export const FRAMES = {
   hunter: () => iron('#7d5f30') + pair('geweih', 20, 6, 88, 0) + pic('bolzen', W - 2, 140, 92) + pic('eberschaedel', W - 24, H - 18, 84) + pic('eiche', 330, H + 2, 46, 10),
   cupid: () => iron('#ff8cbd') + pair('rosafluegel', 14, 24, 92, -6) + pic('rosaherz', W - 2, 145, 88, 6) + pic('ranke', W - 34, H + 2, 84, 74),
   custom1: () => iron('#c56a18') + pair('stern', 5, 5, 67, 0) + pic('siegel', 0, 145, 62) + pic('siegel', W, 145, 62),
-  doctor: () => iron('#23918d') + pic('pestmaske', 24, 18, 106, -4) + pic('saege', W - 4, 140, 92, -30) + pic('schaedel', W - 20, H - 16, 60) + pic('spritze', 0, 172, 96, -30),
+  doctor: () => iron('#23918d') + pic('pestmaske', 24, 18, 106, -4) + pic('saege', W - 4, 140, 92, -30) + pic('pillen', W - 30, H - 18, 92) + pic('pille2', W - 88, H + 1, 20, 12) + pic('pille1', W - 108, H - 3, 20, 25) + pic('pille3', W - 130, H + 2, 19, -30) + pic('spritze', 0, 172, 96, -30),
   fool: () => iron('#7c3398') + pic('maske', 24, 14, 104, -8) + pic('karte', W - 2, 130, 84, 7) + pic('baelle', W - 28, H - 14, 66),
   dove: () => iron('#7f99aa') + pic('daune', 0, 190, 66, -20) + pic('daune', W, 118, 82, 10) + pic('taube', 40, -8, 86) + pic('nest', W - 34, H - 12, 84),
   goethe: () => iron('#b5a878') + pic('lorbeer', 0, 188, 66, -30) + pic('dichter', 26, 16, 108) + pic('schrift', W - 2, 125, 84, 8) + pic('feder', W - 24, H - 30, 82),
   mayor: () => iron('#e3b93c') + pic('dreispitz', 24, 4, 108, -8) + pic('hammer', 0, 178, 78) + pic('kette', W, 118, 92) + pic('urkunde', W - 30, H - 16, 88),
   croc: () => iron('#3f8a5e') + pic('schilf', 0, 165, 104, -4) + pic('krokodil', 34, 10, 122, -4) + pic('schilf', W, 125, 128, 5, true) + pic('pranke', W - 32, H - 16, 92),
+  cat: () => iron('#c08a4a') + pic('katzenkopf', 26, 12, 104) + pic('milch', 34, H - 12, 74) + pic('graete', W - 2, 130, 92, 78) + pic('wolle', W - 28, H - 18, 80),
   narrator: () => iron('#a6803a') + `<image href="${ART}netz.webp" x="${W - 108}" y="9" width="98" height="98"/>` + pic('halter', 0, 128, 118) + pic('halter', W, 128, 118, 0, true)
     + pic('bibel', 34, H - 22, 80) + pic('buecher', W - 34, H - 26, 90),
 };
@@ -50,7 +51,7 @@ export const ITEM_ART = {
 // ---------- Effekte auf der Kachel ----------
 
 const img = (name) => `<img src="${ART}${name}.webp" alt="">`;
-export const FX = { up: img('gebissoben'), down: img('gebissunten'), ward: img('arztschild'), love: img('liebe'), skull: img('totengeist'), poison: img('giftblasen'), judge: img('richterklotz') + img('richterhammer') };
+export const FX = { up: img('gebissoben'), down: img('gebissunten'), ward: img('arztschild'), love: img('liebe'), pills: ['pille1', 'pille2', 'pille3'].map(img), skull: img('totengeist'), poison: img('giftblasen'), judge: img('richterklotz') + img('richterhammer') };
 
 // ---------- Titel und Hintergrund ----------
 
