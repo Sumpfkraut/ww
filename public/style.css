@@ -367,6 +367,8 @@ footer { position: relative; z-index: 6; flex: none; min-height: var(--foot); pa
 }
 #card b { display: block; font: 400 42px/1.1 Lilita, sans-serif; margin: 4px 0 10px; }
 #card button { margin-top: 16px; }
+.roleart :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: contain; }
+#card .roleart { width: 104px; height: 104px; margin: -8px auto 6px; }
 #task { width: fit-content; max-width: 100%; margin: 0 auto 8px; padding: 6px 14px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 12px; background: #fffaf0; border-radius: 10px; text-align: center; }
 #task button { min-height: 36px; }
 #task button[aria-pressed="true"] { background: #2f7d43; border-color: #1c5229; color: #fff; }
@@ -381,8 +383,9 @@ footer { position: relative; z-index: 6; flex: none; min-height: var(--foot); pa
 .sheet .x { min-width: 42px; padding: 0; font-weight: 700; }
 .sheet .body { flex: 0 1 auto; min-height: 0; margin-top: 8px; padding-bottom: 14px; overflow: auto; }
 .sheet textarea { display: block; width: 100%; margin-top: 8px; padding: 10px 12px; font: inherit; line-height: 1.4; color: inherit; background: #fff; border: 2px solid #b8936f; border-radius: 8px; resize: vertical; }
-#guideList section { padding: 10px 0; border-top: 1px solid #e4d3b8; }
+#guideList section { display: grid; grid-template: auto 1fr / 60px 1fr; column-gap: 14px; padding: 10px 0; border-top: 1px solid #e4d3b8; }
 #guideList section:first-child { border-top: 0; padding-top: 0; }
+#guideList .roleart { grid-row: span 2; width: 60px; height: 60px; }
 #guideList h3 { margin: 0 0 2px; font-size: 18px; }
 #guideList p, #card { white-space: pre-line; overflow-wrap: anywhere; }
 .presets { margin-bottom: 14px; }

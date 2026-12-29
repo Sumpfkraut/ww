@@ -1,4 +1,4 @@
-import { FRAMES as DARK, ITEM_ART as DARK_ART, FX as DARK_FX, CAT_FRONT as DARK_FRONT, icon as darkIcon } from './finster.js';
+import { FRAMES as DARK, ITEM_ART as DARK_ART, FX as DARK_FX, CAT_FRONT as DARK_FRONT, icon as darkIcon, head as darkHead } from './finster.js';
 import { jester, pigeon, poet } from './figures.js';
 
 // Gezeichnete Rahmen pro Rolle. Alle liegen in einem Feld von 480 x 270 über dem Webcam-Bild.
@@ -200,6 +200,17 @@ export const catFront = (design) => `<svg viewBox="0 0 ${W} ${H}" aria-hidden="t
 export const fxArt = (design) => (design === 'finster' ? DARK_FX : LIGHT_FX);
 export const itemSvg = (item, full, design) => (design === 'finster' ? DARK_ART : ITEM_ART)[item](full);
 
+// Icon einer Rolle für Rollenkarte und Rollenübersicht. Eigene Rollen bringen ihr gewähltes Zeichen mit.
+const HEADS = {
+  villager: at(0, 6, hat, -8, 1.25),
+  werewolf: '<path d="M-31 -32L-12 -19H12L31 -32L29 0L17 16L0 34L-17 16L-29 0z" fill="#5d6a80" stroke="#2f3647" stroke-width="3" stroke-linejoin="round"/><path d="M-26 -23L-14 -14L-23 -5zM26 -23L14 -14L23 -5z" fill="#e58a94"/><path d="M0 -8L13 10L0 30L-13 10z" fill="#c3cede"/><path d="M-20 -4L-6 4L-16 5zM20 -4L6 4L16 5z" fill="#ffd45e"/><path d="M-5 21H5L0 28z" fill="#2f3647"/>',
+  seer: eye, witch: at(0, 14, witchHat, -8, 0.95), hunter: at(0, 0, target, 0, 1.8),
+  cupid: at(-6, 0, bow('#ff7aa5', '#e2467c', '#c9a0ae'), 20, 0.62) + at(3, 1, arrow, 20, 0.58),
+  doctor: at(0, 0, `<circle r="20" fill="#fff" stroke="#1fb9c4" stroke-width="4"/>${cross}`, 0, 1.4),
+  fool: at(0, 4, fool.mask, 0, 0.62), dove: at(3, 3, dove.perched, 0, 0.88), goethe: at(0, 0, goethe.head, 0, 0.72), mayor: at(0, 13, topHat, -8, 1.2), croc: at(-5, 0, crocHead, 0, 0.68),
+  cat: at(-17, -16, catEar, -8, 0.7) + at(17, -16, '<g transform="scale(-1 1)">' + catEar + '</g>', 8, 0.7) + '<ellipse cy="5" rx="27" ry="24" fill="#f7c3c8" stroke="#6b3a35" stroke-width="3"/><g fill="#4fb4f5" stroke="#6b3a35" stroke-width="2"><ellipse cx="-11" cy="1" rx="6" ry="7"/><ellipse cx="11" cy="1" rx="6" ry="7"/></g><path d="M-11 -3V5M11 -3V5" stroke="#26321f" stroke-width="3" stroke-linecap="round"/><path d="M-4 11H4L0 15z" fill="#d8596b"/><path d="M0 15Q-4 21 -8 18M0 15Q4 21 8 18" fill="none" stroke="#6b3a35" stroke-width="2" stroke-linecap="round"/>',
+};
+export const roleArt = (role, design, icon) => (icon ? iconArt(icon, design) : !HEADS[role] ? '' : design === 'finster' ? darkHead(role) : svg('-37 -37 74 74', HEADS[role]));
 export const iconArt = (name, design) => (design === 'finster' ? darkIcon(name) : svg('-37 -37 74 74', ICONS[name] ?? star));
 
 // ready: Amor hat seinen Pfeil noch, icon: Zeichen einer eigenen Rolle

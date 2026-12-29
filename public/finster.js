@@ -18,6 +18,10 @@ const iron = (glow) => metal + line(glow);
 const ICON_SIZE = { crown: 88, key: 100, daggers: 90, mug: 84, purse: 86, dice: 88, bell: 88, hood: 96, snake: 90, scythe: 104, priest: 118, carrier: 108, jet: 98, ghost: 96 };
 export const icon = (name) => img(ICON_SIZE[name] ? `icon-${name}` : 'stern');
 
+// Icon jeder Rolle für Rollenkarte und Rollenübersicht, dasselbe wie oben links auf dem Rahmen
+const HEADS = { villager: 'laterne', werewolf: 'werwolf', seer: 'auge', witch: 'hut', hunter: 'geweih', cupid: 'rosabogen', doctor: 'pestmaske', fool: 'maske', dove: 'taube', goethe: 'dichter', mayor: 'dreispitz', croc: 'krokodil', cat: 'nacktkopf' };
+export const head = (role) => img(HEADS[role]);
+
 // Links zwischen y = 60 und 255 bleibt bei Hexe, Jäger und Amor Platz für ihre Gegenstände.
 export const FRAMES = {
   unknown: () => iron('#3b352b'),

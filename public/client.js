@@ -1,5 +1,5 @@
 import { Mesh } from './rtc.js';
-import { frameSvg, iconArt, ICON_NAMES, itemSvg, ITEMS, ROLE_NAMES, SIGNS, fxArt, catFront } from './frames.js';
+import { frameSvg, iconArt, roleArt, ICON_NAMES, itemSvg, ITEMS, ROLE_NAMES, SIGNS, fxArt, catFront } from './frames.js';
 import { SCENE, title } from './finster.js';
 import { SPLAT, FLYING } from './figures.js';
 
@@ -433,14 +433,14 @@ function updateRoom(msg) {
   const seen = msg.task?.seen;
   if (!inGame || (isNarrator && cardKind !== 'won') || (cardKind === 'seen' && !seen) || (cardKind === 'rhyme' && msg.rhymer !== myId) || (cardKind === 'cat' && msg.cat !== myId)) hideCard();
   if (oldRole === 'croc' && me?.role === 'werewolf' && inGame && !msg.won) {
-    if (me.alive) showCard('role', 'Die Werwölfe wollten dich fressen. Jetzt bist du', 'Werwolf', 'Einer von ihnen hat das nicht überlebt. Ab der nächsten Nacht jagst du mit dem Rudel.');
+    if (me.alive) showCard('role', 'Die Werwölfe wollten dich fressen. Jetzt bist du', 'Werwolf', 'Einer von ihnen hat das nicht überlebt. Ab der nächsten Nacht jagst du mit dem Rudel.', 'werewolf');
   } else if (inGame && !isNarrator && me?.role !== oldRole && ROLE_HELP[me?.role]) showRole();
   if (me?.alive && !msg.won && (msg.cat === myId) !== (oldCat === myId)) {
     if (msg.cat === myId) showCat(); else showRole('Die Katze ist weitergezogen. Du bist wieder');
   }
-  if (msg.mayor && !oldMayor && msg.mayor !== myId && !isNarrator && !WATCH && !cardKind) showCard('mayor', `${player(msg.mayor)?.name} ist`, 'Bürgermeister', 'Diese Stimme zählt ab jetzt doppelt.');
+  if (msg.mayor && !oldMayor && msg.mayor !== myId && !isNarrator && !WATCH && !cardKind) showCard('mayor', `${player(msg.mayor)?.name} ist`, 'Bürgermeister', 'Diese Stimme zählt ab jetzt doppelt.', 'mayor');
   if (seen && !oldSeen) showCard('seen', `${player(seen.id)?.name} ist`, SIDES[seen.side], '');
-  if (msg.rhymer === myId && oldRhymer !== myId) showCard('rhyme', 'Göthe hat dich verzaubert', 'Sprich in Reimen', 'So gut du kannst, bis zur nächsten Nacht.');
+  if (msg.rhymer === myId && oldRhymer !== myId) showCard('rhyme', 'Göthe hat dich verzaubert', 'Sprich in Reimen', 'So gut du kannst, bis zur nächsten Nacht.', 'goethe');
   if (msg.won && !oldWon && !WATCH) { // Zuschauer lesen es in der Zeile oben
     const [big, why] = WON[msg.won];
     showCard('won', 'Die Partie ist zu Ende', big, why + (msg.pair ? ' Alle Rollen sind jetzt aufgedeckt.' : ''));
@@ -572,7 +572,7 @@ function sendPills([x0, y0, w0], [x1, y1, w1]) {
 
 // ---------- Katze ----------
 
-const showCat = () => showCard('cat', 'Heute sitzt bei dir', 'Die Katze', CAT_HELP);
+const showCat = () => showCard('cat', 'Heute sitzt bei dir', 'Die Katze', CAT_HELP, 'cat');
 const isCat = (id) => !!room && room.cat === id;
 const hush = (seat, id) => { seat.audio.muted = seat.muted || seat.hidden || isCat(id); };
 
@@ -1056,6 +1056,7 @@ function drawGuide() {
   const { roles, wolves, custom } = room.guide;
   $('guideList').replaceChildren(...roles.map((role) => {
     const el = make('section'), c = custom[role];
+    make('div', 'roleart', el).innerHTML = roleArt(role, room.design, c?.icon);
     make('h3', '', el).textContent = (c?.name || ROLE_NAMES[role]) + (role === 'werewolf' && wolves > 1 ? ` (${wolves})` : '');
     const drag = c && [c.wakes && c.picks && `Wählt nachts ${people(c.picks)} aus.`, c.voted && `Reisst ${people(c.voted)} mit, wenn verbannt.`, c.other && `Reisst bei anderem Tod ${people(c.other)} mit.`];
     make('p', '', el).textContent = c ? [c.rules || 'Die Regeln erklärt der Erzähler.', ...drag].filter(Boolean).join('\n') : GUIDE[role];
@@ -1209,15 +1210,18 @@ addEventListener('resize', () => {
 // ---------- Karte ----------
 
 let cardKind = null;
-function showCard(kind, before, big, after) {
+// role: Rolle, deren Icon über dem Text steht
+function showCard(kind, before, big, after, role) {
   cardKind = kind;
+  const art = make('div', 'roleart');
+  art.innerHTML = role ? roleArt(role, room.design, room.guide.custom[role]?.icon) : '';
   const name = make('b');
   name.textContent = big;
   const ok = make('button', 'primary');
   ok.type = 'button';
   ok.textContent = 'Verstanden';
   ok.onclick = hideCard;
-  $('card').replaceChildren(before, name, after, make('br'), ok);
+  $('card').replaceChildren(...(role ? [art] : []), before, name, after, make('br'), ok);
   $('card').hidden = false;
 }
 function hideCard() { cardKind = null; $('card').hidden = true; }
@@ -1226,7 +1230,7 @@ function showRole(before = 'Du bist') {
   const { role } = player(myId);
   const { wakes, picks, voted = 0, other = 0, rules } = room.custom ?? {};
   const drag = [wakes && picks && `Nachts darfst du ${people(picks)} auswählen.`, voted && `Wirst du verbannt, darfst du ${people(voted)} mitreissen.`, other && `Stirbst du anders, darfst du ${people(other)} mitreissen.`].filter(Boolean);
-  showCard('role', before, roleName(role), [rules || ROLE_HELP[role], ...drag].join(rules ? '\n' : ' '));
+  showCard('role', before, roleName(role), [rules || ROLE_HELP[role], ...drag].join(rules ? '\n' : ' '), role);
 }
 
 // ---------- Plätze ----------
