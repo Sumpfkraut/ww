@@ -47,6 +47,7 @@ export function deck(settings, count) {
 export class Room {
   constructor(code) {
     this.code = code;
+    this.botsPlay = true; // false: Bots sitzen nur da (für Tests)
     this.players = []; // Reihenfolge = Sitzordnung
     this.nextId = 1;
     this.watchers = []; // schauen nur zu und zählen nirgends mit
@@ -104,7 +105,7 @@ export class Room {
 
   unwatch(id) { this.watchers = this.watchers.filter((w) => w.id !== id); }
 
-  // Bots sitzen nur da, damit man allein testen kann. Sie wählen nie etwas.
+  // Bots füllen freie Plätze und spielen ihre Rolle selbst, siehe unten bei «Bots».
   fillBots() {
     for (let n = 1; this.players.length < MAX_PLAYERS; n++) {
       const name = `Bot ${n}`;
@@ -149,6 +150,7 @@ export class Room {
     this.mayorKey = null; // Bürgermeister, der seine Rolle öffentlich gemacht hat
     this.turned = null; // Krokodil, das zum Werwolf geworden ist
     this.cast = null; // Rollen beim Start, für die Rollenübersicht
+    this.botDone = new Set(); // was Bots seit dem letzten Einnachten schon entschieden haben
     this.passed = null; // Stand, bei dem der Erzähler trotz Sieg weiterspielen wollte
     for (const p of this.players) { p.role = null; p.alive = true; p.awake = null; }
   }
@@ -201,7 +203,7 @@ export class Room {
         return true;
       case 'phase':
         if (!inGame) return false;
-        if (this.phase === 'night') this.dawn();
+        if (this.phase === 'night') { this.finishBots(); this.dawn(); }
         else if (this.canDusk) this.dusk();
         else return false;
         return true;
@@ -211,6 +213,7 @@ export class Room {
         return true;
       case 'count': // auszählen, oder doch noch weiter abstimmen lassen
         if (!this.vote || this.vote.stage === 'done') return false;
+        if (this.vote.stage === 'open') this.finishBots();
         this.vote.stage = this.vote.stage === 'open' ? 'count' : 'open';
         this.vote.choice = null;
         return true;
@@ -233,10 +236,13 @@ export class Room {
           if (target.id === id || !target.alive) return false;
           target.awake = target.awake ? null : 'role';
         } else if (msg.role == null) {
+          this.finishBots();
           this.current = null;
           this.wake(() => false);
         } else {
           if (msg.role !== this.nextStep()) return false;
+          this.finishBots();
+          if (msg.role !== this.nextStep()) return true; // der Bot-Amor hat eben erst gewählt, zuerst kommt das Liebespaar
           this.step = WAKE_ORDER.indexOf(msg.role);
           this.current = msg.role;
           if (msg.role === 'lovers') {
@@ -450,6 +456,7 @@ export class Room {
     this.night = this.emptyNight();
     this.died = [];
     this.fates.clear();
+    this.botDone.clear();
     this.dragLog = [];
     this.vote = null;
     this.step = -1;
@@ -558,10 +565,9 @@ export class Room {
   }
 
   // Wie weit die Zähne zu sind: 20 bei jedem Gewählten, 50 beim Opfer, sobald das Rudel fertig ist.
-  // Bots wählen nie, auf sie wartet niemand.
   bites() {
     const cast = [...this.night.votes].filter(([a, b]) => this.byKey(a)?.alive && this.byKey(b)?.alive);
-    const done = this.step > WAKE_ORDER.indexOf('werewolf') || this.village.every((p) => p.role !== 'werewolf' || !p.alive || p.bot || !p.online || cast.some(([a]) => a === p.key));
+    const done = this.step > WAKE_ORDER.indexOf('werewolf') || this.village.every((p) => p.role !== 'werewolf' || !p.alive || !p.online || cast.some(([a]) => a === p.key));
     const v = this.victim();
     return new Map(done && v ? [[v.key, 50]] : cast.map(([, key]) => [key, 20]));
   }
@@ -670,6 +676,73 @@ export class Room {
     return true;
   }
 
+  // ---------- Bots ----------
+
+  // Bots, die gerade noch etwas entscheiden müssen. Wann sie ziehen, bestimmt der Server.
+  busyBots() { return this.botsPlay ? this.players.filter((p) => p.bot && this.botMustAct(p)) : []; }
+
+  botMustAct(p) {
+    const n = this.night, duty = this.duty(p);
+    if (!duty || (duty !== 'witch' && !this.botTargets(p, duty).length)) return false;
+    switch (duty) {
+      case 'werewolf': { // Bots warten auf die Menschen im Rudel und schliessen sich ihnen an.
+        const wish = this.packWish();
+        return wish ? (wish.length ? !wish.includes(n.votes.get(p.key)) : n.votes.has(p.key)) : !n.votes.has(p.key);
+      }
+      case 'witch': return !this.botDone.has(p.key);
+      case 'drag': return true;
+      case 'vote': return !this.vote.votes.has(p.key);
+      case 'seer': return n.seen === null;
+      case 'doctor': return n.guard === null;
+      case 'goethe': return n.spell === null;
+      case 'dove': return n.dropped === null;
+      case 'cupid': return this.lovers.length < 2;
+    }
+    return false;
+  }
+
+  // Wen die wachen Menschen im Rudel wollen, oder null, wenn nur Bots wach sind
+  packWish() {
+    const people = this.village.filter((p) => !p.bot && p.online && this.duty(p) === 'werewolf');
+    return people.length ? people.map((p) => this.night.votes.get(p.key)).filter((key) => this.byKey(key)?.alive) : null;
+  }
+
+  // Wen ein Bot wählen könnte. Rudel und Liebespaar verschonen einander, solange es andere gibt.
+  botTargets(p, duty) {
+    const all = this.village.filter((t) => this.canPick(p, duty, t) && !(duty === 'cupid' && this.lovers.includes(t.key)));
+    const friend = (t) => t === p || (p.role === 'werewolf' && t.role === 'werewolf') || (this.loveTold && this.lovers.includes(p.key) && this.lovers.includes(t.key));
+    const others = ['werewolf', 'witch', 'vote', 'drag'].includes(duty) ? all.filter((t) => !friend(t)) : [];
+    return others.length ? others : all;
+  }
+
+  // Lässt einen Bot einmal ziehen, die Wahl ist Zufall. Liefert, ob einer gezogen hat.
+  botMove() {
+    const p = shuffle(this.busyBots())[0];
+    if (!p) return false;
+    const duty = this.duty(p), any = (list) => list[Math.floor(Math.random() * list.length)];
+    const targets = this.botTargets(p, duty), chance = (x) => Math.random() < x;
+    if (duty === 'witch') {
+      this.botDone.add(p.key);
+      const prey = this.victim();
+      if (prey && (prey === p || chance(0.5))) this.heal(p);
+      if (chance(0.3)) this.pick(p, any(targets.filter((t) => t !== prey)));
+      return true;
+    }
+    if (duty === 'drag' && p.role !== 'hunter' && chance(0.3)) return this.endDrag(p);
+    if (duty === 'vote' && this.canGoPublic(p) && !this.botDone.has(p.key)) {
+      this.botDone.add(p.key);
+      if (chance(0.4)) return this.goPublic(p);
+    }
+    if (duty === 'werewolf') { // eigene Stimme nochmals wählen hebt sie auf, wenn die Menschen ihre zurückgezogen haben
+      const wish = this.packWish() ?? [...this.night.votes.values()].filter((key) => this.byKey(key)?.alive);
+      return this.pick(p, this.byKey(any(wish)) ?? this.byKey(this.night.votes.get(p.key)) ?? any(targets));
+    }
+    return this.pick(p, any(targets));
+  }
+
+  // Macht der Erzähler weiter, bevor alle Bots gezogen haben, holen sie das sofort nach.
+  finishBots() { for (let i = 0; i < 99 && this.botMove(); i++); }
+
   // ---------- Sicht eines Spielers ----------
 
   // Der Erzähler und, wenn er es so einstellt, auch die Zuschauer sehen alles.
@@ -730,6 +803,7 @@ export class Room {
       guard: this.idOf(n.guard), heal: n.heal, poison: this.idOf(n.poison), spell: this.idOf(n.spell),
       lovers: this.ids(this.lovers), steps: this.phase === 'night' ? this.steps() : [], next: this.nextStep(), current: this.current,
       win: this.winner(), drags: this.ids(this.drags.map((x) => x.key)), canDusk: this.canDusk, doomed: this.doomed().map((p) => p.id),
+      thinking: this.busyBots().map((p) => p.id),
       bitten: this.bitten()?.id ?? null, turned: this.idOf(this.turned),
     };
   }
@@ -745,7 +819,7 @@ export class Room {
       poll.now = this.votes(new Map(this.ballots(v.votes)));
       poll.double = this.idOf(this.mayorKey);
       poll.leaders = v.votes.size ? this.ids(this.leaders()) : [];
-      poll.missing = this.village.filter((p) => p.alive && !p.bot && !v.votes.has(p.key)).map((p) => p.id);
+      poll.missing = this.village.filter((p) => p.alive && (!p.bot || this.botsPlay) && !v.votes.has(p.key)).map((p) => p.id);
       poll.mustChoose = this.open().length > 0;
       poll.choice = this.idOf(v.choice);
     }

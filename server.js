@@ -100,6 +100,20 @@ function onUpgrade(req, socket, head) {
   wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
 }
 
+// Neuen Stand an alle schicken. Wartet das Spiel auf Bots, zieht nach kurzer Bedenkzeit einer nach dem anderen.
+const BOTS_PLAY = process.env.BOTS !== 'aus';
+function show(room) {
+  room.broadcast();
+  if (room.botTimer || !room.busyBots().length) return;
+  const wait = room.phase === 'night' ? 800 + Math.random() * 1200 : 250 + Math.random() * 600;
+  room.botTimer = setTimeout(() => {
+    room.botTimer = null;
+    if (rooms.get(room.code) !== room) return; // inzwischen geschlossen
+    room.botMove();
+    show(room);
+  }, wait);
+}
+
 function drop(room, id) {
   if (!room.get(id)) return; // inzwischen zurückgekehrt
   room.remove(id);
@@ -107,7 +121,7 @@ function drop(room, id) {
     rooms.delete(room.code);
     for (const w of room.watchers) w.close();
   }
-  else room.broadcast();
+  else show(room);
 }
 
 // Den Spielern sagen, dass sie die Leitung zu diesem Zuschauer schliessen können.
@@ -130,7 +144,7 @@ wss.on('connection', (ws, req) => {
       t: 'welcome', id: me.id, room: room.code, ice: ICE_SERVERS, peers: peers.map((p) => p.id),
       share: isLocal(req.headers.host) && lanIp ? `https://${lanIp}:${HTTPS_PORT}` : null,
     }));
-    room.broadcast();
+    show(room);
   }
 
   function watch(target, msg, token) {
@@ -167,6 +181,7 @@ wss.on('connection', (ws, req) => {
     before?.close?.(); // derselbe Spieler hängt noch in einer alten Verbindung
     player.close = () => ws.close();
     rooms.set(code, target);
+    target.botsPlay = BOTS_PLAY;
     room = target;
     me = player;
     me.mic = !!msg.mic;
@@ -194,7 +209,7 @@ wss.on('connection', (ws, req) => {
         (room.get(msg.to) ?? room.watchers.find((w) => w.id === msg.to))?.send?.(JSON.stringify({ t: 'sig', from: me.id, data: msg.data }));
         break;
       case 'act':
-        if (room.act(me.id, msg)) room.broadcast();
+        if (room.act(me.id, msg)) show(room);
         break;
     }
   });
@@ -211,7 +226,7 @@ wss.on('connection', (ws, req) => {
       return;
     }
     me.online = me.mic = me.cam = false;
-    room.broadcast();
+    show(room);
     setTimeout(drop, GRACE, room, me.id);
   });
 });

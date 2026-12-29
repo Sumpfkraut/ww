@@ -14,7 +14,7 @@ Werwolf im Browser für bis zu 11 Personen (10 Spieler und Erzähler) mit Webcam
 
 «Rollen» in der Leiste erklärt allen Spielern die Rollen, die dabei sind. Wer welche hat, steht dort nicht.
 
-Zum Testen füllt «Mit Bots füllen» alle freien Plätze. Bots tun nichts, weichen echten Leuten und lassen sich mit einem Klick wieder entfernen.
+Zum Testen füllt «Mit Bots füllen» alle freien Plätze. Bots spielen ihre Rolle selbst: Sie wählen nachts, stimmen am Tag ab und reissen jemanden mit, alles nach Zufall. Sind auch Menschen im Rudel, warten die Bot-Werwölfe und schliessen sich ihrer Wahl an. Geht der Erzähler weiter, bevor ein Bot gewählt hat, holt der Bot das sofort nach. Bots weichen echten Leuten und lassen sich mit einem Klick wieder entfernen.
 
 ## Zuschauer
 
