@@ -800,7 +800,7 @@ test('Zähne: Getrennte halten niemanden auf, Bots schliessen sich an', () => {
   assert.equal(signOf(room, n, a)[0], 50);
 });
 
-test('Effekte: Todesart erfahren nur Erzähler und Zuschauer', () => {
+test('Effekte: Die Todesart erfährt niemand, auch der Erzähler nicht', () => {
   const { room, n, p, tell, wake, pick } = game('werewolf', 'witch', 'doctor', 'villager', 'villager', 'villager', 'villager');
   const [w, h, d, a, b, c] = p, z = room.watch({ code: room.watchCode, token: 'z' });
   tell('phase'); wake('werewolf'); pick(w, a); wake('witch'); pick(h, b);
@@ -808,8 +808,8 @@ test('Effekte: Todesart erfahren nur Erzähler und Zuschauer', () => {
   assert.deepEqual(signOf(room, n, b), [0, 'poison', false, '']);
   assert.deepEqual(signOf(room, c, b), NOTHING);
   tell('phase');
-  for (const v of [n, z]) assert.deepEqual([signOf(room, v, a)[3], signOf(room, v, b)[3]], ['bite', 'poison']);
-  for (const v of [w, h, d, a, b, c]) for (const t of [a, b]) assert.deepEqual(signOf(room, v, t), NOTHING);
+  assert.deepEqual(room.view(n).report.votes, []);
+  for (const v of [n, z, w, h, d, a, b, c]) for (const t of [a, b]) assert.deepEqual(signOf(room, v, t), NOTHING);
   assert.deepEqual([a.alive, b.alive], [false, false]);
 });
 
@@ -835,8 +835,7 @@ test('Effekte: Heiltrank sieht die Hexe, das Schild nur Arzt, Erzähler und Zusc
 test('Effekte: Das Krokodil verrät sich niemandem', () => {
   const { room, n, p: [c, w1, w2, a], tell, wake, pick } = game('croc', 'werewolf', 'werewolf', 'villager', 'villager', 'villager', 'villager');
   tell('phase'); wake('werewolf'); pick(w1, c); pick(w2, c); tell('phase');
-  assert.equal(signOf(room, n, c)[3], 'croc');
-  for (const v of [c, w1, w2, a]) assert.deepEqual(signOf(room, v, c), NOTHING);
+  for (const v of [n, c, w1, w2, a]) assert.deepEqual(signOf(room, v, c), NOTHING);
 });
 
 test('Zähne: Ist ein Werwolf getrennt, genügt die Wahl der anderen', () => {
@@ -903,7 +902,7 @@ test('Bots: 1500 zufällige Partien lassen sich bis zum Sieg durchspielen', () =
     while (room.players.length > 7 + (g % 5)) room.players.pop();
     tell('config', { wolves: 1 + (g % 3) });
     for (const r of ['custom1', 'custom2']) { tell('config', { role: r, name: r }); tell('config', { role: r, wakes: true }); tell('config', { role: r, voted: g % 4 }); tell('config', { role: r, other: (g + 1) % 4 }); }
-    for (const role of ['seer', 'witch', 'hunter', 'cupid', 'doctor', 'fool', 'dove', 'goethe', 'mayor', 'croc', 'custom1', 'custom2']) tell('config', { role, on: Math.random() < 0.45 });
+    for (const role of ['seer', 'witch', 'hunter', 'cupid', 'doctor', 'fool', 'dove', 'goethe', 'mayor', 'croc', 'custom1', 'custom2', 'cat']) tell('config', { role, on: Math.random() < 0.45 });
     tell('ready');
     while (!tell('deal')) tell('config', { role: pickOne(['seer', 'witch', 'hunter', 'cupid', 'doctor', 'fool', 'dove', 'goethe', 'mayor', 'croc', 'custom1', 'custom2']), on: false });
     tell('start');
@@ -923,4 +922,101 @@ test('Bots: 1500 zufällige Partien lassen sich bis zum Sieg durchspielen', () =
     assert.equal(people.length, g % 3);
   }
   for (const who of ['village', 'wolves']) assert.ok(wins.has(who), who);
+});
+
+// ---------- Katze ----------
+
+const catGame = (...roles) => { const g = game(...roles); g.room.settings.on.cat = true; return g; };
+const giveCat = (g, i) => { g.room.catKey = g.p[i].key; g.room.catGone = null; };
+
+test('Katze: kommt am ersten Morgen, zieht jeden Morgen weiter, alle sehen sie', () => {
+  for (let i = 0; i < 40; i++) {
+    const { room, n, p, tell } = catGame(...ALL);
+    tell('phase');
+    assert.equal(room.view(p[0]).cat, null);
+    tell('phase');
+    const first = room.catKey;
+    assert.ok(room.byKey(first).alive && room.byKey(first) !== n);
+    for (const x of [n, ...p]) assert.equal(room.view(x).cat, room.idOf(first));
+    assert.equal(room.view(p.find((x) => x.key !== first)).players.find((x) => x.id === room.idOf(first)).role, null);
+    tell('vote'); tell('count');
+    const out = p.find((x) => x.key !== first && x.role === 'villager') ?? p.find((x) => x.key !== first && !['hunter', 'cupid'].includes(x.role));
+    room.act(n.id, { do: 'pick', id: out.id }); tell('reveal'); tell('phase');
+    assert.equal(room.catKey, first);
+    tell('phase');
+    assert.notEqual(room.catKey, first);
+  }
+});
+
+test('Katze: ohne Haken kommt sie nie, zugeteilt wird sie niemandem', () => {
+  const { room, n, tell } = game(...ALL);
+  tell('phase'); tell('phase');
+  assert.equal(room.catKey, null);
+  assert.ok(!room.view(n).guide.roles.includes('cat'));
+  tell('end');
+  assert.equal(tell('config', { role: 'cat', on: true }), true);
+  assert.equal(tell('config', { role: 'cat', on: 1 }), false);
+  tell('deal');
+  assert.ok(room.dealt && !room.village.some((x) => x.role === 'cat'));
+  assert.ok(room.view(n).guide.roles.includes('cat'));
+  tell('config', { preset: { on: { cat: true } } });
+  assert.equal(room.settings.on.cat, true);
+  tell('config', { preset: null });
+  assert.equal(room.settings.on.cat, false);
+});
+
+test('Katze: keine Stimme und keine Fähigkeit, der Aufruf geht zum Schein weiter', () => {
+  const g = catGame('werewolf', 'seer', 'witch', 'villager', 'villager', 'mayor', 'villager'), { room, n, p, tell, wake, pick } = g;
+  tell('phase'); tell('phase'); giveCat(g, 1);
+  tell('vote');
+  assert.equal(pick(p[1], p[3]), false);
+  assert.equal(room.view(p[1]).task, null);
+  assert.ok(!room.view(n).poll.missing.includes(p[1].id));
+  giveCat(g, 5); assert.equal(room.goPublic(p[5]), false); giveCat(g, 1);
+  pick(p[2], p[6]); tell('count'); tell('reveal'); tell('phase');
+  assert.ok(room.steps().includes('seer'));
+  assert.equal(wake('seer'), true);
+  assert.deepEqual([p[1].awake, room.current, pick(p[1], p[3])], [null, 'seer', false]);
+  assert.equal(tell('wake', { id: p[1].id }), false);
+  giveCat(g, 0); wake('werewolf'); // der einzige Werwolf hat die Katze
+  assert.deepEqual([p[0].awake, room.redMoon, pick(p[0], p[3])], [null, true, false]);
+  wake('witch'); assert.equal(room.redMoon, false);
+  tell('phase');
+  assert.deepEqual(room.died, []);
+});
+
+test('Katze: Die Seherin erfährt die echte Gesinnung', () => {
+  const g = catGame('werewolf', 'seer', 'villager', 'villager', 'villager', 'villager', 'villager'), { room, p, tell, wake, pick } = g;
+  tell('phase'); giveCat(g, 0); wake('seer'); pick(p[1], p[0]);
+  assert.equal(room.view(p[1]).task.seen.side, 'evil');
+});
+
+test('Katze: geht mit, wenn ihre Person nachts stirbt oder verbannt wird, und nimmt deren Rolle mit', () => {
+  const g = catGame('werewolf', 'hunter', 'fool', 'croc', 'villager', 'villager', 'villager'), { room, n, p, tell, wake, pick } = g;
+  tell('phase'); giveCat(g, 1); wake('werewolf'); pick(p[0], p[1]); tell('phase');
+  assert.deepEqual([p[1].alive, room.drags.length, room.catKey, room.view(n).catLeft], [false, 0, null, true]);
+  banish(g, 4); tell('phase'); tell('phase');
+  assert.deepEqual([room.catKey, room.view(n).catLeft], [null, false]);
+  tell('alive', { id: p[1].id }); // Erzähler holt zurück: Die Katze kommt mit
+  assert.equal(room.catKey, p[1].key);
+
+  const f = catGame('werewolf', 'hunter', 'fool', 'croc', 'villager', 'villager', 'villager');
+  f.tell('phase'); f.tell('phase'); giveCat(f, 2); banish(f, 2);
+  assert.deepEqual([f.p[2].alive, f.room.winner(), f.room.catKey], [false, null, null]);
+
+  const c = catGame('werewolf', 'hunter', 'fool', 'croc', 'villager', 'villager', 'villager');
+  c.tell('phase'); giveCat(c, 3); c.wake('werewolf'); c.pick(c.p[0], c.p[3]); c.tell('phase');
+  assert.deepEqual([c.p[3].alive, c.p[3].role, c.p[0].alive], [false, 'croc', true]);
+});
+
+test('Katze: Das Liebespaar stirbt trotzdem gemeinsam, der Arzt kann jemanden mit Katze retten', () => {
+  const g = catGame('werewolf', 'cupid', 'hunter', 'doctor', 'villager', 'villager', 'villager'), { room, p, tell, wake, pick } = g;
+  tell('phase'); wake('cupid'); pick(p[1], p[2]); pick(p[1], p[4]); giveCat(g, 2);
+  wake('lovers'); wake('werewolf'); pick(p[0], p[2]); tell('phase');
+  assert.deepEqual([p[2].alive, p[4].alive, room.drags.length, room.catKey], [false, false, 0, null]);
+
+  const d = catGame('werewolf', 'cupid', 'hunter', 'doctor', 'villager', 'villager', 'villager');
+  d.tell('phase'); giveCat(d, 2); d.wake('doctor'); d.pick(d.p[3], d.p[2]); d.wake('werewolf'); d.pick(d.p[0], d.p[2]); d.tell('phase');
+  assert.equal(d.p[2].alive, true);
+  assert.ok(d.room.catKey && d.room.catKey !== d.p[2].key);
 });
