@@ -1,4 +1,4 @@
-import { FRAMES as DARK, ITEM_ART as DARK_ART, FX as DARK_FX } from './finster.js';
+import { FRAMES as DARK, ITEM_ART as DARK_ART, FX as DARK_FX, CAT_FRONT as DARK_FRONT } from './finster.js';
 import { jester, pigeon, poet } from './figures.js';
 
 // Gezeichnete Rahmen pro Rolle. Alle liegen in einem Feld von 480 x 270 über dem Webcam-Bild.
@@ -59,10 +59,10 @@ const arrow = '<path d="M-44 0H40" stroke="#d99a3c" stroke-width="4"/><path d="M
 const topHat = '<path d="M-14 4L-17 -30H17L14 4z" fill="#2f2a45"/><path d="M-15 -5h30l-1 9h-28z" fill="#d83a5a"/><ellipse cy="6" rx="28" ry="6" fill="#3d3759"/>';
 const medal = `<path d="M-15 -32L0 -4L15 -32" fill="none" stroke="#c4473a" stroke-width="8"/><circle cy="8" r="17" fill="#ffd45e" stroke="#9a6b00" stroke-width="3"/><g transform="translate(0 8)">${starSign}</g>`;
 const crocHead = '<path d="M-34 14Q-36 -14 -8 -16Q4 -14 44 -4Q54 0 46 8L-6 10L46 15Q48 25 34 25H-14Q-32 27 -34 14z" fill="#6fb354" stroke="#2f5d2c" stroke-width="3" stroke-linejoin="round"/><path d="M4 9l4 7l4 -7zM18 9l4 7l4 -7zM32 8l4 7l4 -7z" fill="#fff"/><circle cx="-10" cy="-16" r="8" fill="#fff" stroke="#2f5d2c" stroke-width="3"/><circle cx="-8" cy="-16" r="3" fill="#26321f"/>';
-const catEar = '<path d="M-18 14L-10 -30L20 2z" fill="#f0a04b" stroke="#7a3d12" stroke-width="3" stroke-linejoin="round"/><path d="M-9 6L-6 -17L10 1z" fill="#ffd9c2"/>';
+const catEar = '<path d="M-18 14L-10 -30L20 2z" fill="#f7c3c8" stroke="#6b3a35" stroke-width="3" stroke-linejoin="round"/><path d="M-9 6L-6 -17L10 1z" fill="#ef8f9f"/>';
 const yarn = '<circle r="19" fill="#d83a5a" stroke="#7d1a2c" stroke-width="3"/><path d="M-17 -6Q0 -16 16 -9M-18 4Q0 -6 18 2M-12 14Q2 4 16 9M-6 -18Q-12 0 -4 18M6 -18Q0 0 8 17" fill="none" stroke="#ff9fb1" stroke-width="2"/><path d="M-14 13Q-34 26 -44 12" fill="none" stroke="#d83a5a" stroke-width="3" stroke-linecap="round"/>';
 const bone = '<path d="M-22 0H20M-12 -10V10M-3 -12V12M6 -10V10M20 0L34 -11V11z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M-22 -13Q-44 -9 -44 0T-22 13z" fill="#fff"/><circle cx="-33" cy="-3" r="3" fill="#4a2718"/>';
-const paw = '<g fill="#7a3d12"><ellipse cy="5" rx="9" ry="7"/><circle cx="-10" cy="-5" r="4"/><circle cx="-3.500" cy="-10" r="4"/><circle cx="4" cy="-10" r="4"/><circle cx="10.500" cy="-5" r="4"/></g>';
+const paw = '<g fill="#6b3a35"><ellipse cy="5" rx="9" ry="7"/><circle cx="-10" cy="-5" r="4"/><circle cx="-3.500" cy="-10" r="4"/><circle cx="4" cy="-10" r="4"/><circle cx="10.500" cy="-5" r="4"/></g>';
 const reeds = '<path d="M-12 40Q-10 0 -16 -24M0 40V-34M12 40Q10 6 18 -16" fill="none" stroke="#4c7a37" stroke-width="4" stroke-linecap="round"/><path d="M-16 -26v-14M0 -36v-14M18 -18v-14" stroke="#8a5320" stroke-width="8" stroke-linecap="round"/>';
 const teeth = (y, d) => `<path d="${Array.from({ length: 14 }, (_, i) => `M${108 + i * 19} ${y}l7 ${d}l7 ${-d}z`).join('')}" fill="#fff" stroke="#2f5d2c" stroke-width="1.5"/>`;
 
@@ -120,8 +120,8 @@ const FRAMES = {
     + at(24, 10, topHat, -10, 1.1) + at(W - 2, 130, medal) + at(2, 175, lozenge('#d83a5a'), 0, 1.4) + at(W - 14, H - 10, starSign, 0, 1.3),
   croc: () => border('#2f5d2c', 14) + border('#6fb354', 9) + border('#cfe88a', 2, -4) + teeth(4, 11) + teeth(H - 4, -11)
     + at(32, 6, crocHead, -4, 1.1) + at(W - 4, 140, reeds) + at(2, 185, reeds, 0, 0.75),
-  cat: () => border('#7a3d12', 14) + border('#f0a04b', 9) + border('#ffe3c4', 2, -4) + flip(at(26, 0, catEar, -14))
-    + [110, 370].map((x) => at(x, H, paw, x > 200 ? 14 : -14, 0.8)).join('') + at(0, 150, paw, 80, 0.9) + at(W, 130, bone, 75, 0.9) + at(W - 30, H - 8, yarn),
+  cat: () => border('#6b3a35', 14) + border('#eba5ae', 9) + border('#ffe6e6', 2, -4) + flip(at(26, 0, catEar, -14))
+    + [110, 370].map((x) => at(x, H, paw, x > 200 ? 14 : -14, 0.8)).join('') + at(0, 150, paw, 80, 0.9),
   narrator: () => border('#7f3140', 10) + border('#e8c07d', 3, -1)
     + [110, W - 110].map((x) => at(x, 0, diamond) + at(x, H, diamond)).join('')
     + flip(at(2, 120, banner)) + flip(at(24, H - 8, books)),
@@ -165,6 +165,8 @@ const LIGHT_FX = {
 };
 LIGHT_FX.judge = svg('0 0 180 88', '<path d="M4 30V56Q4 84 90 84T176 56V30z" fill="#a4694a" stroke="#4a2718" stroke-width="5"/><ellipse cx="90" cy="30" rx="86" ry="26" fill="#d79a6c" stroke="#4a2718" stroke-width="5"/><path d="M6 50Q30 70 90 70T174 50" fill="none" stroke="#ffd45e" stroke-width="7"/>')
   + svg('0 0 200 124', '<rect x="60" y="54" width="136" height="16" rx="8" fill="#c08561" stroke="#4a2718" stroke-width="5"/><rect x="8" y="22" width="56" height="80" fill="#a4694a" stroke="#4a2718" stroke-width="5"/><rect x="3" y="4" width="66" height="24" rx="7" fill="#ffd45e" stroke="#4a2718" stroke-width="5"/><rect x="3" y="96" width="66" height="24" rx="7" fill="#ffd45e" stroke="#4a2718" stroke-width="5"/>');
+// Was vor der Katze liegt, sie selbst läuft auf der unteren Rahmenleiste.
+export const catFront = (design) => `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${design === 'finster' ? DARK_FRONT : at(W, 130, bone, 75, 0.9) + at(W - 30, H - 8, yarn)}</svg>`;
 export const fxArt = (design) => (design === 'finster' ? DARK_FX : LIGHT_FX);
 export const itemSvg = (item, full, design) => (design === 'finster' ? DARK_ART : ITEM_ART)[item](full);
 

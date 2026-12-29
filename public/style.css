@@ -210,14 +210,22 @@ button:disabled { opacity: .5; cursor: default; }
 @keyframes beat { from { transform: scale(0); } 60% { transform: scale(1.35); } }
 .ward:not([hidden]):has(~ .love:not([hidden])) { left: 35%; }
 .ward:not([hidden]) ~ .love { left: 58%; }
-/* Die Katze läuft zwischen Kamerabild und Rahmen. Das Bild hat sechs Posen: vier Schritte, liegen, miauen. */
-.den { --cat: url(finster/katze-m.webp); position: absolute; inset: 0; overflow: hidden; border-radius: 6px; pointer-events: none; }
-.cat { position: absolute; left: -30%; bottom: 3cqw; width: 46cqw; aspect-ratio: 300 / 270; translate: -50% 0; background: var(--cat) 20% 0 / 600% 100%; filter: drop-shadow(0 1cqw 1.4cqw rgb(0 0 0 / .55)); }
+/* Die Katze läuft auf der unteren Rahmenleiste, vor dem Rahmen und hinter .den svg. Links und rechts verschwindet sie hinter den Pfosten.
+   gang: 20 Schritte, steht: 10 Bilder mit wippendem Schwanz, posen: --p 0 bis 3 Drehung, 4 sitzen, 5 miauen, 6 kauern, 7 liegen. */
+.den { --gang: url(finster/nackt-m-gang.webp); --steht: url(finster/nackt-m-steht.webp); --posen: url(finster/nackt-m-posen.webp); --post: 1.4cqw; --floor: .5cqw; position: absolute; inset: 0; pointer-events: none; }
+.den svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .5)); }
+.ledge { position: absolute; inset: 0; clip-path: inset(0 var(--post)); }
+.cat { position: absolute; left: -30%; bottom: var(--floor); width: 33.8cqw; aspect-ratio: 320 / 224; translate: -50% 0; filter: drop-shadow(0 .5cqw .6cqw rgb(0 0 0 / .6)); }
 .cat.back { transform: scaleX(-1); }
-.cat[data-pose="walk"] { animation: paws .72s infinite; }
-.cat[data-pose="lie"] { background-position-x: 80%; }
-.cat.mew { animation: none; background-position-x: 100%; }
-@keyframes paws { 0% { background-position-x: 0; animation-timing-function: step-end; } 25% { background-position-x: 20%; animation-timing-function: step-end; } 50% { background-position-x: 40%; animation-timing-function: step-end; } 75%, 100% { background-position-x: 60%; } }
+.cat i { position: absolute; inset: 0; opacity: 0; }
+.cat .gang { background: var(--gang) 0 0 / 2000% 100%; }
+.cat .steht { background: var(--steht) 0 0 / 1000% 100%; animation: paws 1.7s steps(10, jump-none) infinite alternate; }
+.cat .posen { background: var(--posen) calc(var(--p, 0) * 100% / 7) 0 / 800% 100%; }
+.cat[data-pose="gang"] .gang { opacity: 1; animation: paws .85s steps(20, jump-none) infinite; }
+.cat[data-pose="steht"] .steht, .cat[data-pose="posen"] .posen { opacity: 1; }
+.cat.mew :is(.gang, .steht) { opacity: 0; }
+.cat.mew .posen { opacity: 1; --p: var(--mew, 4); }
+@keyframes paws { to { background-position-x: 100%; } }
 /* Pillen des Arztes */
 .pill { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; filter: drop-shadow(0 0 4px #27d8bd) drop-shadow(0 3px 3px rgb(0 0 0 / .5)); }
 .pill :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: contain; }

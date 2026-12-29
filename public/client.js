@@ -1,5 +1,5 @@
 import { Mesh } from './rtc.js';
-import { frameSvg, itemSvg, ITEMS, ROLE_NAMES, SIGNS, fxArt } from './frames.js';
+import { frameSvg, itemSvg, ITEMS, ROLE_NAMES, SIGNS, fxArt, catFront } from './frames.js';
 import { SCENE, title } from './finster.js';
 import { SPLAT, FLYING } from './figures.js';
 
@@ -301,6 +301,7 @@ function updateRoom(msg) {
   const oldWon = room?.won, oldCat = room?.cat;
   const oldRhymer = room ? room.rhymer : msg.rhymer;
   // Neue Treffer: Der Fleck erscheint erst, wenn die Taube darüber geflogen ist.
+  fetchCat(msg);
   const hits = room && room.phase !== 'lobby' && !calm.matches ? msg.players.filter((p) => p.splat && !player(p.id)?.splat && player(p.id)).map((p) => p.id) : [];
   hits.forEach((id) => flying.add(id));
   const scenes = room && msg.phase !== 'lobby' && !calm.matches ? msg.players.map((p) => [p.id, sceneOf(player(p.id), p, room.phase === 'night' && msg.phase === 'day', msg.poll?.out === p.id)]).filter(([, kind]) => kind) : [];
@@ -562,30 +563,54 @@ const showCat = () => showCard('cat', 'Heute sitzt bei dir', 'Die Katze', CAT_HE
 const isCat = (id) => !!room && room.cat === id;
 const hush = (seat, id) => { seat.audio.muted = seat.muted || seat.hidden || isCat(id); };
 
-// Sie läuft vor der Kamera durch, bleibt stehen, legt sich hin und verschwindet auch mal kurz.
+// Ein Schrittzyklus dauert 0,85 s und trägt sie 7,9 % der Kachelbreite weit. So rutschen die Pfoten nicht.
+const CAT_PACE = 850 / 7.9;
+const CAT_POSE = { side: 0, half: 1, narrow: 2, front: 3, sit: 4, mew: 5, crouch: 6, lie: 7 };
+
+// Sie läuft auf dem Rahmen vor der Kamera durch, bleibt stehen, setzt oder legt sich hin und verschwindet auch mal kurz.
 async function prowl(seat) {
-  const el = seat.cat = make('div', 'cat', seat.den), nap = (ms) => new Promise((done) => setTimeout(done, ms));
-  let x = -30;
-  if (calm.matches) { el.dataset.pose = 'lie'; el.style.left = '50%'; return; }
+  const ledge = make('div', 'ledge', seat.den), el = seat.cat = make('div', 'cat', ledge), nap = (ms) => new Promise((done) => setTimeout(done, ms));
+  seat.den.insertAdjacentHTML('beforeend', catFront(room.design));
+  for (const layer of ['gang', 'steht', 'posen']) make('i', layer, el);
+  const here = () => seat.cat === el; // sonst ist sie inzwischen weitergezogen
+  const pose = async (name, ms) => {
+    el.dataset.pose = name in CAT_POSE ? 'posen' : name;
+    if (name in CAT_POSE) el.style.setProperty('--p', CAT_POSE[name]);
+    await nap(ms);
+  };
+  let x = -20;
+  const place = (to) => { el.style.left = `${x = to}%`; };
+  if (calm.matches) { place(35); pose('lie', 0); return; }
+  const turn = async (back) => {
+    if (el.classList.contains('back') === back) return;
+    for (const p of ['side', 'half', 'narrow']) await pose(p, 75);
+    await pose('front', 130);
+    el.classList.toggle('back', back);
+    for (const p of ['narrow', 'half', 'side']) await pose(p, 75);
+  };
   const walk = async (to) => {
-    if (seat.cat !== el) return; // inzwischen weitergezogen
-    el.dataset.pose = 'walk';
-    el.classList.toggle('back', to < x);
-    seat.stroll = el.animate([{ left: `${x}%` }, { left: `${to}%` }], { duration: Math.abs(to - x) * 70, fill: 'forwards' });
+    if (x > 0 && x < 100) await turn(to < x); else el.classList.toggle('back', to < x);
+    if (!here()) return;
+    pose('gang', 0);
+    seat.stroll = el.animate([{ left: `${x}%` }, { left: `${to}%` }], { duration: Math.abs(to - x) * CAT_PACE, fill: 'forwards' });
+    if (el.classList.contains('mew')) seat.stroll.pause();
     await seat.stroll.finished.catch(() => {});
-    el.style.left = `${x = to}%`;
+    place(to);
     seat.stroll.cancel();
     seat.stroll = null;
   };
-  while (seat.cat === el) {
-    await walk(between(25, 75));
-    el.dataset.pose = 'stand';
-    await nap(between(500, 1500));
-    if (Math.random() < 0.65) { el.dataset.pose = 'lie'; await nap(between(6000, 12000)); }
-    if (Math.random() < 0.6) {
-      await walk(Math.random() < 0.5 ? -30 : 130);
-      await nap(between(500, 2500));
-      el.style.left = `${x = Math.random() < 0.5 ? -30 : 130}%`;
+  while (here()) {
+    // Ausruhen neben dem Namensschild, damit es die Pfoten nicht verdeckt
+    const left = x < 0 || x > 100 ? Math.random() < 0.5 : x > 50;
+    await walk(left ? between(19, 25) : between(75, 81));
+    await pose('steht', between(1200, 3400));
+    const mood = Math.random();
+    if (mood < 0.45) { await pose('crouch', 220); await pose('lie', between(6000, 12000)); await pose('crouch', 260); await pose('steht', between(400, 1200)); }
+    else if (mood < 0.65) { await pose('half', 120); await pose('sit', between(3000, 6000)); await pose('half', 140); await pose('steht', between(300, 900)); }
+    if (Math.random() < 0.45) {
+      await walk(x < 50 ? -20 : 120);
+      await nap(between(800, 3000));
+      place(Math.random() < 0.5 ? -20 : 120);
     }
   }
 }
@@ -593,10 +618,19 @@ async function prowl(seat) {
 function drawCat(seat, on) {
   if (on === !!seat.cat) return;
   if (on) { prowl(seat); return; }
-  const old = seat.cat;
+  const old = seat.cat, ledge = old.parentElement;
   seat.cat = null;
+  ledge.nextElementSibling.remove();
   old.animate({ opacity: 0 }, { duration: 500, fill: 'forwards' });
-  setTimeout(() => { seat.stroll?.finish(); old.remove(); }, 500);
+  setTimeout(() => { seat.stroll?.finish(); ledge.remove(); }, 500);
+}
+
+// Die Bilder früh laden, damit sie beim ersten Auftritt da ist.
+const catArt = new Set();
+function fetchCat({ design, guide }) {
+  if (!guide?.roles.includes('cat') || catArt.has(design)) return;
+  catArt.add(design);
+  for (const part of ['gang', 'steht', 'posen']) new Image().src = `finster/nackt${design === 'finster' ? '' : '-m'}-${part}.webp`;
 }
 
 // Will die Person sprechen, miaut die Katze einmal. Erst nach einer Pause wieder.
@@ -606,9 +640,13 @@ function speakAsCat(seat, now) {
   if (!fresh || !seat.cat) return;
   seat.mewAt = now;
   const el = seat.cat;
+  const mouth = (p) => el.style.setProperty('--mew', CAT_POSE[p]); // hinsetzen, Maul auf, Maul zu, weiter
+  mouth('sit');
   el.classList.add('mew');
   seat.stroll?.pause();
-  setTimeout(() => { el.classList.remove('mew'); if (seat.stroll?.playState === 'paused') seat.stroll.play(); }, 1100);
+  setTimeout(mouth, 140, 'mew');
+  setTimeout(mouth, 1000, 'sit');
+  setTimeout(() => { el.classList.remove('mew'); if (seat.stroll?.playState === 'paused') seat.stroll.play(); }, 1250);
   if (!seat.muted) meow();
 }
 
@@ -1136,8 +1174,8 @@ function getSeat(id) {
   audio.autoplay = true;
   const aura = make('div', 'aura', el);
   const jaws = make('div', 'jaws', el);
-  const den = make('div', 'den', el);
   const frame = make('div', 'frame', el);
+  const den = make('div', 'den', el);
   const fx = make('div', 'fx', el);
   const items = make('div', 'items', el);
   const splat = make('div', 'splat', el);

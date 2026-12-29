@@ -10,8 +10,9 @@ const pair = (name, x, y, size, r = 0, mirror = false) => pic(name, x, y, size, 
 // ---------- Rahmen ----------
 
 // Das Rahmenbild ist grösser als die Kachel, weil Tuschespritzer über den Rand laufen.
-const iron = (glow) => `<image href="${ART}rahmen.webp" x="-33.500" y="-36.700" width="547" height="348.600" preserveAspectRatio="none"/>`
-  + `<rect x="10.500" y="9.500" width="${W - 21}" height="${H - 19}" rx="2" fill="none" stroke="${glow}" stroke-width="2" stroke-opacity=".75"/>`;
+const metal = `<image href="${ART}rahmen.webp" x="-33.500" y="-36.700" width="547" height="348.600" preserveAspectRatio="none"/>`;
+const line = (glow) => `<rect x="10.500" y="9.500" width="${W - 21}" height="${H - 19}" rx="2" fill="none" stroke="${glow}" stroke-width="2" stroke-opacity=".75"/>`;
+const iron = (glow) => metal + line(glow);
 
 // Links zwischen y = 60 und 255 bleibt bei Hexe, Jäger und Amor Platz für ihre Gegenstände.
 export const FRAMES = {
@@ -30,10 +31,13 @@ export const FRAMES = {
   goethe: () => iron('#b5a878') + pic('lorbeer', 0, 188, 66, -30) + pic('dichter', 26, 16, 108) + pic('schrift', W - 2, 125, 84, 8) + pic('feder', W - 24, H - 30, 82),
   mayor: () => iron('#e3b93c') + pic('dreispitz', 24, 4, 108, -8) + pic('hammer', 0, 178, 78) + pic('kette', W, 118, 92) + pic('urkunde', W - 30, H - 16, 88),
   croc: () => iron('#3f8a5e') + pic('schilf', 0, 165, 104, -4) + pic('krokodil', 34, 10, 122, -4) + pic('schilf', W, 125, 128, 5, true) + pic('pranke', W - 32, H - 16, 92),
-  cat: () => iron('#c08a4a') + pic('katzenkopf', 26, 12, 104) + pic('milch', 34, H - 12, 74) + pic('graete', W - 2, 130, 92, 78) + pic('wolle', W - 28, H - 18, 80),
+  cat: () => metal + pic('nacktkopf', 26, 12, 108),
   narrator: () => iron('#a6803a') + `<image href="${ART}netz.webp" x="${W - 108}" y="9" width="98" height="98"/>` + pic('halter', 0, 128, 118) + pic('halter', W, 128, 118, 0, true)
     + pic('bibel', 34, H - 22, 80) + pic('buecher', W - 34, H - 26, 90),
 };
+
+// Das liegt vor der Katze: Sie läuft auf dem Metall, hinter der farbigen Linie.
+export const CAT_FRONT = line('#c08a4a') + pic('milch', 34, H - 12, 74) + pic('graete', W - 2, 130, 92, 78) + pic('wolle', W - 28, H - 18, 80);
 
 // ---------- Verbrauchsgegenstände ----------
 

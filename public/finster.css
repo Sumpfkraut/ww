@@ -129,7 +129,7 @@
 [data-design="finster"] .pick:hover:not(:disabled) { color: #1a0f04; }
 [data-design="finster"] .pick[aria-pressed="true"] { color: #ffe9c4; background: none; border-image-source: url(finster/rot.webp); text-shadow: 0 1px 3px #000; }
 
-[data-design="finster"] .den { --cat: url(finster/katze.webp); border-radius: 2px; }
+[data-design="finster"] .den { --gang: url(finster/nackt-gang.webp); --steht: url(finster/nackt-steht.webp); --posen: url(finster/nackt-posen.webp); --post: 2.3cqw; --floor: .85cqw; }
 [data-design="finster"] .jaws { --gum: #1d0b0d; border-radius: 2px; }
 /* Gegenstände stehen frei auf dem Rahmen. Leere Flaschen sind durchsichtig, Verbrauchtes ist nur noch ein Schatten. */
 [data-design="finster"] .item svg { height: 17.5cqw; filter: drop-shadow(0 0 1px #000) drop-shadow(0 2px 5px #000); }
