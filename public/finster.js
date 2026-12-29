@@ -52,6 +52,25 @@ const saw = `<path d="M-38 -8H18V7L12 2L7 7L1 2L-4 7L-10 2L-15 7L-21 2L-26 7L-32
 const sigil = `<circle r="23" fill="#0f0b08" stroke="${BRONZE}" stroke-width="3"/><path d="M0 -20L12 16L-19 -6H19L-12 16z" fill="none" stroke="#e8801e" stroke-width="2.500" stroke-linejoin="round"/>`;
 const gargoyle = `<path d="M-14 32L-18 8L-44 16L-36 -2L-46 -18L-18 -10L-19 -32L-8 -22H8L19 -32L18 -10L46 -18L36 -2L44 16L18 8L14 32z" fill="url(#feIron)" stroke="${BRONZE}" stroke-width="2"/><path d="M-10 -11L-2 -7L-9 -4zM10 -11L2 -7L9 -4z" fill="#ff9a35"/><path d="M-8 4L-4 9L0 4L4 9L8 4" fill="none" stroke="${BONE}" stroke-width="2"/>`;
 const grimoire = `<path d="M-38 10L-30 -20H30L38 10z" fill="#3a1216" stroke="${EDGE}" stroke-width="2.500"/><path d="M-38 10H38V19H-38z" fill="#b5a37c" stroke="${EDGE}" stroke-width="2"/><path d="M-36 14H36" stroke="#6d5f42"/><path d="M-10 -14H10L12 4H-12z" fill="none" stroke="${BRONZE}" stroke-width="2"/><path d="M0 -12V2M-5 -7H5" stroke="${BRONZE}" stroke-width="2.500"/>`;
+// Wandhalter: Eisenplatte auf dem Rahmen, geschwungener Arm, Teller mit Kerze (steht bei x = 16)
+const sconce = `<path d="M0 -22L7 -10V26L0 40L-7 26V-10z" fill="url(#feIron)" stroke="${BRONZE}" stroke-width="1.8"/><circle cy="-7" r="2" fill="${BRONZE}"/><circle cy="25" r="2" fill="${BRONZE}"/>
+  <path d="M0 20Q18 24 16 4M4 21Q12 12 7 7Q2 6 3 11" fill="none" stroke="${EDGE}" stroke-width="7" stroke-linecap="round"/><path d="M0 20Q18 24 16 4M4 21Q12 12 7 7Q2 6 3 11" fill="none" stroke="#7a6640" stroke-width="3" stroke-linecap="round"/>
+  ${at(16, 0, candle(30))}<path d="M2 -2H30Q28 7 16 7T2 -2z" fill="#3b352c" stroke="${EDGE}" stroke-width="2"/><path d="M2 -2H30" stroke="${BRONZE}" stroke-width="2.5" stroke-linecap="round"/><path d="M9 -2Q10 6 12 0Q15 9 18 -1z" fill="#e2d4ae"/>`;
+// Spinnennetz für eine Ecke, Ursprung ist die Ecke
+const web = (() => {
+  const rays = [[74, 2], [68, 26], [52, 48], [29, 62], [3, 68]], spot = ([x, y], k) => `${(x * k).toFixed(1)} ${(y * k).toFixed(1)}`;
+  let path = rays.map((r) => `M0 0L${spot(r, 1)}`).join('');
+  for (const k of [0.26, 0.44, 0.63, 0.84]) {
+    path += `M${spot(rays[0], k)}`;
+    for (let i = 1; i < rays.length; i++) path += `Q${spot([(rays[i - 1][0] + rays[i][0]) / 2, (rays[i - 1][1] + rays[i][1]) / 2], k * 0.84)} ${spot(rays[i], k)}`;
+  }
+  return `<path d="${path}" fill="none" stroke="#d9d4c6" stroke-opacity=".72" stroke-width="1.3" stroke-linecap="round"/>`;
+})();
+// Bücherstapel mit niedergebrannter Kerze, deren Wachs über die Buchrücken gelaufen ist
+const tome = (x, y, w, h, color) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${color}" stroke="${EDGE}" stroke-width="2.5"/><path d="M${x + 9} ${y + 1}V${y + h - 1}M${x + 14} ${y + 1}V${y + h - 1}M${x + w - 9} ${y + 1}V${y + h - 1}M${x + w - 14} ${y + 1}V${y + h - 1}" stroke="${BRONZE}" stroke-width="1.8"/><path d="M${x + 3} ${y + 3}H${x + w - 3}" stroke="#fff" stroke-opacity=".16" stroke-width="1.5"/>`;
+const stack = `${tome(-46, -18, 92, 18, '#4a1519')}${tome(-38, -34, 80, 16, '#23382c')}${tome(-43, -49, 78, 15, '#2b2a45')}
+  <path d="M-25 -50Q-14 -56 -13 -55V-67Q-3 -72 9 -66V-55Q18 -54 23 -50Q26 -46 23 -41Q20 -36 19 -42Q17 -47 14 -43V-25Q11 -18 8 -26V-41Q5 -46 2 -41V-9Q-1 -1 -5 -10V-39Q-8 -45 -11 -40V-31Q-14 -25 -17 -32V-42Q-20 -47 -22 -42Q-27 -40 -25 -50z" fill="#d6c8a2" stroke="${EDGE}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M-9 -64V-52M-2 -38V-12M11 -40V-27M-14 -39V-33" stroke="#f6ecd0" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="-2" cy="-67" rx="9" ry="2.6" fill="#a8986f"/><path d="M-2 -67Q-3 -72 1 -75" stroke="${EDGE}" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="1" cy="-75" r="1.9" fill="#ff8a2a"/><path d="M1 -79Q-5 -86 1 -92T1 -105" stroke="#cfc8b8" stroke-opacity=".4" stroke-width="2" fill="none" stroke-linecap="round"/>`;
 const foolSkull = `<path d="M-20 -8Q-46 -14 -46 14Q-34 2 -22 6Q-22 -34 6 -46Q2 -26 12 -18Q32 -30 48 -8Q34 -8 22 4z" fill="#4a1530" stroke="${BRONZE}" stroke-width="2"/><path d="M-4 -4Q-8 -30 6 -46Q2 -26 12 -18Q32 -30 48 -8Q34 -8 22 4z" fill="#2d2340" stroke="${BRONZE}" stroke-width="2"/><circle cx="-46" cy="16" r="5" fill="#b08a3c" stroke="${EDGE}" stroke-width="1.5"/><circle cx="7" cy="-48" r="5" fill="#b08a3c" stroke="${EDGE}" stroke-width="1.5"/><circle cx="49" cy="-6" r="5" fill="#b08a3c" stroke="${EDGE}" stroke-width="1.5"/>${at(0, 22, skull, 0, 0.95)}<path d="M-9 33Q0 42 9 33" stroke="${EDGE}" stroke-width="2.5" fill="none"/>`;
 const marotte = `<path d="M0 58V-10" stroke="${EDGE}" stroke-width="9"/><path d="M0 58V-10" stroke="#5b4327" stroke-width="5"/><path d="M-16 -2L-20 16L-8 6L0 20L8 6L20 16L16 -2z" fill="#4a1530" stroke="${BRONZE}" stroke-width="1.5"/>${at(0, -14, skull, 0, 0.7)}`;
 const lozenge = '<path d="M0 -9L6 0L0 9L-6 0z" fill="#6d2a86" stroke="#8d7443" stroke-width="1.2"/>';
@@ -74,8 +93,8 @@ export const FRAMES = {
   doctor: () => iron('#23918d') + flip(at(12, 20, plague, 0, 0.9)) + at(W - 40, H, saw, -4) + at(0, 160, bone, 82, 0.9) + at(20, H - 8, skull, -8, 0.75),
   fool: () => iron('#7c3398') + at(18, 14, foolSkull, -10, 0.95) + at(W, 140, marotte, 5, 1.05) + at(W - 14, H - 10, bone, -20, 0.7)
     + [110, 145, 335, 370].map((x) => at(x, H, lozenge)).join('') + [90, 130, 170].map((y) => at(0, y, lozenge)).join(''),
-  narrator: () => iron('#a6803a') + at(44, H - 2, grimoire) + at(W - 20, H - 14, skull + eyes('#ffb648'), 6) + at(W - 58, H + 6, candle(36))
-    + at(8, 84, candle(30)) + at(W - 8, 84, candle(30)),
+  narrator: () => iron('#a6803a') + at(44, H - 2, grimoire) + at(W - 38, H + 9, stack)
+    + flip(at(0, 128, sconce)) + `<g transform="translate(${W - 11} 11) scale(-1 1)">${web}</g>`,
 };
 
 // ---------- Titel in gebrochener Schrift ----------

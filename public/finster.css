@@ -116,6 +116,8 @@
 
 /* Gegenstände in kleinen Metallfächern */
 [data-design="finster"] .item svg { height: 16cqw; }
+/* Leere Flasche: Das Glas und die Fassung lassen durchscheinen, was dahinter liegt. */
+[data-design="finster"] .item:has(.drained) { background: rgb(92 86 76 / .38); }
 [data-design="finster"] .item { padding: .8cqw; background: linear-gradient(#1d1916, #060505); border: max(1px, .5cqw) solid var(--line); border-radius: 1.2cqw; box-shadow: 0 0 0 max(1px, .5cqw) #050404, 0 2px 8px #000; }
 
 /* ---------- Eintritt ---------- */
