@@ -6,22 +6,22 @@ export const MAX_WATCHERS = 2; // jeder Zuschauer kostet alle Spieler Upload
 export const MAX_WOLVES = 4;
 export const MAX_DRAG = 3; // so viele darf eine eigene Rolle höchstens mitreissen
 export const CUSTOM = ['custom1', 'custom2']; // vom Erzähler benannt
-export const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor', 'fool', 'dove', ...CUSTOM]; // je höchstens einmal
+export const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor', 'fool', 'dove', 'goethe', ...CUSTOM]; // je höchstens einmal
 // In dieser Reihenfolge weckt der Erzähler.
-const WAKE_ORDER = ['cupid', 'lovers', 'seer', 'doctor', ...CUSTOM, 'werewolf', 'witch', 'dove'];
+const WAKE_ORDER = ['cupid', 'lovers', 'seer', 'doctor', 'goethe', ...CUSTOM, 'werewolf', 'witch', 'dove'];
 export const ROLES = ['villager', 'werewolf', ...SPECIALS];
 export const DESIGNS = ['maerchen', 'finster'];
 const SIDES = ['good', 'evil', 'neutral'];
-const FIXED_SIDES = ['werewolf', 'doctor', 'fool', 'dove', 'villager']; // Gesinnung nicht wählbar
+const FIXED_SIDES = ['werewolf', 'doctor', 'fool', 'goethe', 'villager']; // Gesinnung nicht wählbar
 
 const defaults = () => ({
   design: 'finster', // Aussehen für alle im Raum
   reveal: true, // nach bestätigtem Sieg sehen alle alle Rollen
   watch: 'all', // Zuschauer sehen alles wie der Erzähler (all) oder so viel wie Schlafende (sleep)
   wolves: 2,
-  on: { seer: true, witch: true, hunter: true, cupid: true, doctor: false, fool: false, dove: false, custom1: false, custom2: false },
+  on: { seer: true, witch: true, hunter: true, cupid: true, doctor: false, fool: false, dove: false, goethe: false, custom1: false, custom2: false },
   // Gesinnung: nur das erfährt die Seherin.
-  side: { villager: 'good', werewolf: 'evil', seer: 'good', witch: 'good', hunter: 'good', cupid: 'neutral', doctor: 'good', fool: 'good', dove: 'good', custom1: 'neutral', custom2: 'neutral' },
+  side: { villager: 'good', werewolf: 'evil', seer: 'good', witch: 'good', hunter: 'good', cupid: 'neutral', doctor: 'good', fool: 'good', dove: 'evil', goethe: 'good', custom1: 'neutral', custom2: 'neutral' },
   // voted / other: wie viele die Rolle mitreissen darf, wenn sie verbannt wird bzw. anders stirbt
   custom: Object.fromEntries(CUSTOM.map((r) => [r, { name: '', wakes: false, voted: 0, other: 0 }])),
 });
@@ -147,7 +147,7 @@ export class Room {
     for (const p of this.players) { p.role = null; p.alive = true; p.awake = null; }
   }
 
-  emptyNight() { return { votes: new Map(), seen: null, guard: null, heal: false, poison: null, dropped: null }; }
+  emptyNight() { return { votes: new Map(), seen: null, guard: null, heal: false, poison: null, dropped: null, spell: null }; }
 
   act(id, msg) {
     if (this.won && msg.do !== 'end') return false;
@@ -520,7 +520,7 @@ export class Room {
     }
     if (this.phase !== 'night' || !p.alive || p.awake !== 'role') return null;
     if (p.role === 'cupid') return this.round === 1 && !this.loveTold ? 'cupid' : null;
-    return ['werewolf', 'seer', 'witch', 'doctor', 'dove'].includes(p.role) ? p.role : null;
+    return ['werewolf', 'seer', 'witch', 'doctor', 'dove', 'goethe'].includes(p.role) ? p.role : null;
   }
 
   canPick(p, duty, t) {
@@ -531,6 +531,7 @@ export class Room {
       case 'witch': return t !== p && !this.poisonUsed;
       case 'doctor': return t.key !== this.lastGuard;
       case 'cupid': return this.lovers.includes(t.key) || this.lovers.length < 2;
+      case 'goethe': return t !== p;
       case 'dove': return t !== p && this.night.dropped === null && !this.hit.has(t.key);
       case 'drag': return true;
       case 'vote': return t !== p && this.candidates.includes(t);
@@ -549,6 +550,7 @@ export class Room {
         n.heal = false; // die Hexe entscheidet für ein neues Opfer neu
         break;
       case 'seer': n.seen = t.key; break;
+      case 'goethe': n.spell = n.spell === t.key ? null : t.key; break;
       case 'dove': n.dropped = t.key; this.hit.add(t.key); break; // gilt sofort
       case 'witch': n.poison = n.poison === t.key ? null : t.key; break;
       case 'doctor': n.guard = n.guard === t.key ? null : t.key; break;
@@ -614,6 +616,7 @@ export class Room {
     }
     if (duty === 'seer') task.seen = this.seen();
     if (duty === 'doctor') task.picked = [n.guard];
+    if (duty === 'goethe') task.picked = [n.spell];
     if (duty === 'dove') { task.picked = [n.dropped]; task.left = this.unhit().length; }
     if (duty === 'cupid') task.picked = this.lovers;
     if (duty === 'witch') {
@@ -632,7 +635,7 @@ export class Room {
     const n = this.night;
     return {
       votes: this.votes(), victim: this.victim()?.id ?? null, seen: this.seen(),
-      guard: this.idOf(n.guard), heal: n.heal, poison: this.idOf(n.poison),
+      guard: this.idOf(n.guard), heal: n.heal, poison: this.idOf(n.poison), spell: this.idOf(n.spell),
       lovers: this.ids(this.lovers), steps: this.phase === 'night' ? this.steps() : [], next: this.nextStep(), current: this.current,
       win: this.winner(), drags: this.ids(this.drags.map((x) => x.key)), canDusk: this.canDusk, doomed: this.doomed().map((p) => p.id),
     };
@@ -655,6 +658,12 @@ export class Room {
     return poll;
   }
 
+  // Wen Göthe verzaubert hat, spricht am folgenden Tag in Reimen. Das erfahren am Morgen alle.
+  get rhymer() { return this.phase === 'day' && this.byKey(this.night.spell)?.alive ? this.idOf(this.night.spell) : null; }
+
+  // Der Mond wird rot, solange die Werwölfe wach sind. Das sehen auch Schlafende.
+  get redMoon() { return this.phase === 'night' && this.village.some((p) => p.role === 'werewolf' && p.awake === 'role'); }
+
   // Einen Treffer dieser Nacht sehen bis zum Morgen nur die Taube und wer alles sieht.
   splat(viewer, p) {
     return this.hit.has(p.key) && (this.phase === 'day' || this.night.dropped !== p.key || viewer.role === 'dove' || this.omniscient(viewer));
@@ -674,6 +683,8 @@ export class Room {
       custom: this.phase !== 'lobby' ? this.settings.custom[viewer.role] ?? null : null, // eigene Rolle mit freiem Namen
       design: this.settings.design,
       won: this.won,
+      rhymer: this.rhymer,
+      redMoon: this.redMoon,
       ...(this.revealed && { pair: this.ids(this.lovers) }),
       ...((this.revealed || all) && { customNames: Object.fromEntries(CUSTOM.map((r) => [r, this.settings.custom[r].name])) }),
       task: this.task(viewer),
