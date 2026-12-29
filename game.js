@@ -121,6 +121,7 @@ export class Room {
   }
 
   remove(id) {
+    if (this.catGift !== null && this.get(id)?.key === this.catGift) this.catLeave(); // ohne Entscheid geht sie mit
     this.players = this.players.filter((p) => p.id !== id);
     if (this.players.every((p) => p.bot)) this.players = []; // Bots allein halten keinen Raum offen
     if (this.narratorId === id) {
@@ -158,6 +159,9 @@ export class Room {
     this.turned = null; // Krokodil, das zum Werwolf geworden ist
     this.catKey = null; // bei wem die Katze gerade sitzt
     this.catGone = null; // mit wem sie ausgeschieden ist: { key, round }
+    this.catGift = null; // Verbannte Person, die noch entscheidet, wer die Katze bekommt
+    this.catGiven = null; // heute übergeben: { from, to }
+    this.catHeld = null; // mit der Katze verbannt, die eigene Fähigkeit wirkt darum nicht
     this.cast = null; // Rollen beim Start, für die Rollenübersicht
     this.botDone = new Set(); // was Bots seit dem letzten Einnachten schon entschieden haben
     this.passed = null; // Stand, bei dem der Erzähler trotz Sieg weiterspielen wollte
@@ -221,7 +225,7 @@ export class Room {
         else return false;
         return true;
       case 'vote': // Abstimmung eröffnen, an jedem Tag nach einer Nacht genau einmal
-        if (this.phase !== 'day' || this.round === 0 || this.vote || this.drags.length) return false;
+        if (this.phase !== 'day' || this.round === 0 || this.vote || this.pending) return false;
         this.openVote(1, null, null);
         return true;
       case 'count': // auszählen, oder doch noch weiter abstimmen lassen
@@ -274,6 +278,8 @@ export class Room {
         else {
           target.alive = true;
           if (this.catGone?.key === target.key) { this.catKey = target.key; this.catGone = null; }
+          if (this.catGift === target.key) this.catGift = null; // sie bleibt bei der Person
+          if (this.catHeld === target.key) this.catHeld = null;
           this.drags = this.drags.filter((x) => x.key !== target.key);
         }
         return true;
@@ -429,8 +435,11 @@ export class Room {
     return this.steps().find((role) => WAKE_ORDER.indexOf(role) > this.step && (role !== 'lovers' || this.pairReady)) ?? null;
   }
 
+  // Jemand Ausgeschiedenes muss noch etwas entscheiden, so lange geht es nicht weiter.
+  get pending() { return this.drags.length > 0 || this.catGift !== null; }
+
   // Vor jeder Nacht ausser der ersten wird abgestimmt.
-  get canDusk() { return this.phase === 'day' && !this.drags.length && (this.round === 0 || this.vote?.stage === 'done'); }
+  get canDusk() { return this.phase === 'day' && !this.pending && (this.round === 0 || this.vote?.stage === 'done'); }
 
   // ---------- Abstimmung ----------
 
@@ -494,6 +503,7 @@ export class Room {
     this.fates.clear();
     this.botDone.clear();
     this.dragLog = [];
+    this.catGiven = null;
     this.vote = null;
     this.step = -1;
     this.current = null;
@@ -532,10 +542,17 @@ export class Room {
   isCat(p) { return this.catKey !== null && p?.key === this.catKey; }
 
   // Jeden Morgen zieht sie weiter, nie zweimal nacheinander zur selben Person. Scheidet ihre Person aus, geht sie mit.
+  // Nur wer verbannt wird, darf sie vorher noch jemandem übergeben.
   moveCat() {
     if (!this.settings.on.cat || this.catGone) return;
     const others = this.village.filter((p) => p.alive && !this.isCat(p));
     if (others.length) this.catKey = shuffle(others)[0].key;
+  }
+
+  // Die Katze verlässt das Spiel mit der Person, bei der sie sitzt.
+  catLeave() {
+    this.catGone = { key: this.catKey, round: this.round };
+    this.catKey = this.catGift = null;
   }
 
   // Ausscheiden: Das Liebespaar geht gemeinsam, Jäger und eigene Rollen dürfen noch jemanden mitreissen.
@@ -545,11 +562,13 @@ export class Room {
     p.alive = false;
     p.awake = null;
     const cat = this.isCat(p), left = cat ? 0 : p.role === 'hunter' ? 1 : this.settings.custom[p.role]?.[how] ?? 0;
-    if (cat) { this.catKey = null; this.catGone = { key: p.key, round: this.round }; }
+    if (cat && how === 'voted') this.catGift = this.catHeld = p.key; // sitzt noch bei der Person, bis die entschieden hat
+    else if (cat) this.catLeave();
     if (left && !this.dragged.has(p.key)) this.drags.push({ key: p.key, left });
     if (this.lovers.length === 2 && this.lovers.includes(p.key)) {
       this.kill(this.byKey(this.lovers.find((k) => k !== p.key)));
     }
+    if (this.catGift !== null && !this.village.some((x) => x.alive)) this.catLeave(); // niemand mehr da
   }
 
   // Scheidet aus und liefert, wer dadurch ebenfalls ausgeschieden ist.
@@ -559,9 +578,13 @@ export class Room {
     return before.filter((x) => !x.alive && x !== p).map((x) => x.key);
   }
 
-  // Eigene Rollen dürfen früher aufhören, der Erzähler darf jedes Mitreissen beenden.
+  // Eigene Rollen dürfen früher aufhören, die Katze darf man mitnehmen. Der Erzähler darf beides beenden.
   endDrag(p) {
-    if (!p || this.phase !== 'day' || !this.drags.length) return false;
+    if (!p || this.phase !== 'day' || !this.pending) return false;
+    if (this.catGift === p.key || (p.id === this.narratorId && !this.drags.length)) {
+      this.catLeave();
+      return true;
+    }
     if (p.id === this.narratorId) {
       this.drags = [];
       return true;
@@ -577,10 +600,10 @@ export class Room {
 
   // Wer nach heutigem Stand gewonnen hat. Geprüft wird tagsüber, sobald jemand fehlt und niemand mehr mitreissen darf.
   winner() {
-    if (this.won || this.phase !== 'day' || this.drags.length) return null;
+    if (this.won || this.phase !== 'day' || this.pending) return null;
     // Der Narr gewinnt allein, wenn ihn die erste Abstimmung verbannt.
     const out = this.round === 1 && this.vote?.stage === 'done' && this.byKey(this.vote.out);
-    if (out && out.role === 'fool' && this.catGone?.key !== out.key && !out.alive && !this.foolPassed) return 'fool';
+    if (out && out.role === 'fool' && this.catHeld !== out.key && !out.alive && !this.foolPassed) return 'fool';
     const alive = this.village.filter((p) => p.alive);
     // Die Taube gewinnt allein, sobald alle anderen Lebenden getroffen sind.
     if (!this.dovePassed && alive.length > 1 && alive.some((p) => p.role === 'dove') && !this.unhit().length) return 'dove';
@@ -660,7 +683,9 @@ export class Room {
 
   // Welche Fähigkeit dieser Spieler gerade einsetzen darf.
   duty(p) {
-    if (!p || this.won || this.isCat(p)) return null;
+    if (!p || this.won) return null;
+    if (this.catGift === p.key) return 'cat';
+    if (this.isCat(p)) return null;
     if (p.id === this.narratorId) return this.open().length ? 'banish' : null;
     if (this.phase === 'day') {
       if (this.drags.some((x) => x.key === p.key)) return 'drag';
@@ -687,7 +712,7 @@ export class Room {
       case 'goethe': return t !== p;
       case 'custom': return t !== p && (this.picksOf(p) === 1 || this.marksOf(p).includes(t.key) || this.marksOf(p).length < this.picksOf(p));
       case 'dove': return t !== p && this.night.dropped === null && !this.hit.has(t.key);
-      case 'drag': return true;
+      case 'drag': case 'cat': return true;
       case 'vote': return t !== p && this.candidates.includes(t);
       case 'banish': return this.open().includes(t.key);
     }
@@ -720,6 +745,11 @@ export class Room {
         if (this.vote.votes.get(p.key) === t.key) this.vote.votes.delete(p.key); else this.vote.votes.set(p.key, t.key);
         break;
       case 'banish': this.vote.choice = t.key; break;
+      case 'cat':
+        this.catKey = t.key;
+        this.catGift = null;
+        this.catGiven = { from: p.key, to: t.key };
+        break;
       case 'drag': {
         this.dragged.add(p.key);
         const mine = this.drags.find((x) => x.key === p.key);
@@ -751,7 +781,7 @@ export class Room {
         return wish ? (wish.length ? !wish.includes(n.votes.get(p.key)) : n.votes.has(p.key)) : !n.votes.has(p.key);
       }
       case 'witch': case 'custom': return !this.botDone.has(p.key);
-      case 'drag': return true;
+      case 'drag': case 'cat': return true;
       case 'vote': return !this.vote.votes.has(p.key);
       case 'seer': return n.seen === null;
       case 'doctor': return n.guard === null;
@@ -794,7 +824,7 @@ export class Room {
       shuffle(targets).slice(0, 1 + Math.floor(Math.random() * this.picksOf(p))).forEach((t) => this.pick(p, t));
       return true;
     }
-    if (duty === 'drag' && p.role !== 'hunter' && chance(0.3)) return this.endDrag(p);
+    if ((duty === 'cat' || (duty === 'drag' && p.role !== 'hunter')) && chance(0.3)) return this.endDrag(p);
     if (duty === 'vote' && this.canGoPublic(p) && !this.botDone.has(p.key)) {
       this.botDone.add(p.key);
       if (chance(0.4)) return this.goPublic(p);
@@ -845,6 +875,7 @@ export class Room {
       task.left = this.drags.find((x) => x.key === p.key).left;
       task.mayStop = p.role !== 'hunter';
     }
+    if (duty === 'cat') task.mayStop = true;
     if (duty === 'seer') task.seen = this.seen();
     if (duty === 'doctor') task.picked = [n.guard];
     if (duty === 'goethe') task.picked = [n.spell];
@@ -939,6 +970,7 @@ export class Room {
       won: this.won,
       rhymer: this.rhymer,
       redMoon: this.redMoon,
+      catGift: this.idOf(this.catGift), catGiven: this.catGiven && [this.idOf(this.catGiven.from), this.idOf(this.catGiven.to)],
       cat: this.idOf(this.catKey), catLeft: this.phase === 'day' && this.catGone?.round === this.round, // das sehen immer alle
       guide: this.guide(),
       mayor: this.idOf(this.mayorKey), canGoPublic: this.canGoPublic(viewer),
