@@ -60,7 +60,7 @@ const wakeButtons = [['cupid', 'Amor'], ['lovers', 'Liebespaar'], ['seer', 'Sehe
 // ---------- Himmel ----------
 
 $('scene').innerHTML = SCENE;
-$('title').innerHTML = title('Werwolf');
+$('title').innerHTML = title();
 document.querySelector('.stars').innerHTML = Array.from({ length: 90 }, () =>
   `<circle cx="${Math.random() * 1600}" cy="${Math.random() * 620}" r="${0.8 + Math.random() * 1.8}" opacity="${0.4 + Math.random() * 0.6}"/>`).join('');
 $('rays').innerHTML = Array.from({ length: 16 }, (_, i) =>
@@ -81,7 +81,7 @@ function turn() {
 }
 
 // Fledermäuse verlassen nachts ab und zu ein Gebäude, bleiben eine Weile weg und kehren dorthin zurück.
-const ROOSTS = [[370, 390], [344, 428], [236, 466], [545, 478], [916, 745], [985, 734], [1078, 668], [1172, 747], [1267, 744]];
+const ROOSTS = [[475, 230], [443, 287], [512, 307], [305, 302], [694, 328], [1239, 646], [1146, 720], [1050, 731]];
 const between = (a, b) => a + Math.random() * (b - a);
 let batTimer = 0;
 function bats(first) {

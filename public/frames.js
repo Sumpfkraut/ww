@@ -1,4 +1,4 @@
-import { FRAMES as DARK } from './finster.js';
+import { FRAMES as DARK, ITEM_ART as DARK_ART } from './finster.js';
 import { jester, pigeon, poet } from './figures.js';
 
 // Gezeichnete Rahmen pro Rolle. Alle liegen in einem Feld von 480 x 270 über dem Webcam-Bild.
@@ -121,18 +121,6 @@ const ITEM_ART = {
 };
 const emptyFlask = `<path d="${GLASS}" fill="#e9f3ff" fill-opacity=".35" stroke="#8c8794" stroke-width="2.5"/><path d="M-9 -26h18" stroke="#8c8794" stroke-width="4"/><path d="M-9 12l6 -13" stroke="#fff" stroke-opacity=".7" stroke-width="2.5" stroke-linecap="round"/>`;
 
-// Leuchtende Fläschchen mit Eisenfassung
-const vial = (light, dark) => `<path d="M-5 -20h10v8q12 6 12 18q0 14 -17 14t-17 -14q0 -12 12 -18z" fill="${dark ?? '#dfeaf0'}" fill-opacity="${dark ? 1 : 0.13}" stroke="#8d7443" stroke-width="2"/>${dark ? `<path d="M-14 4q14 -7 28 0q0 13 -14 13t-14 -13z" fill="${light}"/><path d="M-9 -4q-4 5 -2 12" stroke="#fff" stroke-opacity=".75" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="4" cy="9" r="2" fill="#fff" fill-opacity=".6"/>` : '<path d="M-10 -4q-5 6 -1 13" stroke="#fff" stroke-opacity=".7" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M12 1q2 9 -6 14" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M-3 -18v7" stroke="#fff" stroke-opacity=".45" stroke-width="1.5"/><ellipse cy="15" rx="9" ry="1.8" fill="#fff" fill-opacity=".16"/>'}<path d="M-8 -27h16l-2 8h-12zM-4 -27l4 -5l4 5z" fill="#2d2822" stroke="#8d7443" stroke-width="1.5"/>`;
-const DARK_ART = {
-  heal: (full) => svg('-19 -33 38 55', full ? vial('#f0281c', '#570a0a') : vial(), full),
-  poison: (full) => svg('-19 -33 38 55', full ? vial('#79dc34', '#1c4a10') : vial(), full),
-  shot: (full) => svg('-19 -19 38 38', full
-    ? '<circle r="15" fill="#1a0c0a" stroke="#a3201a" stroke-width="4"/><circle r="7" fill="none" stroke="#a3201a" stroke-width="2.5"/><path d="M0 -18V-9M0 18V9M-18 0H-9M18 0H9" stroke="#d8c89c" stroke-width="2.5"/><circle r="2.5" fill="#ff4a2c"/>'
-    : '<circle r="15" fill="#0c0b0b" stroke="#4d4537" stroke-width="3" stroke-dasharray="6 5"/>'),
-  arrow: (full) => svg('-11 -56 22 110', at(0, 0, full
-    ? '<path d="M-44 0H40" stroke="#6c5231" stroke-width="4.5"/><path d="M34 -10L55 0L34 10L39 0z" fill="#c22440" stroke="#2a0509" stroke-width="1.5"/><path d="M-52 -9l13 9l-13 9M-42 -9l13 9l-13 9" fill="none" stroke="#8f3a4c" stroke-width="4"/>'
-    : '<path d="M-44 0H40M36 -9L54 0L36 9zM-50 -8l12 8l-12 8" fill="none" stroke="#5d5341" stroke-width="2.5" stroke-dasharray="6 4"/>', -90)),
-};
 // Zeichen auf den Knöpfen
 const sign = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 export const SIGNS = {

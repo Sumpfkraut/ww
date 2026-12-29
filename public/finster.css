@@ -1,6 +1,6 @@
 /* Design «Finsterwald». Gilt nur, solange body data-design="finster" trägt. Zeichnungen: finster.js */
 
-#scene, .blackletter { display: none; }
+#scene, .painted { display: none; }
 
 [data-design="finster"] {
   --ink: #d9ccac;
@@ -17,39 +17,35 @@
 
 /* ---------- Hintergrund ---------- */
 
-[data-design="finster"] #sky { background: linear-gradient(#15161a, #34332f 52%, #4a443a 70%, #14110f); }
-[data-design="finster"] .night { background: radial-gradient(ellipse 70% 45% at 50% 82%, #252a33, transparent), linear-gradient(#030304, #090a0d 45%, #12151a 80%, #040405); }
-/* Rot wird die Nacht nur, solange die Werwölfe wach sind. */
-[data-design="finster"] .night::after { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity .5s; background: radial-gradient(ellipse 70% 45% at 50% 82%, #3a0d0b, transparent), linear-gradient(#030304, #0b080b 45%, #1a0a0b 80%, #050404); }
-[data-design="finster"].redmoon .night::after { opacity: 1; }
+[data-design="finster"] #sky { background: #14181c url(finster/tag.webp) center bottom / cover; }
+[data-design="finster"] .night { background: #05070a url(finster/nacht.webp) center bottom / cover; }
 [data-design="finster"] :is(.clouds, .stars) { display: none; }
 [data-design="finster"] #scene { display: block; }
-#scene svg { width: 100%; height: 100%; display: block; }
-#scene .far { fill: #22211f; }
-#scene .mid { fill: #151413; }
-#scene .near { fill: #090808; color: #090808; }
-#scene g { transition: fill 3s, opacity 3s; }
-#scene .windows { fill: #e08a2c; opacity: .25; }
-#scene .mist { animation: drift 40s ease-in-out infinite alternate; }
+#scene > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* Burg, Dorf und Friedhof liegen vor Sonne, Mond und Wolken */
+#scene .front { background: url(finster/tag-vorn.webp) center bottom / cover; }
+#scene .front.dark { background-image: url(finster/nacht-vorn.webp); opacity: 0; transition: opacity 3s; }
+[data-phase="night"] #scene .front.dark { opacity: 1; }
+/* Rot wird die Nacht nur, solange die Werwölfe wach sind. */
+#scene::after { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity .5s; background: linear-gradient(rgb(40 0 0 / .38), rgb(96 6 3 / .44) 60%, rgb(36 0 0 / .4)); }
+.redmoon #scene::after { opacity: 1; }
+#scene .mist { animation: drift 40s ease-in-out infinite alternate; transition: opacity 3s; }
 #scene .mist.slow { animation-duration: 65s; animation-direction: alternate-reverse; }
 #scene .embers { fill: #ff6a2b; opacity: 0; transition: opacity .5s; }
 #scene .embers circle { animation: rise 12s linear infinite; }
-[data-phase="night"] #scene .far { fill: #0a0b0e; }
-[data-phase="night"] #scene .mid { fill: #060708; }
-[data-phase="night"] #scene .near { fill: #020202; color: #020202; }
-[data-phase="night"] #scene .mist { opacity: .45; }
-[data-phase="night"] #scene .windows, .redmoon #scene .embers { opacity: .9; }
+[data-phase="night"] #scene .mist { opacity: .4; }
+.redmoon #scene .embers { opacity: .9; }
 @keyframes drift { from { transform: translateX(-90px); } to { transform: translateX(90px); } }
 @keyframes rise { from { transform: translate(0, 0); opacity: 0; } 12% { opacity: .9; } to { transform: translate(60px, -760px); opacity: 0; } }
 
-[data-design="finster"] .sun { fill: #b5ab93; filter: drop-shadow(0 0 26px #8b8470); opacity: .75; --full: .75; }
-[data-design="finster"] .sun circle { stroke: none; }
-[data-design="finster"] #rays { display: none; }
-[data-design="finster"] .moon { fill: #efeee8; filter: drop-shadow(0 0 26px #b9bfca); }
-[data-design="finster"] .moon g { fill: #bfbeb7; }
+/* Fahle Sonne hinter den Wolken, gemalter Mond */
+[data-design="finster"] .sun { background: radial-gradient(circle, #e9e6da 24%, rgb(214 214 205 / .5) 38%, transparent 70%); opacity: .7; --full: .7; }
+[data-design="finster"] .moon { background: url(finster/mond.webp) center / 78% no-repeat; filter: drop-shadow(0 0 22px #aebccb); }
+[data-design="finster"] #orb svg > * { display: none; }
+[data-design="finster"].redmoon #orb .moon { background-image: url(finster/blutmond.webp); filter: drop-shadow(0 0 24px #d02a1c); }
 [data-design="finster"][data-phase="night"] .sun { opacity: 0; }
 [data-design="finster"] .dusk { background: linear-gradient(transparent 30%, rgb(150 98 40 / .5) 66%, rgb(120 78 34 / .6)); }
-[data-design="finster"] .drift svg { fill: #6f6c64; filter: blur(9px); }
+[data-design="finster"] .drift svg { background: url(finster/wolke.webp) center / 100% 100%; scale: 1.7 1.2; }
 #scene .bats { fill: #000; opacity: 0; transition: opacity .8s; }
 [data-phase="night"] #scene .bats { opacity: 1; }
 #scene .bats path { transform-box: fill-box; transform-origin: 50% 40%; animation: wings .17s ease-in-out infinite alternate; }
@@ -57,45 +53,49 @@
 
 /* ---------- Kopf ---------- */
 
-[data-design="finster"] h1 { color: transparent; filter: drop-shadow(0 2px 0 #000) drop-shadow(0 0 16px rgb(170 30 20 / .45)); }
-[data-design="finster"] h1 span { display: none; }
-[data-design="finster"] .blackletter { display: block; height: 1.12em; width: auto; }
-[data-design="finster"] h1 svg:not(.blackletter) { fill: #8f7f5c; }
-[data-design="finster"] #status { color: #e4d8b8; text-shadow: 0 1px 3px #000, 0 0 10px #000; }
+[data-design="finster"] h1 { position: relative; filter: drop-shadow(0 3px 5px rgb(0 0 0 / .8)); }
+[data-design="finster"] h1::before { content: ""; position: absolute; z-index: -1; inset: 0 -22% -34%; background: url(finster/schild.webp) center / 100% 100%; opacity: .45; }
+[data-design="finster"] h1 :is(span, .moonmark, .wolfmark) { display: none; }
+[data-design="finster"] .painted { display: block; height: 1.6em; width: auto; margin: -.17em 0 -.27em; }
+[data-design="finster"] #status { font-family: var(--serif); font-weight: 700; color: #f0e4c6; text-shadow: 0 1px 3px #000, 0 0 10px #000, 0 0 18px #000; }
 
 /* ---------- Flächen und Knöpfe ---------- */
 
+/* Jeder Knopf ist ein Pinselstrich: Die ausgefransten Enden bleiben, die Mitte wird gedehnt. */
 [data-design="finster"] button {
-  color: var(--ink); background: var(--iron);
-  border: 2px solid #070606; border-radius: 4px;
-  box-shadow: inset 0 0 0 1px var(--line), 0 2px 5px rgb(0 0 0 / .7);
+  color: #f0e4c6; background: none; font-family: var(--serif); font-weight: 700;
+  border: 2px solid transparent; border-radius: 4px; box-shadow: none; text-shadow: 0 1px 3px #000, 0 0 5px #000;
+  border-image: url(finster/knopf.webp) 0 21% fill / 0 26px / 5px 10px;
 }
-[data-design="finster"] button:hover:not(:disabled) { border-color: #070606; color: #fff3cf; box-shadow: inset 0 0 0 1px #c39a4d, 0 0 12px rgb(224 146 47 / .4); }
-[data-design="finster"] .primary { color: #ffe9c4; background: linear-gradient(#94191a, #4d0a0d 60%, #2c0507); box-shadow: inset 0 0 0 1px #c0563a, 0 0 14px rgb(190 30 20 / .5); }
-[data-design="finster"] .bar > button[aria-pressed="false"] { color: #a08f70; background: linear-gradient(#26120f, #120a09); }
-[data-design="finster"] :is(#wakeBar, #hint, #task) { color: var(--ink); background: rgb(14 12 11 / .93); border-radius: 5px; box-shadow: inset 0 0 0 1px var(--line); }
-[data-design="finster"] #wakeBar button[aria-pressed="true"] { color: #1a0f04; background: linear-gradient(#f0b04c, #a8621a); box-shadow: 0 0 14px rgb(240 160 50 / .55); }
-[data-design="finster"] #task button[aria-pressed="true"] { color: #eaffd6; background: linear-gradient(#3f6a24, #1c3310); }
+[data-design="finster"] :is(footer, #corner, form, dialog) button { filter: drop-shadow(0 0 1px rgb(214 196 156 / .8)) drop-shadow(0 3px 4px rgb(0 0 0 / .8)); }
+[data-design="finster"] button:hover:not(:disabled) { color: #fff6da; filter: brightness(1.3) drop-shadow(0 0 5px rgb(224 146 47 / .6)); }
+[data-design="finster"] .primary { border-image-source: url(finster/rot.webp); }
+[data-design="finster"] .bar > button[aria-pressed="false"] { color: #b3a58c; background: none; border-image-source: url(finster/aus.webp); }
+[data-design="finster"] .bar, [data-design="finster"] #narratorBar { column-gap: 20px; }
+[data-design="finster"] :is(#wakeBar, #hint, #task) { color: var(--ink); background: none; border: 0 solid transparent; border-image: url(finster/schild.webp) 0 21% fill / 0 40px / 6px 26px; text-shadow: 0 1px 3px #000; }
+[data-design="finster"] #wakeBar button[aria-pressed="true"] { color: #1a0f04; background: none; border-image-source: url(finster/gold.webp); text-shadow: none; }
+[data-design="finster"] #task button[aria-pressed="true"] { color: #eaffd6; background: none; border-image-source: url(finster/gruen.webp); }
 
 [data-design="finster"] :is(#card, #settings) {
   color: var(--ink);
-  background: radial-gradient(circle at 50% 0, #2b251e, #100e0d 75%);
-  border: 3px solid var(--line); border-radius: 5px;
-  box-shadow: 0 0 0 7px #131110, 0 0 0 9px #4c3f27, 0 0 0 12px #050404, 0 24px 70px #000;
+  background: linear-gradient(rgb(16 17 19 / .8), rgb(12 12 13 / .92)), #15161a url(finster/nacht.webp) 78% 60% / 260%;
+  border: 0 solid transparent; border-radius: 3px; box-shadow: 0 24px 70px #000;
+  border-image: url(finster/rahmen.webp) 19.5% 13.500% / 56px / 24px;
 }
 [data-design="finster"] :is(#card b, #settings h2) { font-family: var(--serif); font-weight: 700; color: #e9ddbf; text-shadow: 0 0 18px rgb(200 40 25 / .6); }
 [data-design="finster"] #settings::backdrop, [data-design="finster"] #lost { background: rgb(3 2 3 / .82); }
 [data-design="finster"] #settings :is(th, td) { border-color: #3b3224; }
-[data-design="finster"] #settings :is(select, input:not([type="checkbox"])) { color: var(--ink); background: #0c0b0a; border: 2px solid #594928; border-radius: 4px; }
+[data-design="finster"] #settings :is(select, input:not([type="checkbox"])) { color: var(--ink); background: rgb(5 6 7 / .8); border: 2px solid #594928; border-radius: 3px; }
 [data-design="finster"] #settings input::placeholder { color: #94866a; }
 [data-design="finster"] #setNote.bad { color: #ff8d78; }
 
 /* ---------- Kacheln ---------- */
 
-[data-design="finster"] .screen { background: radial-gradient(circle, #211f1d, #0b0a0a); border-radius: 2px; }
+[data-design="finster"] .screen { background: radial-gradient(ellipse at 50% 45%, #2a2b2b, #0a0b0c); border-radius: 2px; }
 [data-design="finster"] .initial { font-family: var(--serif); font-weight: 700; color: #8d7d5c; }
 [data-design="finster"] .asleep .screen { background: #070607; }
-[data-design="finster"] .empty .screen { background: rgb(8 7 7 / .55); }
+[data-design="finster"] .empty .screen { background: radial-gradient(ellipse at 50% 45%, rgb(14 16 19 / .3), rgb(6 7 9 / .74)); }
+[data-design="finster"] .empty .frame { opacity: 1; }
 [data-design="finster"] .frame svg { filter: drop-shadow(0 4px 8px #000); }
 [data-design="finster"] [data-role="werewolf"] .frame svg { filter: drop-shadow(0 0 9px #9d1713); }
 [data-design="finster"] [data-role="seer"] .frame svg { filter: drop-shadow(0 0 9px #3d49c9); }
@@ -107,32 +107,36 @@
 [data-design="finster"] [data-role="narrator"] .frame svg { filter: drop-shadow(0 0 9px #7d5c1f); }
 
 [data-design="finster"] :is(.role, .name) {
-  font-family: var(--serif); font-weight: 700; color: var(--plate-text);
-  background: var(--iron); border: max(1px, .4cqw) solid var(--line); border-radius: 3px;
-  box-shadow: 0 0 0 max(1px, .5cqw) #060505, 0 3px 8px #000; text-shadow: 0 1px 2px #000;
+  font-family: var(--serif); font-weight: 700; color: #efe2c2; background: none;
+  border: max(1px, .4cqw) solid transparent; border-radius: 3px; box-shadow: none; text-shadow: 0 1px 3px #000, 0 0 5px #000;
+  border-image: url(finster/schild.webp) 0 21% fill / 0 9cqw / 1.2cqw 5cqw;
+  filter: drop-shadow(0 0 1px rgb(214 196 156 / .6)) drop-shadow(0 2px 3px #000);
 }
 [data-design="finster"] .role { letter-spacing: .07em; }
-[data-design="finster"] .talk .name { box-shadow: 0 0 0 max(3px, .8cqw) var(--glow), 0 0 26px #ff7a1c; }
-[data-design="finster"] .empty .name { color: #a5966f; background: #13110f; border-color: #453a26; }
+[data-design="finster"] .talk .name { box-shadow: none; filter: drop-shadow(0 0 2px var(--glow)) drop-shadow(0 0 9px #ff7a1c); border-image-source: url(finster/gold.webp); color: #1a0f04; text-shadow: none; }
+[data-design="finster"] .empty .name { color: #cdbf9f; }
 [data-design="finster"] select.role option { color: var(--ink); background: #14110f; }
 [data-design="finster"] [data-role="fool"] .frame svg { filter: drop-shadow(0 0 9px #6d2a86); }
 [data-design="finster"] [data-role="dove"] .frame svg { filter: drop-shadow(0 0 9px #5d7282); }
 [data-design="finster"] [data-role="goethe"] .frame svg { filter: drop-shadow(0 0 9px #8d835f); }
-[data-design="finster"] .side button { border-width: 1px; border-radius: 3px; }
-[data-design="finster"] .tools button { color: var(--ink); background: rgb(16 14 12 / .95); border-radius: 3px; }
+[data-design="finster"] .side button { border-width: 1px; border-image-width: 0 4cqw; border-image-outset: 2px 1cqw; }
+[data-design="finster"] .tools button { color: var(--ink); background: rgb(16 14 12 / .95); border-image: none; border-radius: 3px; }
 [data-design="finster"] :is(.state, .mark, .tip) { color: #eadfc2; background: rgb(6 5 5 / .88); border-radius: 3px; box-shadow: 0 0 0 1px #4c3f27; }
-[data-design="finster"] .pick { color: #1a0f04; background: linear-gradient(#f0b04c, #a8621a); box-shadow: 0 0 0 2px #120d06, 0 0 14px rgb(240 160 50 / .5); }
+[data-design="finster"] .pick { color: #1a0f04; background: none; border-image-source: url(finster/gold.webp); text-shadow: none; }
 [data-design="finster"] .pick:hover:not(:disabled) { color: #1a0f04; }
-[data-design="finster"] .pick[aria-pressed="true"] { color: #ffe9c4; background: linear-gradient(#a81b1c, #4d0a0d); }
+[data-design="finster"] .pick[aria-pressed="true"] { color: #ffe9c4; background: none; border-image-source: url(finster/rot.webp); text-shadow: 0 1px 3px #000; }
 
-/* Gegenstände in kleinen Metallfächern */
-[data-design="finster"] .item svg { height: 16cqw; }
-/* Leere Flasche: Das Glas und die Fassung lassen durchscheinen, was dahinter liegt. */
-[data-design="finster"] .item:has(.drained) { background: rgb(92 86 76 / .38); }
-[data-design="finster"] .item { padding: .8cqw; background: linear-gradient(#1d1916, #060505); border: max(1px, .5cqw) solid var(--line); border-radius: 1.2cqw; box-shadow: 0 0 0 max(1px, .5cqw) #050404, 0 2px 8px #000; }
+/* Gegenstände stehen frei auf dem Rahmen. Leere Flaschen sind durchsichtig, Verbrauchtes ist nur noch ein Schatten. */
+[data-design="finster"] .item svg { height: 17.5cqw; filter: drop-shadow(0 0 1px #000) drop-shadow(0 2px 5px #000); }
+[data-design="finster"] .item:is([data-item="shot"], [data-item="arrow"]) .drained { filter: grayscale(1); opacity: .35; }
 
 /* ---------- Eintritt ---------- */
 
-[data-design="finster"] #joinForm { background: #15120f; border-color: #3a3125; box-shadow: 0 0 0 3px #050404; }
+[data-design="finster"] .preview { background: #0a0b0c; border-radius: 2px; }
+[data-design="finster"] #joinForm input { color: var(--ink); background: rgb(5 6 7 / .8); border-color: #594928; border-radius: 3px; }
+[data-design="finster"] #joinForm { background: rgb(12 13 15 / .88); border: 0 solid transparent; border-radius: 3px; border-image: url(finster/rahmen.webp) 19.5% 13.500% / 56px / 24px; margin-top: 18px; box-shadow: 0 14px 40px #000; }
 
 @media (max-width: 700px) { [data-design="finster"] footer { background: rgb(9 8 8 / .95); box-shadow: 0 -1px 0 var(--line); } }
+[data-design="finster"] .drift svg > * { display: none; }
+/* Der Rahmen gehört hier zur Kante, damit der Inhalt beim Blättern dahinter verschwindet. */
+[data-design="finster"] #settings { width: min(590px, 98vw); max-height: 98dvh; padding: 4px 10px; border-width: 41px 36px; border-image-outset: 0; background-clip: padding-box; box-shadow: none; }
