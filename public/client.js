@@ -20,7 +20,7 @@ const ROLE_HELP = {
   mayor: 'Du bist ein gewöhnlicher Dorfbewohner, bis du tagsüber deine Rolle öffentlich machst. Danach zählt deine Stimme doppelt.',
   croc: 'Du bist ein gewöhnlicher Dorfbewohner. Fressen dich die Werwölfe, stirbt einer von ihnen, und du wirst selbst zum Werwolf.',
 };
-const CAT_HELP = 'Bis zum nächsten Morgen kannst du nichts tun: nicht abstimmen, keine Fähigkeit einsetzen und nicht sprechen. Versuchst du es, miaut die Katze. Danach zieht sie weiter, und du hast deine Rolle wieder.';
+const CAT_HELP = 'Bis zum nächsten Morgen kannst du nichts tun: nicht abstimmen, keine Fähigkeit einsetzen und nicht sprechen. Versuchst du es, miaut die Katze. Danach zieht sie weiter, und du hast deine Rolle wieder. Wirst du verbannt, darfst du sie jemandem übergeben oder mitnehmen.';
 // Erklärungen für die Rollenübersicht
 const GUIDE = {
   villager: 'Hat nachts nichts zu tun. Findet tagsüber heraus, wer die Werwölfe sind, und stimmt mit ab.',
@@ -35,16 +35,16 @@ const GUIDE = {
   goethe: 'Verzaubert jede Nacht eine Person, die am folgenden Tag in Reimen sprechen soll.',
   mayor: 'Ist ein gewöhnlicher Dorfbewohner, bis er tagsüber seine Rolle öffentlich macht. Danach zählt seine Stimme doppelt.',
   croc: 'Ist ein gewöhnlicher Dorfbewohner. Fressen ihn die Werwölfe, stirbt zufällig einer von ihnen, und das Krokodil wird selbst zum Werwolf.',
-  cat: 'Gehört niemandem. Ab dem ersten Morgen sitzt sie jeden Tag bei jemand anderem. Wer sie hat, kann bis zum nächsten Morgen weder abstimmen noch sprechen noch eine Fähigkeit einsetzen. Stirbt die Person oder wird sie verbannt, wirkt ihre Fähigkeit nicht: Sie scheidet allein aus, und die Katze mit ihr. Nur wer mit ihr verliebt ist, stirbt trotzdem mit. Arzt und Heiltrank können sie retten.',
+  cat: 'Gehört niemandem. Ab dem ersten Morgen sitzt sie jeden Tag bei jemand anderem. Wer sie hat, kann bis zum nächsten Morgen weder abstimmen noch sprechen noch eine Fähigkeit einsetzen. Stirbt die Person oder wird sie verbannt, wirkt ihre Fähigkeit nicht: Sie scheidet allein aus, und die Katze mit ihr. Nur wer verbannt wird, darf die Katze als letzte Handlung jemandem übergeben. Nur wer mit ihr verliebt ist, stirbt trotzdem mit. Arzt und Heiltrank können sie retten.',
 };
 const SIDES = { good: 'Gut', evil: 'Böse', neutral: 'Neutral' };
 const CUSTOM = ['custom1', 'custom2'];
 const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor', 'fool', 'dove', 'goethe', 'mayor', 'croc', ...CUSTOM];
 // Eigene Rollen haben einen Namen vom Erzähler. Spieler kennen bis zum Aufdecken nur den der eigenen Rolle.
 const roleName = (role) => (CUSTOM.includes(role) ? room?.settings?.custom[role].name || room?.customNames?.[role] || room?.custom?.name : ROLE_NAMES[role]);
-const PICK = { werewolf: 'Opfer', seer: 'Prüfen', witch: 'Vergiften', doctor: 'Schützen', cupid: 'Verlieben', dove: 'Bekacken', goethe: 'Verzaubern', custom: 'Auswählen', drag: 'Mitreissen', vote: 'Verbannen', banish: 'Verbannen' };
+const PICK = { werewolf: 'Opfer', seer: 'Prüfen', witch: 'Vergiften', doctor: 'Schützen', cupid: 'Verlieben', dove: 'Bekacken', goethe: 'Verzaubern', custom: 'Auswählen', cat: 'Katze geben', drag: 'Mitreissen', vote: 'Verbannen', banish: 'Verbannen' };
 // Zeichen auf den Auswahlknöpfen. Tränke und Zielscheibe sind dieselben Bilder wie am Rahmen.
-const PICK_ICON = { werewolf: 'claw', seer: 'eye', witch: 'poison', doctor: 'shield', cupid: 'heart', dove: 'bird', goethe: 'quill', custom: 'tick', drag: 'shot', vote: 'gavel', banish: 'gavel' };
+const PICK_ICON = { werewolf: 'claw', seer: 'eye', witch: 'poison', doctor: 'shield', cupid: 'heart', dove: 'bird', goethe: 'quill', custom: 'tick', cat: 'paw', drag: 'shot', vote: 'gavel', banish: 'gavel' };
 const WON = {
   fool: ['Der Narr gewinnt', 'Das Dorf hat ihn in der ersten Abstimmung verbannt.'],
   dove: ['Die Taube gewinnt', 'Sie hat alle Verbliebenen getroffen.'],
@@ -685,7 +685,7 @@ function meow() {
 }
 
 // Was heute geschehen ist. Rollen werden dabei nie genannt.
-function dayText({ round, died, poll, dragLog, rhymer, cat, catLeft }, names) {
+function dayText({ round, died, poll, dragLog, rhymer, cat, catLeft, catGift, catGiven }, names) {
   const parts = [];
   if (poll?.stage === 'count') parts.push('Die Stimmen werden ausgezählt');
   else if (poll?.stage === 'open') parts.push(poll.round === 2 ? `Stichwahl zwischen ${names(poll.among)}` : 'Wer soll das Dorf verlassen? Stimmt ab');
@@ -698,6 +698,8 @@ function dayText({ round, died, poll, dragLog, rhymer, cat, catLeft }, names) {
     parts.push(`${names([from])} reisst ${names([to])} mit`);
     if (also.length) parts.push(`${names(also)} stirbt ebenfalls`);
   }
+  if (catGift) parts.push(`${names([catGift])} entscheidet, was mit der Katze geschieht`);
+  if (catGiven?.every(player)) parts.push(`${names([catGiven[0]])} übergibt die Katze an ${names([catGiven[1]])}`);
   if (cat && !poll) parts.push(`Die Katze sitzt bei ${names([cat])}`);
   if (catLeft) parts.push('Die Katze ist nicht mehr im Spiel');
   return `Tag ${round}: ${parts.join('. ')}`;
@@ -723,6 +725,7 @@ function showTask(msg, isNarrator, me) {
       goethe: () => (task.picked.length ? `${nameOf(task.picked[0])} spricht morgen in Reimen.` : 'Wen möchtest du verzaubern?'),
       custom: () => (task.picked.length ? `Gewählt${task.max > 1 ? ` (${task.picked.length} von ${task.max})` : ''}: ${task.picked.map(nameOf).join(', ')}. Du kannst das noch ändern.` : `Du kannst ${people(task.max)} auswählen, musst aber nicht.`),
       drag: () => (task.left > 1 ? `Du scheidest aus. Du kannst noch ${task.left} Personen mitreissen.` : 'Du scheidest aus. Wen reisst du mit?'),
+      cat: () => 'Du bist verbannt. Wem übergibst du die Katze? Du darfst sie auch mitnehmen, dann ist sie aus dem Spiel.',
       vote: () => (task.picked.length ? `Deine Stimme: ${nameOf(task.picked[0])}. Du kannst sie noch ändern.` : 'Wer soll verbannt werden? Deine Stimme sieht vorerst nur der Erzähler.'),
       banish: () => (poll.leaders.length ? 'Wieder Gleichstand. ' : 'Niemand hat abgestimmt. ') + (poll.choice ? `Du verbannst ${nameOf(poll.choice)}.` : 'Bestimme, wer verbannt wird.'),
     }[task.duty]();
@@ -734,6 +737,8 @@ function showTask(msg, isNarrator, me) {
     text = `Du bist verliebt in ${nameOf(msg.partner)}. Stirbt eine Person von euch, stirbt auch die andere.`;
   } else if (isNarrator && msg.phase === 'day' && report.drags.length) {
     text = `${report.drags.map((id) => `${nameOf(id)} (${roleName(player(id).role)})`).join(' und ')} darf noch jemanden mitreissen.`;
+  } else if (isNarrator && msg.catGift) {
+    text = `${nameOf(msg.catGift)} darf die Katze noch jemandem übergeben oder mitnehmen.`;
   } else if (isNarrator && poll?.stage === 'open') {
     text = poll.missing.length ? `Noch keine Stimme: ${poll.missing.map(nameOf).join(', ')}` : 'Alle haben abgestimmt.';
   } else if (isNarrator && poll?.stage === 'count') {
@@ -761,10 +766,10 @@ function showTask(msg, isNarrator, me) {
   $('healBtn').hidden = !(task?.duty === 'witch' && task.victim && !task.healUsed);
   face($('healBtn'), 'heal', task?.heal ? 'Heiltrank gegeben' : 'Heiltrank geben');
   $('healBtn').setAttribute('aria-pressed', !!task?.heal);
-  const stop = isNarrator && msg.phase === 'day' && report?.drags.length > 0;
+  const drags = isNarrator && msg.phase === 'day' && report?.drags.length > 0, stop = drags || (isNarrator && !!msg.catGift);
   $('doneBtn').hidden = !(task?.mayStop || stop);
   $('winBtn').hidden = $('goonBtn').hidden = !isNarrator || !report?.win;
-  $('doneBtn').textContent = stop ? 'Mitreissen beenden' : 'Fertig';
+  $('doneBtn').textContent = drags ? 'Mitreissen beenden' : stop ? 'Katze geht mit' : task?.duty === 'cat' ? 'Katze mitnehmen' : 'Fertig';
 }
 // Wen eine eigene Rolle nachts gewählt hat. Die Wirkung setzt der Erzähler selbst um.
 const marked = ([from, to]) => `${roleName(player(from)?.role)} wählt ${to.map((id) => player(id)?.name).join(', ')}`;

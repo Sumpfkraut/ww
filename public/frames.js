@@ -173,6 +173,7 @@ export const SIGNS = {
   heart: sign('M12 21Q2 13 3 8Q5 2 12 8Q19 2 21 8Q22 13 12 21z'),
   gavel: sign('M9 4L17 12M6 7L14 15M9 4L6 7M17 12L14 15M12 11L3 20M14 21H22'),
   skull: sign('M12 2Q20 2 20 10Q20 14 16 16V21H8V16Q4 14 4 10Q4 2 12 2zM9 10V11M15 10V11M12 18V21'),
+  paw: '<svg viewBox="0 0 24 24" aria-hidden="true"><g style="fill:currentColor;stroke:none"><path d="M12 11.500C15 11.500 18.500 16 18.500 18.700C18.500 22.500 14.500 20.500 12 20.500S5.500 22.500 5.500 18.700C5.500 16 9 11.500 12 11.500z"/><ellipse cx="3.800" cy="11.500" rx="2.200" ry="3"/><ellipse cx="8.800" cy="6" rx="2.300" ry="3.400"/><ellipse cx="15.200" cy="6" rx="2.300" ry="3.400"/><ellipse cx="20.200" cy="11.500" rx="2.200" ry="3"/></g></svg>',
   tick: sign('M12 3a9 9 0 1 0 .01 0zM8 12L11 15L16 9'),
   out: sign('M13 4H5V20H13M10 12H21M17 8L21 12L17 16'),
   back: sign('M4 10H15Q20 10 20 15T15 20H9M8 6L4 10L8 14'),
