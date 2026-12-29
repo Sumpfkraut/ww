@@ -293,6 +293,55 @@ test('Höchstzahl: 6 bis 10 Spieler, Standard 10, nie weniger als Leute da sind,
   assert.equal(room.settings.seats, 10);
 });
 
+test('Eigene Rolle wählt nachts: so viele wie erlaubt, nur der Erzähler erfährt es, bewirkt wird nichts', () => {
+  const own = (picks, wakes = true) => {
+    const g = game('custom1', 'werewolf', 'werewolf', 'villager', 'villager', 'villager', 'villager');
+    Object.assign(g.room.settings.custom.custom1, { name: 'Wirt', wakes, picks });
+    g.tell('phase');
+    return g;
+  };
+  const { room, n, p, tell, wake, skip, pick } = own(2);
+  assert.equal(pick(p[0], p[3]), false); // schläft noch
+  wake('custom1');
+  assert.deepEqual([room.view(p[0]).task.duty, room.view(p[0]).task.max], ['custom', 2]);
+  assert.equal(pick(p[0], p[0]), false);
+  assert.equal(room.act(p[0].id, { do: 'pick', id: n.id }), false);
+  assert.equal(pick(p[0], p[3]), true); assert.equal(pick(p[0], p[1]), true);
+  assert.equal(pick(p[0], p[4]), false); // schon zwei
+  assert.equal(pick(p[0], p[3]), true); assert.equal(pick(p[0], p[4]), true); // abgewählt, dafür jemand anderes
+  const marks = [[p[0].id, [p[1].id, p[4].id]]];
+  assert.deepEqual(room.view(p[0]).task.picked, marks[0][1]);
+  assert.deepEqual(room.view(n).report.marks, marks);
+  for (const x of p) assert.equal(JSON.stringify(room.view(x)).includes('marks'), false);
+  wake('werewolf');
+  assert.equal(pick(p[0], p[4]), false);
+  tell('phase');
+  assert.equal(p.every((x) => x.alive), true);
+  assert.deepEqual(room.view(n).report.marks, marks); // am Tag noch zu sehen
+  skip();
+  assert.deepEqual(room.view(n).report.marks, []);
+  const one = own(1);
+  one.wake('custom1'); one.pick(one.p[0], one.p[1]); one.pick(one.p[0], one.p[2]);
+  assert.deepEqual(one.room.view(one.p[0]).task.picked, [one.p[2].id]); // eine Wahl springt um
+  const none = own(0);
+  none.wake('custom1');
+  assert.deepEqual([none.room.view(none.p[0]).task, none.pick(none.p[0], none.p[1])], [null, false]);
+  const bot = own(3);
+  bot.p[0].bot = true;
+  bot.wake('custom1');
+  bot.wake('werewolf');
+  const [[, to]] = bot.room.view(bot.n).report.marks;
+  assert.ok(to.length >= 1 && to.length <= 3 && !to.includes(bot.p[0].id));
+  const cat = own(2);
+  cat.room.catKey = cat.p[0].key;
+  cat.wake('custom1');
+  assert.equal(cat.pick(cat.p[0], cat.p[1]), false);
+  const { room: r, players: [boss] } = fill(7);
+  for (const bad of [4, -1, 1.5, '2']) assert.equal(r.act(boss.id, { do: 'config', role: 'custom1', picks: bad }), false);
+  assert.equal(r.act(boss.id, { do: 'config', role: 'seer', picks: 1 }), false);
+  assert.equal(r.act(boss.id, { do: 'config', role: 'custom1', picks: 3 }), true);
+});
+
 test('Bots: füllen den Raum, machen echten Leuten Platz, werden nie Erzähler und halten keinen Raum offen', () => {
   const { room, players: [n, a] } = fill(2);
   assert.equal(room.act(a.id, { do: 'bots' }), false);
@@ -792,7 +841,7 @@ test('Voreinstellung: lädt alles, prüft jeden Wert, null stellt den Standard h
   const mine = structuredClone(standard);
   Object.assign(mine, { design: 'maerchen', reveal: false, watch: 'sleep', wolves: 3 });
   mine.on.mayor = mine.on.custom1 = true; mine.on.seer = false; mine.side.dove = 'neutral';
-  mine.custom.custom1 = { name: 'Wirt', rules: 'Schenkt aus.', wakes: true, voted: 1, other: 2 };
+  mine.custom.custom1 = { name: 'Wirt', rules: 'Schenkt aus.', wakes: true, picks: 3, voted: 1, other: 2 };
   assert.equal(load(a, mine), false);
   assert.equal(load(n, JSON.parse(JSON.stringify(mine))), true);
   assert.deepEqual(room.settings, mine);
@@ -942,7 +991,7 @@ test('Bots: 1500 zufällige Partien lassen sich bis zum Sieg durchspielen', () =
     tell('bots');
     while (room.players.length > 7 + (g % 5)) room.players.pop();
     tell('config', { wolves: 1 + (g % 3) });
-    for (const r of ['custom1', 'custom2']) { tell('config', { role: r, name: r }); tell('config', { role: r, wakes: true }); tell('config', { role: r, voted: g % 4 }); tell('config', { role: r, other: (g + 1) % 4 }); }
+    for (const r of ['custom1', 'custom2']) { tell('config', { role: r, name: r }); tell('config', { role: r, wakes: true }); tell('config', { role: r, picks: g % 4 }); tell('config', { role: r, voted: g % 4 }); tell('config', { role: r, other: (g + 1) % 4 }); }
     for (const role of ['seer', 'witch', 'hunter', 'cupid', 'doctor', 'fool', 'dove', 'goethe', 'mayor', 'croc', 'custom1', 'custom2', 'cat']) tell('config', { role, on: Math.random() < 0.45 });
     tell('ready');
     while (!tell('deal')) tell('config', { role: pickOne(['seer', 'witch', 'hunter', 'cupid', 'doctor', 'fool', 'dove', 'goethe', 'mayor', 'croc', 'custom1', 'custom2']), on: false });
