@@ -13,7 +13,7 @@ export const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor', 'fool', '
 const WAKE_ORDER = ['cupid', 'lovers', 'seer', 'doctor', 'goethe', ...CUSTOM, 'werewolf', 'witch', 'dove'];
 export const ROLES = ['villager', 'werewolf', ...SPECIALS];
 // Die Katze (settings.on.cat) wird niemandem zugeteilt, sie besucht jeden Morgen jemand anderen, siehe unten bei «Katze».
-export const DESIGNS = ['maerchen', 'finster'];
+export const DESIGNS = ['maerchen', 'finster', 'raben'];
 const SIDES = ['good', 'evil', 'neutral'];
 const FIXED_SIDES = ['werewolf', 'doctor', 'fool', 'goethe', 'mayor', 'croc', 'villager']; // Gesinnung nicht wählbar
 
