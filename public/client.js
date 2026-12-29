@@ -551,6 +551,7 @@ function showTask(msg, isNarrator, me) {
   } else if (isNarrator && msg.phase === 'night') {
     text = report.doomed.length ? `Stirbt nach jetzigem Stand: ${report.doomed.map(nameOf).join(' und ')}` : report.bitten ? '' : 'Nach jetzigem Stand stirbt niemand.';
     if (report.bitten) text += `${text && '. '}${nameOf(report.bitten)} ist das Krokodil und wird zum Werwolf, dafür stirbt ein zufälliger Werwolf.`;
+    if (report.thinking.length) text = `${report.thinking.map(nameOf).join(' und ')} überleg${report.thinking.length > 1 ? 'en' : 't'} noch.`;
   }
   $('taskText').textContent = text;
   $('task').hidden = !text;
