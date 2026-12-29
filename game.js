@@ -218,6 +218,10 @@ export class Room {
         this.vote.choice = null;
         return true;
       case 'reveal': return this.vote?.stage === 'count' && this.reveal();
+      case 'results': // Stimmen auf den Kacheln für alle aus- oder wieder einblenden
+        if (this.vote?.stage !== 'done' || !this.vote.last.size) return false;
+        this.vote.hidden = !this.vote.hidden;
+        return true;
       case 'win': { // Sieg bestätigen, erst jetzt sehen ihn alle
         const who = this.winner();
         if (!who) return false;
@@ -399,7 +403,7 @@ export class Room {
   // ---------- Abstimmung ----------
 
   openVote(round, among, last) {
-    this.vote = { stage: 'open', round, among, votes: new Map(), last, choice: null, out: null, also: [] };
+    this.vote = { stage: 'open', round, among, votes: new Map(), last, choice: null, out: null, also: [], hidden: false };
   }
 
   get candidates() {
@@ -814,7 +818,7 @@ export class Room {
   poll(boss) {
     const v = this.vote;
     if (!v) return null;
-    const poll = { stage: v.stage, round: v.round, among: v.among ? this.ids(v.among) : null, votes: v.last ? this.votes(v.last) : [], out: this.idOf(v.out), also: this.ids(v.also), double: this.idOf(v.lastDouble ?? null) };
+    const poll = { stage: v.stage, round: v.round, among: v.among ? this.ids(v.among) : null, votes: v.last && !v.hidden ? this.votes(v.last) : [], out: this.idOf(v.out), also: this.ids(v.also), double: this.idOf(v.lastDouble ?? null) };
     if (boss && v.stage !== 'done') {
       poll.now = this.votes(new Map(this.ballots(v.votes)));
       poll.double = this.idOf(this.mayorKey);
@@ -823,6 +827,7 @@ export class Room {
       poll.mustChoose = this.open().length > 0;
       poll.choice = this.idOf(v.choice);
     }
+    if (boss && v.stage === 'done') Object.assign(poll, { hidden: v.hidden, cast: v.last.size });
     return poll;
   }
 
