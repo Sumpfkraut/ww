@@ -2,24 +2,26 @@
 
 export const MAX_PLAYERS = 11; // mit Erzähler
 export const MIN_PLAYERS = 7; // mit Erzähler
+export const MAX_WATCHERS = 2; // jeder Zuschauer kostet alle Spieler Upload
 export const MAX_WOLVES = 4;
 export const MAX_DRAG = 3; // so viele darf eine eigene Rolle höchstens mitreissen
 export const CUSTOM = ['custom1', 'custom2']; // vom Erzähler benannt
-export const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor', ...CUSTOM]; // je höchstens einmal
+export const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor', 'fool', ...CUSTOM]; // je höchstens einmal
 // In dieser Reihenfolge weckt der Erzähler.
 const WAKE_ORDER = ['cupid', 'lovers', 'seer', 'doctor', ...CUSTOM, 'werewolf', 'witch'];
 export const ROLES = ['villager', 'werewolf', ...SPECIALS];
 export const DESIGNS = ['maerchen', 'finster'];
 const SIDES = ['good', 'evil', 'neutral'];
-const FIXED_SIDES = ['werewolf', 'doctor', 'villager']; // Gesinnung nicht wählbar
+const FIXED_SIDES = ['werewolf', 'doctor', 'fool', 'villager']; // Gesinnung nicht wählbar
 
 const defaults = () => ({
-  design: 'maerchen', // Aussehen für alle im Raum
+  design: 'finster', // Aussehen für alle im Raum
   reveal: true, // nach bestätigtem Sieg sehen alle alle Rollen
+  watch: 'sleep', // Zuschauer sehen so viel wie Schlafende (sleep) oder wie der Erzähler (all)
   wolves: 2,
-  on: { seer: true, witch: true, hunter: true, cupid: true, doctor: false, custom1: false, custom2: false },
+  on: { seer: true, witch: true, hunter: true, cupid: true, doctor: false, fool: false, custom1: false, custom2: false },
   // Gesinnung: nur das erfährt die Seherin.
-  side: { villager: 'good', werewolf: 'evil', seer: 'good', witch: 'good', hunter: 'good', cupid: 'neutral', doctor: 'good', custom1: 'neutral', custom2: 'neutral' },
+  side: { villager: 'good', werewolf: 'evil', seer: 'good', witch: 'good', hunter: 'good', cupid: 'neutral', doctor: 'good', fool: 'good', custom1: 'neutral', custom2: 'neutral' },
   // voted / other: wie viele die Rolle mitreissen darf, wenn sie verbannt wird bzw. anders stirbt
   custom: Object.fromEntries(CUSTOM.map((r) => [r, { name: '', wakes: false, voted: 0, other: 0 }])),
 });
@@ -45,6 +47,8 @@ export class Room {
     this.code = code;
     this.players = []; // Reihenfolge = Sitzordnung
     this.nextId = 1;
+    this.watchers = []; // schauen nur zu und zählen nirgends mit
+    this.watchCode = crypto.randomUUID().replaceAll('-', '').slice(0, 16); // steckt nur im Zuschauer-Link
     this.narratorId = null;
     this.phase = 'lobby'; // lobby | day | night
     this.ready = false; // bereit = geschlossen, niemand Neues kommt herein
@@ -86,6 +90,18 @@ export class Room {
     return player;
   }
 
+  // Zuschauer kommen nur mit dem Link des Erzählers herein, dafür jederzeit.
+  watch({ code, token, send = () => {} }) {
+    if (code !== this.watchCode) return 'watchlink';
+    const old = this.watchers.find((w) => w.token === token); // neu geladen
+    if (!old && this.watchers.length >= MAX_WATCHERS) return 'watchfull';
+    const watcher = { id: this.nextId++, token, send, watcher: true };
+    this.watchers = [...this.watchers.filter((w) => w !== old), watcher];
+    return watcher;
+  }
+
+  unwatch(id) { this.watchers = this.watchers.filter((w) => w.id !== id); }
+
   // Bots sitzen nur da, damit man allein testen kann. Sie wählen nie etwas.
   fillBots() {
     for (let n = 1; this.players.length < MAX_PLAYERS; n++) {
@@ -124,6 +140,7 @@ export class Room {
     this.died = []; // in der letzten Nacht gestorben
     this.size = 0; // so viele Spieler waren beim Start dabei
     this.won = null; // bestätigter Sieger: village | wolves | lovers | none
+    this.foolPassed = false; // trotz Sieg des Narren weitergespielt
     this.passed = null; // Stand, bei dem der Erzähler trotz Sieg weiterspielen wollte
     for (const p of this.players) { p.role = null; p.alive = true; p.awake = null; }
   }
@@ -194,10 +211,12 @@ export class Room {
         this.won = who;
         return true;
       }
-      case 'goon':
-        if (!this.winner()) return false;
-        this.passed = this.living();
+      case 'goon': {
+        const who = this.winner();
+        if (!who) return false;
+        if (who === 'fool') this.foolPassed = true; else this.passed = this.living();
         return true;
+      }
       case 'wake': // eine Rolle oder das Liebespaar (weckt nur diese), eine einzelne Person oder niemand
         if (this.phase !== 'night') return false;
         if (target) {
@@ -237,11 +256,16 @@ export class Room {
     return false;
   }
 
-  configure({ wolves, role, on, side, name, wakes, voted, other, design, reveal }) {
+  configure({ wolves, role, on, side, name, wakes, voted, other, design, reveal, watch }) {
     const s = this.settings;
     if (design !== undefined) {
       if (!DESIGNS.includes(design)) return false;
       s.design = design;
+      return true;
+    }
+    if (watch !== undefined) {
+      if (!['sleep', 'all'].includes(watch)) return false;
+      s.watch = watch;
       return true;
     }
     if (reveal !== undefined) {
@@ -434,6 +458,9 @@ export class Room {
   // Wer nach heutigem Stand gewonnen hat. Geprüft wird tagsüber, sobald jemand fehlt und niemand mehr mitreissen darf.
   winner() {
     if (this.won || this.phase !== 'day' || this.drags.length) return null;
+    // Der Narr gewinnt allein, wenn ihn die erste Abstimmung verbannt.
+    const out = this.round === 1 && this.vote?.stage === 'done' && this.byKey(this.vote.out);
+    if (out && out.role === 'fool' && !out.alive && !this.foolPassed) return 'fool';
     const alive = this.village.filter((p) => p.alive);
     if (alive.length >= this.size || this.passed === this.living()) return null;
     if (!alive.length) return 'none';
@@ -541,12 +568,15 @@ export class Room {
 
   // ---------- Sicht eines Spielers ----------
 
+  // Der Erzähler und, wenn er es so einstellt, auch die Zuschauer sehen alles.
+  omniscient(viewer) { return viewer.id === this.narratorId || (!!viewer.watcher && this.settings.watch === 'all'); }
+
   get revealed() { return !!this.won && this.settings.reveal; }
 
   // Jeder kennt nur die eigene Rolle, und die erst nach dem Start. Der Erzähler kennt alle, am Ende auf Wunsch auch die anderen.
   roleFor(viewer, p) {
     if (p.id === this.narratorId) return 'narrator';
-    if (viewer.id === this.narratorId || this.revealed) return p.role;
+    if (this.omniscient(viewer) || this.revealed) return p.role;
     return viewer.id === p.id && this.phase !== 'lobby' ? p.role : null;
   }
 
@@ -617,20 +647,23 @@ export class Room {
   view(viewer) {
     const boss = viewer.id === this.narratorId;
     // Wer schläft, erfährt nicht, wer wach ist. Sonst verriete die Nacht die Rollen.
-    const sees = boss || !!viewer.awake;
+    const all = this.omniscient(viewer);
+    const sees = all || !!viewer.awake;
     const inLove = this.loveTold && this.lovers.includes(viewer.key);
     return {
       t: 'room', min: MIN_PLAYERS, max: MAX_PLAYERS, ready: this.ready, phase: this.phase, round: this.round, narrator: this.narratorId,
       died: this.ids(this.died),
       dragLog: this.dragLog.map((x) => ({ from: this.idOf(x.from), to: this.idOf(x.to), also: this.ids(x.also) })).filter((x) => x.from && x.to),
-      poll: this.poll(boss),
+      poll: this.poll(all),
       custom: this.phase !== 'lobby' ? this.settings.custom[viewer.role] ?? null : null, // eigene Rolle mit freiem Namen
       design: this.settings.design,
       won: this.won,
-      ...(this.revealed && { pair: this.ids(this.lovers), customNames: Object.fromEntries(CUSTOM.map((r) => [r, this.settings.custom[r].name])) }),
+      ...(this.revealed && { pair: this.ids(this.lovers) }),
+      ...((this.revealed || all) && { customNames: Object.fromEntries(CUSTOM.map((r) => [r, this.settings.custom[r].name])) }),
       task: this.task(viewer),
       partner: inLove ? this.idOf(this.lovers.find((k) => k !== viewer.key)) : null,
-      ...(boss && { settings: this.settings, dealt: this.dealt, report: this.report() }),
+      ...(boss && { settings: this.settings, dealt: this.dealt, watchers: this.watchers.length, watchCode: this.watchCode }),
+      ...(all && { report: this.report() }),
       players: this.players.map((p) => ({
         items: this.roleFor(viewer, p) ? this.itemsOf(p) : null,
         id: p.id, name: p.name, bot: !!p.bot, online: p.online, mic: p.mic, cam: p.cam,
@@ -640,6 +673,6 @@ export class Room {
   }
 
   broadcast() {
-    for (const p of this.online) p.send(JSON.stringify(this.view(p)));
+    for (const p of [...this.online, ...this.watchers]) p.send(JSON.stringify(this.view(p)));
   }
 }

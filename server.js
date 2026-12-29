@@ -102,8 +102,17 @@ function onUpgrade(req, socket, head) {
 function drop(room, id) {
   if (!room.get(id)) return; // inzwischen zurückgekehrt
   room.remove(id);
-  if (room.players.length === 0) rooms.delete(room.code);
+  if (room.players.length === 0) {
+    rooms.delete(room.code);
+    for (const w of room.watchers) w.close();
+  }
   else room.broadcast();
+}
+
+// Den Spielern sagen, dass sie die Leitung zu diesem Zuschauer schliessen können.
+function dropWatcher(room, id) {
+  room.unwatch(id);
+  for (const p of room.online) p.send(JSON.stringify({ t: 'gone', id }));
 }
 
 wss.on('connection', (ws, req) => {
@@ -115,11 +124,38 @@ wss.on('connection', (ws, req) => {
 
   const send = (text) => { if (ws.readyState === ws.OPEN) ws.send(text); };
 
+  function welcome(peers) {
+    send(JSON.stringify({
+      t: 'welcome', id: me.id, room: room.code, ice: ICE_SERVERS, peers: peers.map((p) => p.id),
+      share: isLocal(req.headers.host) && lanIp ? `https://${lanIp}:${HTTPS_PORT}` : null,
+    }));
+    room.broadcast();
+  }
+
+  function watch(target, msg, token) {
+    const before = target?.watchers.find((w) => w.token === token);
+    const watcher = target ? target.watch({ code: String(msg.watch), token, send }) : 'watchlink';
+    if (typeof watcher === 'string') {
+      send(JSON.stringify({ t: 'refused', why: watcher }));
+      return;
+    }
+    if (before) {
+      before.close();
+      dropWatcher(target, before.id);
+    }
+    watcher.close = () => ws.close();
+    room = target;
+    me = watcher;
+    welcome(room.online);
+  }
+
   function join(msg) {
     const code = String(msg.room ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
     const name = String(msg.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 16);
     const token = String(msg.token ?? '').slice(0, 64);
-    if (!code || !name || !token) return;
+    if (!code || !token) return;
+    if (msg.watch) { watch(rooms.get(code), msg, token); return; }
+    if (!name) return;
     const target = rooms.get(code) ?? new Room(code);
     const before = target.players.find((p) => p.token === token);
     const player = target.add({ name, token, send });
@@ -134,12 +170,7 @@ wss.on('connection', (ws, req) => {
     me = player;
     me.mic = !!msg.mic;
     me.cam = !!msg.cam;
-    send(JSON.stringify({
-      t: 'welcome', id: me.id, room: code, ice: ICE_SERVERS,
-      peers: room.online.filter((p) => p !== me).map((p) => p.id),
-      share: isLocal(req.headers.host) && lanIp ? `https://${lanIp}:${HTTPS_PORT}` : null,
-    }));
-    room.broadcast();
+    welcome([...room.online.filter((p) => p !== me), ...room.watchers]);
   }
 
   ws.on('message', (raw) => {
@@ -150,15 +181,16 @@ wss.on('connection', (ws, req) => {
       if (msg.t === 'join') join(msg);
       return;
     }
-    if (!room.players.includes(me)) return; // durch neue Verbindung ersetzt
+    if (!room.players.includes(me) && !room.watchers.includes(me)) return; // durch neue Verbindung ersetzt
+    if (me.watcher && msg.t !== 'sig') return; // Zuschauer können nichts auslösen
     switch (msg.t) {
       case 'media':
         me.mic = !!msg.mic;
         me.cam = !!msg.cam;
         room.broadcast();
         break;
-      case 'sig': // WebRTC-Verbindungsaufbau zwischen zwei Spielern weiterreichen
-        room.get(msg.to)?.send(JSON.stringify({ t: 'sig', from: me.id, data: msg.data }));
+      case 'sig': // WebRTC-Verbindungsaufbau zwischen zwei Personen weiterreichen
+        (room.get(msg.to) ?? room.watchers.find((w) => w.id === msg.to))?.send?.(JSON.stringify({ t: 'sig', from: me.id, data: msg.data }));
         break;
       case 'act':
         if (room.act(me.id, msg)) room.broadcast();
@@ -167,6 +199,11 @@ wss.on('connection', (ws, req) => {
   });
 
   ws.on('close', () => {
+    if (me && room.watchers.includes(me)) {
+      dropWatcher(room, me.id);
+      room.broadcast();
+      return;
+    }
     if (!me || !room.players.includes(me)) return;
     if (room.phase === 'lobby' && !room.ready) {
       drop(room, me.id);
