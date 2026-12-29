@@ -401,6 +401,17 @@ footer { position: relative; z-index: 6; flex: none; min-height: var(--foot); pa
 #settings input[type="checkbox"] { width: 24px; height: 24px; margin: 0; accent-color: var(--berry); }
 #settings td label { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 16px; }
 #settings th input { flex: 1; min-width: 0; width: 0; max-width: 160px; height: 36px; padding: 0 8px; font-weight: 600; }
+@media (min-width: 701px) { #settings .own { min-width: 208px; } .sides { white-space: nowrap; } }
+.sides select, .iconpick { vertical-align: middle; }
+.iconpick { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; height: 40px; margin: 2px 0 2px 6px; padding: 0 8px 0 5px; background: #fff; border: 2px solid #b8936f; border-radius: 8px; }
+.iconpick::after { content: ""; width: 7px; height: 7px; margin-top: -4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.iconpick :is(img, svg) { width: 34px; height: 34px; object-fit: contain; }
+#iconList { position: fixed; inset: auto; width: min(460px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); margin: 0; padding: 8px; overflow-y: auto; color: var(--ink); background: #fffaf0; border: 3px solid #a4694a; border-radius: 12px; box-shadow: 0 10px 30px rgb(10 10 40 / .5); }
+#iconList:popover-open { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+#iconList button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; min-height: 0; padding: 5px 0; font-size: 12px; font-weight: 400; background: none; border: 2px solid transparent; border-radius: 8px; }
+#iconList button:hover { border-color: #b8936f; }
+#iconList button[aria-pressed="true"] { background: #ffe9b8; border-color: #b8936f; }
+#iconList :is(img, svg) { width: 48px; height: 48px; object-fit: contain; }
 #settings .sub td { padding: 2px 0 10px 12px; }
 #settings .sub label { justify-content: space-between; max-width: 330px; min-height: 38px; }
 #settings tr:has(+ .sub:not([hidden])) > * { border-bottom: 0; }
@@ -427,6 +438,8 @@ footer { position: relative; z-index: 6; flex: none; min-height: var(--foot); pa
   .sheet > * { padding-inline: 12px; }
   #settings tr:not(.sub) td label { font-size: 0; }
   .own { flex-direction: column; gap: 4px; }
+  .iconpick { margin-left: 0; }
+  #iconList:popover-open { grid-template-columns: repeat(4, 1fr); }
   #settings .own input { flex: none; width: 100%; }
   #settings .presets label { flex-direction: column; align-items: stretch; gap: 2px; margin-bottom: 8px; }
   .presets span { flex: none; }

@@ -1,5 +1,5 @@
 import { Mesh } from './rtc.js';
-import { frameSvg, itemSvg, ITEMS, ROLE_NAMES, SIGNS, fxArt, catFront } from './frames.js';
+import { frameSvg, iconArt, ICON_NAMES, itemSvg, ITEMS, ROLE_NAMES, SIGNS, fxArt, catFront } from './frames.js';
 import { SCENE, title } from './finster.js';
 import { SPLAT, FLYING } from './figures.js';
 
@@ -866,6 +866,10 @@ for (const role of ['werewolf', ...SPECIALS, 'cat', 'villager']) {
   side.onchange = () => act('config', { role, side: side.value });
   setRows.set(role, { field, side });
   if (!own) continue;
+  sideCell.className = 'sides';
+  const iconBtn = make('button', 'iconpick', sideCell);
+  iconBtn.type = 'button';
+  iconBtn.onclick = () => openIcons(role, iconBtn);
   const sub = make('tr', 'sub', $('setRows')); // Unteroptionen, nur sichtbar, wenn die Rolle dabei ist
   const cell = make('td', '', sub);
   cell.colSpan = 3;
@@ -878,12 +882,42 @@ for (const role of ['werewolf', ...SPECIALS, 'cat', 'villager']) {
   const wakes = make('input');
   wakes.type = 'checkbox';
   const number = () => { const el = make('select'); for (const n of [0, 1, 2, 3]) el.add(new Option(n, n)); return el; };
-  setRows.set(role, { field, side, nameField, rulesBtn, sub,
+  setRows.set(role, { field, side, iconBtn, nameField, rulesBtn, sub,
     wakes: option('Erwacht nachts', wakes, 'wakes', (el) => el.checked),
     picks: option('Wählt nachts höchstens', number(), 'picks', (el) => Number(el.value)),
     voted: option('Reisst mit, wenn verbannt', number(), 'voted', (el) => Number(el.value)),
     other: option('Reisst mit bei anderem Tod', number(), 'other', (el) => Number(el.value)) });
 }
+
+// Auswahl der Zeichen, klappt unter dem Knopf auf
+const iconList = make('div', '', $('settings'));
+iconList.id = 'iconList';
+iconList.popover = 'auto';
+let iconRole = null;
+iconList.ontoggle = (e) => { if (e.newState === 'closed') setRows.get(iconRole)?.iconBtn.setAttribute('aria-expanded', 'false'); };
+function openIcons(role, btn) {
+  if (iconList.matches(':popover-open')) { iconList.hidePopover(); if (iconRole === role) return; }
+  iconRole = role;
+  const now = room.settings.custom[role].icon;
+  iconList.replaceChildren(...Object.entries(ICON_NAMES).map(([key, label]) => {
+    const one = make('button');
+    one.type = 'button';
+    one.innerHTML = iconArt(key, room.design);
+    make('span', '', one).textContent = label;
+    one.setAttribute('aria-pressed', key === now);
+    one.onclick = () => { act('config', { role, icon: key }); iconList.hidePopover(); btn.focus(); };
+    return one;
+  }));
+  iconList.showPopover();
+  btn.setAttribute('aria-expanded', 'true');
+  // Unter dem Knopf, sonst darüber, immer ganz im Bild
+  const b = btn.getBoundingClientRect(), w = iconList.offsetWidth, h = iconList.offsetHeight;
+  const y = b.bottom + 6 + h <= innerHeight - 8 ? b.bottom + 6 : b.top - 6 - h;
+  iconList.style.left = `${Math.max(8, Math.min(b.right - w, innerWidth - w - 8))}px`;
+  iconList.style.top = `${Math.max(8, Math.min(y, innerHeight - h - 8))}px`;
+  iconList.querySelector('[aria-pressed="true"]')?.focus();
+}
+$('setRows').closest('.body').addEventListener('scroll', () => iconList.hidePopover(), { passive: true });
 
 for (const n of [10, 9, 8, 7, 6]) $('setSeats').add(new Option(n, n));
 $('setSeats').onchange = () => act('config', { seats: Number($('setSeats').value) });
@@ -905,13 +939,20 @@ function drawSettings({ settings: s, players, ready, dealt }) {
   const village = players.length - 1;
   const chosen = s.wolves + SPECIALS.filter((r) => s.on[r]).length;
   const extra = chosen - village;
-  for (const [role, { field, side, nameField, rulesBtn, sub, wakes, picks, voted, other }] of setRows) {
+  for (const [role, { field, side, iconBtn, nameField, rulesBtn, sub, wakes, picks, voted, other }] of setRows) {
     if (sub) {
       const c = s.custom[role];
       if (document.activeElement !== nameField) nameField.value = c.name; // nicht beim Tippen stören
       rulesBtn.classList.toggle('filled', !!c.rules);
       rulesBtn.title = c.rules ? 'Regeln ändern' : 'Regeln eingeben';
       sub.hidden = !s.on[role];
+      const look = `${c.icon} ${s.design}`;
+      if (iconBtn.dataset.look !== look) {
+        iconBtn.dataset.look = look;
+        iconBtn.innerHTML = iconArt(c.icon, s.design);
+        iconBtn.title = iconBtn.ariaLabel = `Icon: ${ICON_NAMES[c.icon]}`;
+        iconBtn.ariaHasPopup = 'true';
+      }
       wakes.checked = c.wakes;
       picks.value = c.picks;
       picks.closest('label').hidden = !c.wakes;
@@ -1302,10 +1343,10 @@ function updateSeat(p, isNarrator, inGame) {
   el.classList.toggle('asleep', seat.hidden);
   hush(seat, p.id);
   drawCat(seat, cat);
-  const ready = !!p.items?.arrow, look = `${el.dataset.role} ${room.design} ${ready}`;
+  const ready = !!p.items?.arrow, icon = room.guide.custom[p.role]?.icon, look = `${el.dataset.role} ${room.design} ${ready} ${icon}`;
   if (seat.shown !== look) {
     seat.shown = look;
-    seat.frame.innerHTML = frameSvg(el.dataset.role, room.design, ready);
+    seat.frame.innerHTML = frameSvg(el.dataset.role, room.design, ready, icon);
   }
   if (seat.fxLook !== room.design) {
     const art = fxArt(seat.fxLook = room.design);

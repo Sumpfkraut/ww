@@ -14,6 +14,10 @@ const metal = `<image href="${ART}rahmen.webp" x="-33.500" y="-36.700" width="54
 const line = (glow) => `<rect x="10.500" y="9.500" width="${W - 21}" height="${H - 19}" rx="2" fill="none" stroke="${glow}" stroke-width="2" stroke-opacity=".75"/>`;
 const iron = (glow) => metal + line(glow);
 
+// Zeichen der eigenen Rollen und ihre Grösse auf dem Rahmen. Ohne Eintrag ist es der Stern.
+const ICON_SIZE = { crown: 88, key: 100, daggers: 90, mug: 84, purse: 86, dice: 88, bell: 88, hood: 96, snake: 90, scythe: 104, priest: 118, carrier: 108, jet: 98, ghost: 96 };
+export const icon = (name) => img(ICON_SIZE[name] ? `icon-${name}` : 'stern');
+
 // Links zwischen y = 60 und 255 bleibt bei Hexe, Jäger und Amor Platz für ihre Gegenstände.
 export const FRAMES = {
   unknown: () => iron('#3b352b'),
@@ -25,7 +29,7 @@ export const FRAMES = {
   hunter: () => iron('#7d5f30') + pair('geweih', 20, 6, 88, 0) + pic('bolzen', W - 2, 140, 92) + pic('eberschaedel', W - 24, H - 18, 84) + pic('eiche', 330, H + 2, 46, 10),
   // Der Bogen ist rosa, solange Amor noch schiessen kann.
   cupid: (ready) => iron('#ff8cbd') + pair('rosafluegel', 14, 24, 92, -6) + pic(ready ? 'rosabogen' : 'bogen', W - 7, 146, 140) + pic('ranke', W - 34, H + 2, 84, 74),
-  custom1: () => iron('#c56a18') + pair('stern', 5, 5, 67, 0) + pic('siegel', 0, 145, 62) + pic('siegel', W, 145, 62),
+  custom1: (ready, icon) => iron('#c56a18') + (ICON_SIZE[icon] ? pic(`icon-${icon}`, 12, 10, ICON_SIZE[icon]) : pic('stern', 5, 5, 67, 0)) + pic('siegel', 0, 145, 62) + pic('siegel', W, 145, 62),
   doctor: () => iron('#23918d') + pic('pestmaske', 24, 18, 106, -4) + pic('saege', W - 4, 140, 92, -30) + pic('pillen', W - 30, H - 18, 92) + pic('pille2', W - 88, H + 1, 20, 12) + pic('pille1', W - 108, H - 3, 20, 25) + pic('pille3', W - 130, H + 2, 19, -30) + pic('spritze', 0, 172, 96, -30),
   fool: () => iron('#7c3398') + pic('maske', 24, 14, 104, -8) + pic('karte', W - 2, 130, 84, 7) + pic('baelle', W - 28, H - 14, 66),
   dove: () => iron('#7f99aa') + pic('daune', 0, 190, 66, -20) + pic('daune', W, 118, 82, 10) + pic('taube', 40, -8, 86) + pic('nest', W - 34, H - 12, 84),

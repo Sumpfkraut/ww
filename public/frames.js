@@ -1,4 +1,4 @@
-import { FRAMES as DARK, ITEM_ART as DARK_ART, FX as DARK_FX, CAT_FRONT as DARK_FRONT } from './finster.js';
+import { FRAMES as DARK, ITEM_ART as DARK_ART, FX as DARK_FX, CAT_FRONT as DARK_FRONT, icon as darkIcon } from './finster.js';
 import { jester, pigeon, poet } from './figures.js';
 
 // Gezeichnete Rahmen pro Rolle. Alle liegen in einem Feld von 480 x 270 über dem Webcam-Bild.
@@ -7,6 +7,9 @@ export const ROLE_NAMES = {
   narrator: 'Erzähler', villager: 'Dorfbewohner', werewolf: 'Werwolf',
   seer: 'Seherin', witch: 'Hexe', hunter: 'Jäger', cupid: 'Amor', doctor: 'Arzt', fool: 'Narr', dove: 'Taube', goethe: 'Göthe', mayor: 'Bürgermeister', croc: 'Krokodil', cat: 'Katze',
 };
+
+// Zeichen für eigene Rollen
+export const ICON_NAMES = { star: 'Stern', crown: 'Krone', key: 'Schlüssel', daggers: 'Dolche', mug: 'Bierkrug', purse: 'Geldbeutel', dice: 'Würfel', bell: 'Glocke', hood: 'Kapuze', snake: 'Schlange', scythe: 'Sense', priest: 'Priester', carrier: 'Flugzeugträger', jet: 'Kampfjet', ghost: 'Geist' };
 
 // Verbrauchsgegenstände, je einmal einsetzbar
 export const ITEMS = { heal: 'Heiltrank', poison: 'Gifttrank', shot: 'Schuss', arrow: 'Liebespfeil' };
@@ -69,6 +72,27 @@ const basket = `<path d="M-24 -6Q-20 -42 0 -42T24 -6" fill="none" stroke="#6b3f2
 const reeds = '<path d="M-12 40Q-10 0 -16 -24M0 40V-34M12 40Q10 6 18 -16" fill="none" stroke="#4c7a37" stroke-width="4" stroke-linecap="round"/><path d="M-16 -26v-14M0 -36v-14M18 -18v-14" stroke="#8a5320" stroke-width="8" stroke-linecap="round"/>';
 const teeth = (y, d) => `<path d="${Array.from({ length: 14 }, (_, i) => `M${108 + i * 19} ${y}l7 ${d}l7 ${-d}z`).join('')}" fill="#fff" stroke="#2f5d2c" stroke-width="1.5"/>`;
 
+const ink = (color, d, width = 3) => `<path d="${d}" fill="${color}" stroke="#4a2718" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"/>`;
+const dagger = ink('#e6edf5', 'M-4.500 10V-24L0 -33L4.500 -24V10z') + ink('#ffd45e', 'M-11 9H11V14H-11z') + ink('#a4694a', 'M-3 14H3V23H-3z') + '<circle cy="26" r="4" fill="#ffd45e" stroke="#4a2718" stroke-width="3"/>';
+const die = (color, dots) => `<rect x="-13" y="-13" width="26" height="26" rx="5" fill="${color}" stroke="#4a2718" stroke-width="3"/>${dots.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.600" fill="#4a2718"/>`).join('')}`;
+const ICONS = {
+  star,
+  crown: ink('#ffd45e', 'M-24 18L-28 -14L-13 -1L0 -24L13 -1L28 -14L24 18z') + ink('#e0a52c', 'M-24 11H24V20H-24z') + '<circle cy="2" r="4" fill="#d83a5a"/><circle cx="-14" cy="5" r="3" fill="#4fb4f5"/><circle cx="14" cy="5" r="3" fill="#4fb4f5"/>',
+  key: at(0, 0, '<circle cy="-15" r="10" fill="none" stroke="#4a2718" stroke-width="11"/><circle cy="-15" r="10" fill="none" stroke="#ffd45e" stroke-width="5.500"/>' + ink('#ffd45e', 'M-3.500 -4H3.500V27H-3.500zM3.500 13H13V19H3.500zM3.500 21H11V27H3.500z', 2.5), 40, 1.05),
+  daggers: at(0, 0, dagger, 40) + at(0, 0, dagger, -40),
+  mug: '<path d="M15 -7H22Q28 -7 28 2T18 14H14" fill="none" stroke="#4a2718" stroke-width="9"/><path d="M15 -7H22Q28 -7 28 2T18 14H14" fill="none" stroke="#c08561" stroke-width="4"/>' + ink('#e0a52c', 'M-20 -12H16V20Q-2 26 -20 20z') + '<path d="M-9 -8V19M4 -8V19" stroke="#b57a18" stroke-width="3"/>' + ink('#fff', 'M-22 -10Q-30 -20 -18 -22Q-12 -32 -2 -25Q10 -32 13 -21Q24 -18 18 -9Q12 -4 8 -9Q4 -2 -3 -8Q-6 6 -12 -1Q-13 -8 -22 -10z'),
+  purse: ink('#c08561', 'M-9 -12Q-28 4 -24 18Q-20 27 0 27T24 18Q28 4 9 -12z') + ink('#d79a6c', 'M-10 -13L-17 -26Q-8 -21 0 -27Q8 -21 17 -26L10 -13z') + ink('#ffd45e', 'M-12 -14H12V-9H-12z', 2.5) + '<circle cy="9" r="9" fill="#ffd45e" stroke="#9a6b00" stroke-width="2.500"/><path d="M0 4V14" stroke="#9a6b00" stroke-width="3" stroke-linecap="round"/>',
+  dice: at(-10, 8, die('#fff', [[-6, -6], [6, 6], [0, 0], [6, -6], [-6, 6]]), -14) + at(13, -11, die('#ffe3a6', [[-5, -5], [5, 5]]), 18, 0.95),
+  bell: '<circle cy="-24" r="5" fill="none" stroke="#4a2718" stroke-width="4"/><circle cy="22" r="6" fill="#c08561" stroke="#4a2718" stroke-width="3"/>' + ink('#ffd45e', 'M-26 18Q-17 10 -16 -4Q-15 -20 0 -20T16 -4Q17 10 26 18z') + '<path d="M-19 10H19" stroke="#b57a18" stroke-width="3"/><path d="M-8 -9Q-6 -14 -2 -14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+  hood: ink('#5a4a8a', 'M0 -29Q23 -20 22 3Q31 16 27 26H-27Q-31 16 -22 3Q-23 -20 0 -29z') + ink('#221a3a', 'M0 -17Q14 -10 13 5Q11 17 0 19Q-11 17 -13 5Q-14 -10 0 -17z', 2.5) + '<path d="M-8 0L-2 3M8 0L2 3" stroke="#ffd45e" stroke-width="3.500" stroke-linecap="round"/>',
+  snake: '<path d="M-22 22H14Q26 22 24 12T10 4H-4Q-15 3 -14 -7T0 -18" fill="none" stroke="#2f5d2c" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/><path d="M-22 22H14Q26 22 24 12T10 4H-4Q-15 3 -14 -7T0 -18" fill="none" stroke="#7bd13f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M-16 22H12M8 4H-2" stroke="#cfe88a" stroke-width="3" stroke-dasharray="4 6"/><path d="M15 -18H26L30 -22M26 -18L30 -14" fill="none" stroke="#d83a5a" stroke-width="2.500" stroke-linecap="round"/><ellipse cx="4" cy="-19" rx="13" ry="9" fill="#7bd13f" stroke="#2f5d2c" stroke-width="3"/><circle cx="7" cy="-22" r="2.800" fill="#26321f"/>',
+  scythe: '<path d="M14 -24L-6 28" stroke="#4a2718" stroke-width="9" stroke-linecap="round"/><path d="M14 -24L-6 28" stroke="#c08561" stroke-width="4" stroke-linecap="round"/>' + ink('#e6edf5', 'M17 -19Q-10 -21 -28 4Q-22 -30 17 -30z'),
+  priest: ink('#3a3350', 'M-9 28Q-10 8 6 5H12Q28 8 29 28z') + ink('#3a3350', 'M-6 20L-22 6L-15 -1L4 9z') + ink('#fff', 'M4 4H15V10H4z', 2) + '<circle cx="9" cy="-7" r="11" fill="#f7d9bd" stroke="#4a2718" stroke-width="3"/>' + ink('#c9ced8', 'M-3 -8Q-3 -20 9 -20T21 -8Q15 -14 9 -14T-3 -8z', 2.5) + '<g fill="#2d3b4a"><circle cx="5" cy="-6" r="1.800"/><circle cx="13" cy="-6" r="1.800"/></g><path d="M6 0H12" stroke="#4a2718" stroke-width="2" stroke-linecap="round"/>' + ink('#ffd45e', 'M-22 -32H-16V-24H-9V-18H-16V0H-22V-18H-29V-24H-22z') + '<circle cx="-18.500" cy="3" r="5" fill="#f7d9bd" stroke="#4a2718" stroke-width="2.500"/>',
+  carrier: ink('#7d93a8', 'M-34 4H34L25 21H-24z') + ink('#a9bccd', 'M-36 -2H36V5H-36z') + ink('#c9d6e2', 'M6 -2V-15H22V-2zM11 -15V-22H18V-15z') + '<path d="M14.500 -22V-29M8 -8H20" stroke="#4a2718" stroke-width="3"/><path d="M-28 -4L-13 -4L-20 -12zM-12 -4H1L-5 -11z" fill="#d83a5a"/><path d="M-34 24Q-25 17 -17 24T0 24T17 24T34 24" fill="none" stroke="#4fb4f5" stroke-width="4" stroke-linecap="round"/>',
+  jet: at(0, 0, ink('#ffb92e', 'M-5 22L0 34L5 22z', 2) + ink('#a9bccd', 'M0 -31Q6 -20 6 -8L28 10V16L6 12V17L14 23V26H-14V23L-6 17V12L-28 16V10L-6 -8Q-6 -20 0 -31z') + '<path d="M0 -21Q4 -15 3 -7H-3Q-4 -15 0 -21z" fill="#4fb4f5" stroke="#4a2718" stroke-width="2"/><path d="M0 0V18" stroke="#5d6a80" stroke-width="3"/>', -40),
+  ghost: ink('#fff', 'M-20 26V-6Q-20 -28 0 -28T20 -6V26L13 19L7 27L0 19L-7 27L-13 19z') + '<g fill="#3b2f5a"><ellipse cx="-7" cy="-8" rx="3.800" ry="5.500"/><ellipse cx="7" cy="-8" rx="3.800" ry="5.500"/><ellipse cy="6" rx="4.500" ry="6"/></g><g fill="#ffb3cd"><circle cx="-13" cy="1" r="3"/><circle cx="13" cy="1" r="3"/></g>',
+};
+
 // Zotteliges Fell: gezackte Aussenkante, gerade Innenkante. Fester Startwert, damit alle gleich aussehen.
 function fur(out, color) {
   let seed = 7;
@@ -106,8 +130,8 @@ const FRAMES = {
   cupid: (ready) => border('#d9467c', 12) + border('#ffb3cd', 6) + border('#fff', 2, -4)
     + flip(at(4, 22, wing)) + [110, W - 110].map((x) => at(x, 0, heart('#e2467c'), 0, 0.8)).join('')
     + at(W, 145, ready ? bow('#ff7aa5', '#e2467c', '#fff') : bow('#b5753f', '#7a3d12', '#fff')) + [70, W - 70].map((x) => at(x, H, heart('#ff7aa5'), 0, 0.7)).join(''),
-  custom1: () => border('#7a3d12', 14) + border('#e08a2c', 9) + border('#ffe3a6', 2, -4)
-    + flip(at(8, 10, star) + at(4, 135, diamond, 0, 1.5) + at(10, H - 8, star, 20, 0.7)) + at(110, 0, diamond) + at(W - 110, 0, diamond)
+  custom1: (ready, icon) => border('#7a3d12', 14) + border('#e08a2c', 9) + border('#ffe3a6', 2, -4)
+    + flip(at(4, 135, diamond, 0, 1.5) + at(6, H - 6, diamond, 0, 1.5)) + at(W - 6, 6, diamond, 0, 1.5) + at(12, 10, ICONS[icon], 0, 1.15) + at(110, 0, diamond) + at(W - 110, 0, diamond)
     + at(110, H, diamond) + at(W - 110, H, diamond),
   doctor: () => border('#1fb9c4', 11) + border('#c8fbff', 4, 0)
     + [[70, 0], [W - 70, 0]].map(([x, y]) => at(x, y, `<rect x="-34" y="-9" width="68" height="18" rx="5" fill="#fff"/>${cross}`)).join('')
@@ -175,9 +199,12 @@ export const catFront = (design) => `<svg viewBox="0 0 ${W} ${H}" aria-hidden="t
 export const fxArt = (design) => (design === 'finster' ? DARK_FX : LIGHT_FX);
 export const itemSvg = (item, full, design) => (design === 'finster' ? DARK_ART : ITEM_ART)[item](full);
 
-// ready: Amor hat seinen Pfeil noch
-export function frameSvg(role, design, ready = true) {
+export const iconArt = (name, design) => (design === 'finster' ? darkIcon(name) : svg('-37 -37 74 74', ICONS[name] ?? star));
+
+// ready: Amor hat seinen Pfeil noch, icon: Zeichen einer eigenen Rolle
+export function frameSvg(role, design, ready = true, icon = 'star') {
+  if (!ICONS[icon]) icon = 'star';
   if (role === 'custom2') role = 'custom1';
-  if (design === 'finster') return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${(DARK[role] ?? DARK.unknown)(ready)}</svg>`;
-  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${(FRAMES[role] ?? FRAMES.unknown)(ready)}</svg>`;
+  if (design === 'finster') return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${(DARK[role] ?? DARK.unknown)(ready, icon)}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${(FRAMES[role] ?? FRAMES.unknown)(ready, icon)}</svg>`;
 }

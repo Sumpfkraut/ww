@@ -86,6 +86,11 @@
 [data-design="finster"] .sheet::backdrop, [data-design="finster"] #lost { background: rgb(3 2 3 / .82); }
 [data-design="finster"] :is(#settings th, #settings td, #guideList section) { border-color: #3b3224; }
 [data-design="finster"] :is(#settings, #rules) :is(select, textarea, input:not([type="checkbox"])) { color: var(--ink); background: rgb(5 6 7 / .8); border: 2px solid #594928; border-radius: 3px; }
+[data-design="finster"] #settings .iconpick { color: var(--ink); background: rgb(5 6 7 / .8); border: 2px solid #594928; border-image: none; border-radius: 3px; filter: none; }
+[data-design="finster"] #iconList { background: #14110f; border-color: #594928; border-radius: 3px; box-shadow: 0 10px 30px #000; }
+[data-design="finster"] #iconList button { color: var(--ink); background: none; border: 2px solid transparent; border-image: none; border-radius: 3px; filter: none; }
+[data-design="finster"] #iconList button:hover { border-color: #594928; }
+[data-design="finster"] #iconList button[aria-pressed="true"] { background: #33260f; border-color: #a6803a; }
 [data-design="finster"] #settings input::placeholder { color: #94866a; }
 [data-design="finster"] #setNote.bad { color: #ff8d78; }
 
