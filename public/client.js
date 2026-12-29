@@ -66,6 +66,58 @@ document.querySelector('.stars').innerHTML = Array.from({ length: 90 }, () =>
 $('rays').innerHTML = Array.from({ length: 16 }, (_, i) =>
   `<path d="M44 14L50 1L56 14z" transform="rotate(${i * 22.5} 50 50)"/>`).join('');
 
+// Tagsüber entstehen ab und zu Wolken, ziehen vorbei und lösen sich auf: [Start, Ziel, Höhe in %, Breite in px, Dauer, Vorlauf in s]
+document.querySelector('.drift').innerHTML = [[-10, 45, 4, 260, 95, 10], [20, 80, 16, 190, 120, 75], [48, 108, 7, 230, 110, 40], [-14, 50, 32, 330, 140, 100], [35, 105, 27, 280, 130, 5]].map(([a, b, top, w, s, ahead]) =>
+  `<svg viewBox="0 0 330 130" style="--a:${a}vw;--b:${b}vw;top:${top}%;width:${w}px;animation-duration:${s}s;animation-delay:-${ahead}s">${$('cloud').innerHTML}</svg>`).join('');
+
+// Sonne und Mond gehen auf und unter. Danach gelten wieder die festen Plätze aus dem Stylesheet.
+let turnTimer = 0;
+function turn() {
+  document.body.classList.remove('turn');
+  void document.body.offsetWidth; // Animation neu beginnen
+  document.body.classList.add('turn');
+  clearTimeout(turnTimer);
+  turnTimer = setTimeout(() => document.body.classList.remove('turn'), 5200);
+}
+
+// Fledermäuse verlassen nachts ab und zu ein Gebäude, bleiben eine Weile weg und kehren dorthin zurück.
+const ROOSTS = [[370, 390], [344, 428], [236, 466], [545, 478], [916, 745], [985, 734], [1078, 668], [1172, 747], [1267, 744]];
+const between = (a, b) => a + Math.random() * (b - a);
+let batTimer = 0;
+function bats(first) {
+  clearTimeout(batTimer);
+  if (room.phase === 'night' && !calm.matches) batTimer = setTimeout(batFlight, first ? between(5000, 10000) : between(20000, 40000));
+}
+function batFlight() {
+  if (document.hidden || document.body.dataset.design !== 'finster') { bats(); return; }
+  // Sichtbarer Ausschnitt der Szene (1600 x 900, unten bündig)
+  const k = Math.max(innerWidth / 1600, innerHeight / 900), half = innerWidth / k / 2, top = 900 - innerHeight / k;
+  const homes = ROOSTS.filter(([x]) => Math.abs(x - 800) < half * 0.72);
+  const home = homes[Math.floor(Math.random() * homes.length)];
+  const orb = $('orb').getBoundingClientRect();
+  const moon = [800 - half + (orb.x + orb.width / 2) / k, top + (orb.y + orb.height / 2) / k];
+  const gone = (y) => [Math.random() < 0.5 ? 800 - half - 80 : 800 + half + 80, top + y];
+  const away = gone(between(60, 220)), back = gone(between(120, 300)), OUT = 7, PAUSE = between(10, 18), T = 2 * OUT + PAUSE;
+  const turnIn = [between(700, 900), top + between(150, 260)];
+  const curve = ([a, b, c, z], t) => [0, 1].map((i) => (1 - t) ** 3 * a[i] + 3 * (1 - t) ** 2 * t * b[i] + 3 * (1 - t) * t * t * c[i] + t ** 3 * z[i]);
+  for (let n = 0, count = 4 + Math.floor(Math.random() * 4); n < count; n++) {
+    const jitter = ([x, y], r) => [x + between(-r, r), y + between(-r, r) * 0.6];
+    const paths = [[home, jitter([home[0], home[1] - 200], 90), jitter(moon, 70), jitter(away, 50)], [jitter(back, 50), jitter(turnIn, 90), jitter([home[0], home[1] - 160], 60), home]];
+    const beat = between(9, 14), frames = [];
+    paths.forEach((path, leg) => {
+      for (let i = 0; i <= 30; i++) {
+        const t = i / 30, [x, y] = curve(path, t), near = leg ? 1 - t : t; // 0 = am Gebäude, dort klein
+        frames.push({ offset: (leg ? OUT + PAUSE + t * OUT : t * OUT) / T, opacity: Math.min(1, near * 12), transform: `translate(${x}px, ${y + Math.sin(t * beat) * 9 * near}px) scale(${0.22 + Math.min(1, near * 1.6) * 0.78})` });
+      }
+    });
+    const bat = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    bat.innerHTML = `<path style="animation-delay:-${between(0, 0.3)}s" d="M0 9Q-5 3 -13 5Q-17 0 -23 4Q-23 -4 -30 -8Q-14 -13 -5 -3L-4 -8L-1 -5H1L4 -8L5 -3Q14 -13 30 -8Q23 -4 23 4Q17 0 13 5Q5 3 0 9z"/>`;
+    $('scene').querySelector('.bats').append(bat);
+    bat.animate(frames, { duration: T * 1000, delay: n * 260 + between(0, 200), fill: 'both' }).finished.then(() => bat.remove(), () => {});
+  }
+  batTimer = setTimeout(bats, T * 1000);
+}
+
 // ---------- Eintritt ----------
 
 const params = new URLSearchParams(location.search);
@@ -80,10 +132,10 @@ const WATCH = params.get('zuschauer');
 if (WATCH) {
   document.querySelector('.preview').hidden = document.querySelector('.fields').hidden = true;
   $('name').required = $('room').required = false;
-  $('watchText').hidden = $('watching').hidden = false;
+  $('watchText').hidden = false;
   $('watchText').textContent = `Du schaust im Raum ${$('room').value} zu. Kamera und Mikrofon brauchst du nicht.`;
   $('joinBtn').textContent = 'Zuschauen';
-  document.querySelector('#foot .bar').hidden = true;
+  $('foot').hidden = true; // weder Knöpfe noch Hinweise
   $('lostText').textContent = 'Die Verbindung zum Raum ist abgebrochen.';
 }
 
@@ -230,6 +282,7 @@ function updateRoom(msg) {
   // Neue Treffer: Der Fleck erscheint erst, wenn die Taube darüber geflogen ist.
   const hits = room && room.phase !== 'lobby' && !calm.matches ? msg.players.filter((p) => p.splat && !player(p.id)?.splat && player(p.id)).map((p) => p.id) : [];
   hits.forEach((id) => flying.add(id));
+  const joined = !room, wasNight = room?.phase === 'night';
   room = msg;
   const me = player(myId);
   const isNarrator = msg.narrator === myId;
@@ -237,6 +290,8 @@ function updateRoom(msg) {
   const night = msg.phase === 'night';
   document.body.dataset.phase = msg.phase;
   document.body.classList.toggle('redmoon', msg.redMoon);
+  document.body.classList.toggle('boss', isNarrator && inGame);
+  if (night !== wasNight) { bats(true); if (!joined) turn(); }
   if (document.body.dataset.design !== msg.design) {
     document.body.dataset.design = msg.design;
     for (const el of empties) el.querySelector('.frame').innerHTML = frameSvg('unknown', msg.design);
@@ -257,6 +312,9 @@ function updateRoom(msg) {
   const missing = msg.min - count;
   $('narratorBar').hidden = !isNarrator;
   if (isNarrator) drawWatchers();
+  // Während der Partie stehen «Zuschauer» und «Partie beenden» oben rechts, weg von den Spielknöpfen.
+  if (isNarrator && inGame) $('endBtn').before($('watchBtn'));
+  else $('wakeBar').after($('watchBtn'));
   $('readyBtn').hidden = inGame;
   $('readyBtn').disabled = !msg.ready && missing > 0;
   $('readyBtn').textContent = msg.ready ? 'Raum wieder öffnen' : 'Raum bereit melden';
@@ -275,7 +333,8 @@ function updateRoom(msg) {
     $('dealBtn').classList.toggle('primary', !msg.dealt);
     $('startBtn').hidden = !msg.dealt;
   } else if ($('settings').open) $('settings').close();
-  $('phaseBtn').hidden = $('endBtn').hidden = !inGame;
+  $('phaseBtn').hidden = !inGame;
+  $('endBtn').hidden = !inGame || !isNarrator;
   $('phaseBtn').textContent = night ? 'Tag anbrechen' : 'Nacht einläuten';
   const { report, poll } = msg;
   if (isNarrator && inGame) {
@@ -324,19 +383,15 @@ function updateRoom(msg) {
   $('status').textContent = text;
 
   const seen = msg.task?.seen;
-  if (!inGame || (WATCH && !msg.won) || (isNarrator && cardKind !== 'won') || (cardKind === 'seen' && !seen) || (cardKind === 'rhyme' && msg.rhymer !== myId)) hideCard();
+  if (!inGame || (isNarrator && cardKind !== 'won') || (cardKind === 'seen' && !seen) || (cardKind === 'rhyme' && msg.rhymer !== myId)) hideCard();
   if (inGame && !isNarrator && me?.role !== oldRole && ROLE_HELP[me?.role]) showRole();
   if (seen && !oldSeen) showCard('seen', `${player(seen.id)?.name} ist`, SIDES[seen.side], '');
   if (msg.rhymer === myId && oldRhymer !== myId) showCard('rhyme', 'Göthe hat dich verzaubert', 'Sprich in Reimen', 'So gut du kannst, bis zur nächsten Nacht.');
-  if (msg.won && !oldWon) {
+  if (msg.won && !oldWon && !WATCH) { // Zuschauer lesen es in der Zeile oben
     const [big, why] = WON[msg.won];
     showCard('won', 'Die Partie ist zu Ende', big, why + (msg.pair ? ' Alle Rollen sind jetzt aufgedeckt.' : ''));
-    if (WATCH) { // ohne Knopf, verschwindet von selbst
-      $('card').querySelector('button').remove();
-      setTimeout(hideCard, 10_000);
-    }
   }
-  showTask(msg, isNarrator, me);
+  if (!WATCH) showTask(msg, isNarrator, me);
   arrange(); // zuletzt, weil die Höhe der Fussleiste zählt
   hits.forEach(fly);
 }
@@ -396,8 +451,7 @@ function showTask(msg, isNarrator, me) {
   const nameOf = (id) => player(id)?.name;
   const { task, report, poll } = msg;
   let text = '';
-  const boss = isNarrator || (WATCH && report); // Zuschauer dürfen auf Wunsch alles mitlesen
-  if (report?.win) text = `${WON[report.win][0]}. ${WON[report.win][1]} ${WATCH ? 'Der Erzähler hat es noch nicht bestätigt.' : 'Das siehst erst du.'}`;
+  if (report?.win) text = `${WON[report.win][0]}. ${WON[report.win][1]} Das siehst erst du.`;
   else if (msg.won) text = '';
   else if (task) {
     text = {
@@ -417,18 +471,16 @@ function showTask(msg, isNarrator, me) {
     text = 'Der Erzähler sagt dir, was du tun kannst.';
   } else if (msg.partner && (me.awake || msg.phase === 'day') && me.alive) {
     text = `Du bist verliebt in ${nameOf(msg.partner)}. Stirbt eine Person von euch, stirbt auch die andere.`;
-  } else if (boss && msg.phase === 'day' && report.drags.length) {
+  } else if (isNarrator && msg.phase === 'day' && report.drags.length) {
     text = `${report.drags.map((id) => `${nameOf(id)} (${roleName(player(id).role)})`).join(' und ')} darf noch jemanden mitreissen.`;
-  } else if (boss && poll?.stage === 'open') {
+  } else if (isNarrator && poll?.stage === 'open') {
     text = poll.missing.length ? `Noch keine Stimme: ${poll.missing.map(nameOf).join(', ')}` : 'Alle haben abgestimmt.';
-  } else if (boss && poll?.stage === 'count' && (WATCH && poll.mustChoose)) {
-    text = 'Der Erzähler bestimmt, wer verbannt wird.';
-  } else if (boss && poll?.stage === 'count') {
+  } else if (isNarrator && poll?.stage === 'count') {
     const n = poll.now.filter(([, to]) => to === poll.leaders[0]).length;
     text = poll.leaders.length > 1
       ? `Gleichstand mit je ${n === 1 ? '1 Stimme' : `${n} Stimmen`}: ${poll.leaders.map(nameOf).join(', ')}`
-      : `Verbannt wird ${nameOf(poll.leaders[0])} mit ${n === 1 ? '1 Stimme' : `${n} Stimmen`}.${WATCH ? '' : ' Das siehst erst du.'}`;
-  } else if (boss && msg.phase === 'night') {
+      : `Verbannt wird ${nameOf(poll.leaders[0])} mit ${n === 1 ? '1 Stimme' : `${n} Stimmen`}. Das siehst erst du.`;
+  } else if (isNarrator && msg.phase === 'night') {
     text = report.doomed.length ? `Stirbt nach jetzigem Stand: ${report.doomed.map(nameOf).join(' und ')}` : 'Nach jetzigem Stand stirbt niemand.';
   }
   $('taskText').textContent = text;

@@ -13,6 +13,12 @@
 <div id="sky" aria-hidden="true">
   <div class="night"></div>
   <svg class="stars" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"></svg>
+  <div class="dusk"></div>
+  <div id="orb">
+    <svg class="sun" viewBox="0 0 100 100"><g id="rays"></g><circle cx="50" cy="50" r="33"/></svg>
+    <svg class="moon" viewBox="0 0 100 100"><circle cx="50" cy="50" r="36"/><g><circle cx="38" cy="40" r="7"/><circle cx="60" cy="58" r="10"/><circle cx="62" cy="34" r="4"/></g></svg>
+  </div>
+  <div class="drift"></div>
   <svg class="clouds" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
     <defs>
       <g id="cloud"><circle cx="70" cy="70" r="50"/><circle cx="140" cy="45" r="65"/><circle cx="220" cy="62" r="55"/><circle cx="285" cy="85" r="36"/><rect x="25" y="70" width="290" height="50" rx="25"/></g>
@@ -31,10 +37,7 @@
     <svg class="wolfmark" viewBox="0 0 60 60" aria-hidden="true"><path fill-rule="evenodd" d="M4 2l15 11h22L56 2l1 22-5 6 5 4-8 4 1 6-8 1-12 13-12-13-8-1 1-6-8-4 5-4-5-6zM15 27l11 7-9 2zM45 27l-11 7 9 2zM26 45h8l-4 5z"/></svg>
   </h1>
   <p id="status" role="status"></p>
-  <div id="orb" aria-hidden="true">
-    <svg class="sun" viewBox="0 0 100 100"><g id="rays"></g><circle cx="50" cy="50" r="33"/></svg>
-    <svg class="moon" viewBox="0 0 100 100"><circle cx="50" cy="50" r="36"/><g><circle cx="38" cy="40" r="7"/><circle cx="60" cy="58" r="10"/><circle cx="62" cy="34" r="4"/></g></svg>
-  </div>
+  <div id="corner"><button type="button" id="endBtn" hidden>Partie beenden</button></div>
 </header>
 
 <main id="landing">
@@ -58,7 +61,6 @@
   <div id="grid"></div>
   <div id="card" role="status" hidden></div>
   <footer id="foot">
-    <p id="watching" hidden>Du schaust zu</p>
     <p id="hint" role="status"></p>
     <div id="task" role="status" hidden><span id="taskText"></span><button type="button" id="healBtn" hidden></button><button type="button" id="doneBtn" hidden></button><button type="button" class="primary" id="winBtn" hidden>Sieg bestätigen</button><button type="button" id="goonBtn" hidden>Weiterspielen</button></div>
     <div class="bar">
@@ -76,7 +78,6 @@
         <button type="button" id="recountBtn">Weiter abstimmen</button>
         <button type="button" class="primary" id="voteBtn">Abstimmung starten</button>
         <button type="button" class="primary" id="phaseBtn">Tag anbrechen</button>
-        <button type="button" id="endBtn">Partie beenden</button>
       </span>
     </div>
   </footer>

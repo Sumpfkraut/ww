@@ -152,6 +152,7 @@ export const SCENE = `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax 
   <g class="far"><path d="${castle}"/></g>
   <g class="windows"><path d="M366 380h9v20h-9zM340 420h8v16h-8zM232 460h8v16h-8zM541 470h8v16h-8zM912 740h9v11h-9zM980 728h10v12h-10zM1074 660h8v16h-8zM1168 742h9v11h-9zM1262 738h10v12h-10z"/></g>
   <g class="mist"><ellipse cx="420" cy="690" rx="640" ry="110" fill="url(#feFog)"/><ellipse cx="1200" cy="650" rx="600" ry="100" fill="url(#feFog)"/></g>
+  <g class="bats"></g>
   <g class="mid"><path d="${village}"/>${fir(700, 830, 1)}${fir(790, 850, 0.8)}${fir(1450, 830, 1.1)}${fir(1530, 850, 1.3)}</g>
   <g class="mist slow"><ellipse cx="800" cy="830" rx="900" ry="110" fill="url(#feFog)"/></g>
   <g class="near">${fir(30, 890, 2.2)}${fir(150, 900, 1.6)}${fir(1580, 900, 2.300)}${fir(1420, 910, 1.5)}${bare(290, 880, 1.5)}${bare(1270, 890, 1.3)}<path d="M0 900V850Q200 820 420 868T860 862T1260 856T1600 846V900z"/><path d="M560 866v-34h-12v-9h12v-13h9v13h12v9h-12v34zM640 868v-22a12 14 0 0 1 24 0v22zM980 864v-26a13 15 0 0 1 26 0v26zM1050 864v-36h-12v-8h12v-12h8v12h12v8h-12v36z"/></g>

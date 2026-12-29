@@ -28,14 +28,45 @@ p { margin: 0; }
 
 #sky { position: fixed; inset: 0; z-index: -1; background: linear-gradient(#58bdee, #bfeaf9 55%, #fdf0d0); }
 #sky > * { position: absolute; inset: 0; width: 100%; height: 100%; }
-.night { background: linear-gradient(#0d1436, #283575 60%, #59508f); opacity: 0; transition: opacity 1.8s; }
-.stars { opacity: 0; transition: opacity 1.8s; fill: #fff; }
+.night { background: linear-gradient(#0d1436, #283575 60%, #59508f); opacity: 0; transition: opacity 3s; }
+.stars { opacity: 0; transition: opacity 3s; fill: #fff; }
 .clouds .far { fill: #fff; opacity: .6; }
 .clouds .near { fill: #fff; opacity: .9; }
-.clouds g { transition: fill 1.8s, opacity 1.8s; }
+.clouds g { transition: fill 3s, opacity 3s; }
 [data-phase="night"] .night, [data-phase="night"] .stars { opacity: 1; }
 [data-phase="night"] .clouds .far { fill: #3d4a8c; }
 [data-phase="night"] .clouds .near { fill: #4a4f92; opacity: .75; }
+
+/* ---------- Sonne, Mond, Wolken ---------- */
+
+#sky > #orb { inset: auto; left: calc(50% + clamp(170px, 34vh, 330px)); top: calc(var(--head) / 2); width: clamp(56px, 12vh, 110px); height: auto; aspect-ratio: 1; translate: 0 -50%; }
+#orb svg { position: absolute; inset: 0; }
+.sun { fill: #ffd22e; filter: drop-shadow(0 0 16px #ffe98a); }
+.sun circle { stroke: #ffb800; stroke-width: 3; }
+.moon { fill: #fbfaf4; filter: drop-shadow(0 0 18px #dfe6ff); opacity: 0; }
+.moon g { fill: #d9d9d3; }
+#orb :is(.moon, .moon g) { transition: fill .5s, filter .5s; }
+/* Blutmond, solange die Werwölfe wach sind */
+.redmoon #orb .moon { fill: #b3201a; filter: drop-shadow(0 0 24px #d02a1c); }
+.redmoon #orb .moon g { fill: #7f1512; }
+[data-phase="night"] .sun { opacity: 0; }
+[data-phase="night"] .moon { opacity: 1; }
+
+/* Wechsel: Das eine sinkt nach rechts hinter den Horizont, dann steigt das andere von links auf. */
+.turn #orb svg { animation: rise-y 3.2s 1.6s cubic-bezier(.15, .6, .35, 1) backwards, rise-x 3.2s 1.6s ease-out backwards; }
+.turn[data-phase="night"] #orb .sun, .turn:not([data-phase="night"]) #orb .moon { animation: set-y 2.8s cubic-bezier(.6, 0, .85, .5) both, set-x 2.8s ease-in both; }
+@keyframes rise-y { from { transform: translateY(85vh); } }
+@keyframes rise-x { from { translate: -32vw 0; } }
+@keyframes set-y { from { transform: none; opacity: var(--full, 1); } 92% { opacity: var(--full, 1); } to { transform: translateY(85vh); opacity: 0; } }
+@keyframes set-x { to { translate: 14vw 0; } }
+.dusk { opacity: 0; background: linear-gradient(transparent 30%, rgb(255 160 70 / .55) 72%, rgb(255 196 110 / .7)); }
+.turn .dusk { animation: dusk 4.8s ease-in-out; }
+@keyframes dusk { 38% { opacity: 1; } }
+
+.drift { transition: opacity 2s; }
+.drift svg { position: absolute; left: 0; fill: #fff; opacity: 0; will-change: transform, opacity; animation: pass 100s linear infinite; }
+[data-phase="night"] .drift { opacity: 0; }
+@keyframes pass { from { transform: translateX(var(--a)) scale(.75); opacity: 0; } 14%, 62% { opacity: .85; } 80%, to { transform: translateX(var(--b)) scale(1.05); opacity: 0; } }
 
 /* ---------- Kopf ---------- */
 
@@ -62,18 +93,10 @@ h1 svg { fill: #fff; }
   transition: color 1.8s;
 }
 [data-phase="night"] #status { color: #fff; }
-#orb { position: absolute; left: calc(50% + clamp(170px, 34vh, 330px)); top: 50%; width: clamp(56px, 12vh, 110px); aspect-ratio: 1; translate: 0 -50%; }
-#orb svg { position: absolute; inset: 0; transition: transform 1.6s cubic-bezier(.3, 1.3, .6, 1), opacity 1.2s; }
-.sun { fill: #ffd22e; filter: drop-shadow(0 0 16px #ffe98a); }
-.sun circle { stroke: #ffb800; stroke-width: 3; }
-.moon { fill: #fbfaf4; filter: drop-shadow(0 0 18px #dfe6ff); opacity: 0; transform: translateY(80%); }
-.moon g { fill: #d9d9d3; }
-#orb :is(.moon, .moon g) { transition: transform 1.6s cubic-bezier(.3, 1.3, .6, 1), opacity 1.2s, fill .5s, filter .5s; }
-/* Blutmond, solange die Werwölfe wach sind */
-.redmoon #orb .moon { fill: #b3201a; filter: drop-shadow(0 0 24px #d02a1c); }
-.redmoon #orb .moon g { fill: #7f1512; }
-[data-phase="night"] .sun { opacity: 0; transform: translateY(80%); }
-[data-phase="night"] .moon { opacity: 1; transform: none; }
+/* Während der Partie: Zuschauer und Partie beenden, weit weg von den Spielknöpfen */
+#corner { position: absolute; right: 14px; top: 12px; z-index: 2; display: flex; gap: 8px; }
+#corner button { min-height: 36px; padding: 0 13px; font-size: 15px; }
+@media (max-width: 1480px) { #corner { flex-direction: column; gap: 6px; } #corner button { min-height: 33px; } }
 
 /* ---------- Eintritt ---------- */
 
@@ -237,9 +260,8 @@ button:has(> .icon) { display: inline-flex; justify-content: center; align-items
 
 /* ---------- Fussleiste, Rollenkarte ---------- */
 
-#watching { width: fit-content; margin: 0 auto 8px; padding: 2px 12px; border-radius: 8px; background: rgb(25 20 50 / .75); color: #fff; font-size: 14px; }
-
-footer { flex: none; min-height: var(--foot); padding: 8px 12px 12px; }
+/* liegt vor den Kacheln, damit ein Knopf auch frei ist, solange sie noch gleiten */
+footer { position: relative; z-index: 6; flex: none; min-height: var(--foot); padding: 8px 12px 12px; }
 .bar, #narratorBar, #wakeBar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
 #wakeBar { padding: 0 10px; background: rgb(255 250 240 / .92); border-radius: 10px; }
 #wakeBar button { min-height: 34px; margin: 4px 0; padding: 0 12px; }
@@ -247,7 +269,7 @@ footer { flex: none; min-height: var(--foot); padding: 8px 12px 12px; }
 .bar > button[aria-pressed="false"] { background: #e9d5d8; text-decoration: line-through; }
 #hint { width: fit-content; margin: 0 auto 8px; padding: 4px 12px; background: #fffaf0; border-radius: 8px; text-align: center; }
 #card {
-  position: fixed; left: 50%; top: 52%; translate: -50% -50%;
+  z-index: 7; position: fixed; left: 50%; top: 52%; translate: -50% -50%;
   width: min(340px, 86vw);
   padding: 28px 22px;
   text-align: center;
@@ -285,11 +307,15 @@ footer { flex: none; min-height: var(--foot); padding: 8px 12px 12px; }
 
 #lost { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px; background: rgb(15 20 55 / .9); color: #fff; text-align: center; }
 
+@media (max-width: 1200px) { .boss #sky > #orb { left: calc(50% - clamp(170px, 34vh, 330px) - clamp(56px, 12vh, 110px)); } }
 @media (max-width: 700px) {
   body { overflow: auto; }
   :root { --head: 104px; }
   h1 { font-size: 46px; }
-  #orb { left: auto; right: 12px; width: 48px; }
+  #sky > #orb { left: auto; right: 12px; width: 48px; }
+  .boss #sky > #orb { left: 8px; }
+  #corner { right: 6px; top: 6px; width: 84px; gap: 4px; }
+  #corner button { min-height: 30px; padding: 2px 4px; font-size: 12px; line-height: 1.1; }
   #game { height: auto; min-height: calc(100dvh - var(--head)); }
   footer { position: fixed; left: 0; right: 0; bottom: 0; background: rgb(255 250 240 / .92); }
   .bar button { padding: 0 11px; font-size: 14px; }

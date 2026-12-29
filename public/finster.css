@@ -28,7 +28,7 @@
 #scene .far { fill: #22211f; }
 #scene .mid { fill: #151413; }
 #scene .near { fill: #090808; color: #090808; }
-#scene g { transition: fill 1.8s, opacity 1.8s; }
+#scene g { transition: fill 3s, opacity 3s; }
 #scene .windows { fill: #e08a2c; opacity: .25; }
 #scene .mist { animation: drift 40s ease-in-out infinite alternate; }
 #scene .mist.slow { animation-duration: 65s; animation-direction: alternate-reverse; }
@@ -42,12 +42,18 @@
 @keyframes drift { from { transform: translateX(-90px); } to { transform: translateX(90px); } }
 @keyframes rise { from { transform: translate(0, 0); opacity: 0; } 12% { opacity: .9; } to { transform: translate(60px, -760px); opacity: 0; } }
 
-[data-design="finster"] .sun { fill: #b5ab93; filter: drop-shadow(0 0 26px #8b8470); opacity: .75; }
+[data-design="finster"] .sun { fill: #b5ab93; filter: drop-shadow(0 0 26px #8b8470); opacity: .75; --full: .75; }
 [data-design="finster"] .sun circle { stroke: none; }
 [data-design="finster"] #rays { display: none; }
 [data-design="finster"] .moon { fill: #efeee8; filter: drop-shadow(0 0 26px #b9bfca); }
 [data-design="finster"] .moon g { fill: #bfbeb7; }
 [data-design="finster"][data-phase="night"] .sun { opacity: 0; }
+[data-design="finster"] .dusk { background: linear-gradient(transparent 30%, rgb(150 98 40 / .5) 66%, rgb(120 78 34 / .6)); }
+[data-design="finster"] .drift svg { fill: #6f6c64; filter: blur(9px); }
+#scene .bats { fill: #4d5564; opacity: 0; transition: opacity .8s; }
+[data-phase="night"] #scene .bats { opacity: 1; }
+#scene .bats path { transform-box: fill-box; transform-origin: 50% 40%; animation: wings .17s ease-in-out infinite alternate; }
+@keyframes wings { from { transform: scale(1, 1); } to { transform: scale(.8, .35); } }
 
 /* ---------- Kopf ---------- */
 
