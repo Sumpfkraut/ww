@@ -1,11 +1,11 @@
 import { FRAMES as DARK } from './finster.js';
-import { jester, pigeon } from './figures.js';
+import { jester, pigeon, poet } from './figures.js';
 
 // Gezeichnete Rahmen pro Rolle. Alle liegen in einem Feld von 480 x 270 über dem Webcam-Bild.
 
 export const ROLE_NAMES = {
   narrator: 'Erzähler', villager: 'Dorfbewohner', werewolf: 'Werwolf',
-  seer: 'Seherin', witch: 'Hexe', hunter: 'Jäger', cupid: 'Amor', doctor: 'Arzt', fool: 'Narr', dove: 'Taube',
+  seer: 'Seherin', witch: 'Hexe', hunter: 'Jäger', cupid: 'Amor', doctor: 'Arzt', fool: 'Narr', dove: 'Taube', goethe: 'Göthe',
 };
 
 // Verbrauchsgegenstände, je einmal einsetzbar
@@ -51,6 +51,7 @@ const heart = (color) => `<path d="M0 14Q-20 0 -14 -10Q-7 -18 0 -8Q7 -18 14 -10Q
 const wing = '<path d="M20 26Q-30 26 -34 -22Q-22 -8 -12 -10Q-16 -20 -12 -28Q-2 -10 8 -10Q18 0 20 26z" fill="#fff" stroke="#f3b6cb" stroke-width="2"/>';
 const lozenge = (color) => `<path d="M0 -11L8 0L0 11L-8 0z" fill="${color}" stroke="#fff3cf" stroke-width="1.5"/>`;
 const fool = jester({ edge: '#4a1a3a', trim: '#7a4a12', left: '#d83a5a', right: '#2f8f6b', bell: '#ffd45e', face: '#fff6e6', ink: '#3a1a33', accent: '#7d4cc4', paper: '#fffaf0' });
+const goethe = poet({ edge: '#3f2f1f', trim: '#c9973a', hat: '#efe3c4', coat: '#3f6a8a', face: '#f7d9bd', hair: '#8a6a48', cloth: '#ffffff', paper: '#fff6dd', ink: '#33405e', leaf: '#5fa35a' });
 const dove = pigeon({ edge: '#3c5a72', body: '#fdfdff', wing: '#d9e8f3', neck: '#bfe0f2', beak: '#f29b3f', eye: '#2d3b4a' });
 const star = '<path d="M0 -24L6 -8L23 -7L10 4L14 21L0 12L-14 21L-10 4L-23 -7L-6 -8z" fill="#ffd45e" stroke="#7a3d12" stroke-width="3" stroke-linejoin="round"/>';
 const arrow = '<path d="M-44 0H40" stroke="#d99a3c" stroke-width="4"/><path d="M36 -9L54 0L36 9z" fill="#e2467c"/><path d="M-50 -8l12 8l-12 8M-41 -8l12 8l-12 8" fill="none" stroke="#fff" stroke-width="4"/>';
@@ -103,6 +104,8 @@ const FRAMES = {
     + flip(at(0, 110, lozenge('#d83a5a')) + at(0, 150, lozenge('#2f8f6b')) + at(0, 190, lozenge('#d83a5a'))) + at(20, 4, fool.mask, -8, 0.95) + at(W - 2, 135, fool.card, 7, 0.95) + at(W - 32, H - 4, fool.balls, 0, 0.95),
   dove: () => border('#4d7fa6', 13) + border('#a9d8f2', 8) + border('#fff', 2, -4) + [110, 370].map((x) => at(x, H, dove.feather, 80, 0.7)).join('')
     + at(2, 190, dove.feather, -14, 0.8) + at(48, -14, dove.perched, 0, 1.05) + at(W - 2, 120, dove.feather, 18) + at(W - 32, H - 4, dove.nest),
+  goethe: () => border('#3f5f3f', 13) + border('#efe3c4', 8) + border('#c9973a', 2, -4) + flip(at(120, H, goethe.laurel, 0, 0.9)) + at(0, 165, goethe.laurel, -90, 0.8)
+    + at(24, 10, goethe.head, -5, 0.95) + at(W - 2, 125, goethe.scroll, 6, 0.95) + at(W - 32, H - 8, goethe.quill, 0, 0.85),
   narrator: () => border('#7f3140', 10) + border('#e8c07d', 3, -1)
     + [110, W - 110].map((x) => at(x, 0, diamond) + at(x, H, diamond)).join('')
     + flip(at(2, 120, banner)) + flip(at(24, H - 8, books)),
@@ -141,6 +144,7 @@ export const SIGNS = {
   skull: sign('M12 2Q20 2 20 10Q20 14 16 16V21H8V16Q4 14 4 10Q4 2 12 2zM9 10V11M15 10V11M12 18V21'),
   back: sign('M4 10H15Q20 10 20 15T15 20H9M8 6L4 10L8 14'),
   bird: sign('M2 13L7 11Q8 6 13 7Q15 3 19 5L22 7L19 9Q19 16 11 17L4 19L7 15zM8 12Q12 9 15 12M11 17V21M15 16V20'),
+  quill: sign('M21 3Q10 4 7 14L3 21M21 3Q21 13 13 15H7M10 12L16 8'),
   sun: sign('M12 8a4 4 0 1 0 .01 0zM12 2V4M12 20V22M2 12H4M20 12H22M5 5L6.500 6.500M17.500 17.500L19 19M19 5L17.500 6.500M6.500 17.500L5 19'),
   moon: sign('M15 3A9.500 9.500 0 1 0 21 16A8 8 0 0 1 15 3z'),
 };

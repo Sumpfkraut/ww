@@ -42,8 +42,8 @@
 [data-design="finster"] .sun { fill: #b5ab93; filter: drop-shadow(0 0 26px #8b8470); opacity: .75; }
 [data-design="finster"] .sun circle { stroke: none; }
 [data-design="finster"] #rays { display: none; }
-[data-design="finster"] .moon { fill: #b3201a; filter: drop-shadow(0 0 24px #d02a1c); }
-[data-design="finster"] .moon g { fill: #7f1512; }
+[data-design="finster"] .moon { fill: #efeee8; filter: drop-shadow(0 0 26px #b9bfca); }
+[data-design="finster"] .moon g { fill: #bfbeb7; }
 [data-design="finster"][data-phase="night"] .sun { opacity: 0; }
 
 /* ---------- Kopf ---------- */
@@ -108,6 +108,7 @@
 [data-design="finster"] select.role option { color: var(--ink); background: #14110f; }
 [data-design="finster"] [data-role="fool"] .frame svg { filter: drop-shadow(0 0 9px #6d2a86); }
 [data-design="finster"] [data-role="dove"] .frame svg { filter: drop-shadow(0 0 9px #5d7282); }
+[data-design="finster"] [data-role="goethe"] .frame svg { filter: drop-shadow(0 0 9px #8d835f); }
 [data-design="finster"] .side button { border-width: 1px; border-radius: 3px; }
 [data-design="finster"] .tools button { color: var(--ink); background: rgb(16 14 12 / .95); border-radius: 3px; }
 [data-design="finster"] :is(.state, .mark, .tip) { color: #eadfc2; background: rgb(6 5 5 / .88); border-radius: 3px; box-shadow: 0 0 0 1px #4c3f27; }

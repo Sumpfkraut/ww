@@ -1,7 +1,7 @@
 // Design «Finsterwald»: geschwärztes Eisen, Knochen und Glut. Farben und Hintergründe stehen in finster.css.
 // Die Verläufe (url(#fe…)) liegen einmal für alle Rahmen in SCENE.
 
-import { jester, pigeon, mirror } from './figures.js';
+import { jester, pigeon, poet, mirror } from './figures.js';
 
 const W = 480, H = 270;
 const flip = (s) => `${s}<g transform="translate(${W} 0) scale(-1 1)">${s}</g>`;
@@ -80,6 +80,7 @@ const stack = `${tome(-46, -18, 92, 18, '#4a1519')}${tome(-38, -34, 80, 16, '#23
   <path d="M-25 -50Q-14 -56 -13 -55V-67Q-3 -72 9 -66V-55Q18 -54 23 -50Q26 -46 23 -41Q20 -36 19 -42Q17 -47 14 -43V-25Q11 -18 8 -26V-41Q5 -46 2 -41V-9Q-1 -1 -5 -10V-39Q-8 -45 -11 -40V-31Q-14 -25 -17 -32V-42Q-20 -47 -22 -42Q-27 -40 -25 -50z" fill="#d6c8a2" stroke="${EDGE}" stroke-width="2" stroke-linejoin="round"/>
   <path d="M-9 -64V-52M-2 -38V-12M11 -40V-27M-14 -39V-33" stroke="#f6ecd0" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="-2" cy="-67" rx="9" ry="2.6" fill="#a8986f"/><path d="M-2 -67Q-3 -72 1 -75" stroke="${EDGE}" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="1" cy="-75" r="1.9" fill="#ff8a2a"/><path d="M1 -79Q-5 -86 1 -92T1 -105" stroke="#cfc8b8" stroke-opacity=".4" stroke-width="2" fill="none" stroke-linecap="round"/>`;
 const fool = jester({ edge: EDGE, trim: BRONZE, left: '#6a1730', right: '#33265a', bell: '#b08a3c', face: '#d6cbac', ink: '#120b0f', accent: '#7c1420', paper: '#c9b98f' });
+const goethe = poet({ edge: EDGE, trim: BRONZE, hat: '#a99c7c', coat: '#27303a', face: '#c4ab8b', hair: '#4e3f30', cloth: '#d6cbac', paper: '#c9b98f', ink: '#14121a', leaf: '#4f5f36' });
 const dove = pigeon({ edge: EDGE, body: '#6e7780', wing: '#474e57', neck: '#3e6f60', beak: '#b0713a', eye: '#ff6a2a' });
 const lozenge = '<path d="M0 -9L6 0L0 9L-6 0z" fill="#6d2a86" stroke="#8d7443" stroke-width="1.2"/>';
 const lantern = `<path d="M0 -36V-24M-11 -24H11L15 -14H-15zM-13 18H13L10 25H-10z" fill="url(#feIron)" stroke="${BRONZE}" stroke-width="2"/><path d="M-12 -14H12V18H-12z" fill="#30200c" stroke="${BRONZE}" stroke-width="2"/>${at(0, 8, flame)}<path d="M0 -14V18" stroke="${EDGE}" stroke-width="1.500"/>`;
@@ -103,6 +104,8 @@ export const FRAMES = {
     + [110, 145, 335, 370].map((x) => at(x, H, lozenge)).join('') + [90, 130, 170].map((y) => at(0, y, lozenge)).join(''),
   dove: () => iron('#7f99aa') + at(130, H, dove.feather, 78, 0.8) + at(330, H, dove.feather, 100, 0.7) + at(0, 190, dove.feather, -14, 0.9) + at(48, -14, dove.perched, 0, 1.1)
     + at(W - 2, 118, dove.feather, 18, 1.1) + at(W - 32, H - 2, dove.nest),
+  goethe: () => iron('#b5a878') + flip(at(120, H, goethe.laurel, 0, 0.9)) + at(0, 165, goethe.laurel, -90, 0.8)
+    + at(24, 12, goethe.head, -5) + at(W - 2, 125, goethe.scroll, 6) + at(W - 32, H - 6, goethe.quill, 0, 0.9),
   narrator: () => iron('#a6803a') + at(44, H - 2, grimoire) + at(W - 38, H + 9, stack)
     + flip(at(0, 128, sconce)) + `<g transform="translate(${W - 11} 11) scale(-1 1)">${web}</g>`,
 };

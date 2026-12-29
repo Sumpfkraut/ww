@@ -14,17 +14,18 @@ const ROLE_HELP = {
   custom1: 'Deine Aufgabe erklärt dir der Erzähler.',
   custom2: 'Deine Aufgabe erklärt dir der Erzähler.',
   fool: 'Du gewinnst allein, wenn dich das Dorf in der ersten Abstimmung verbannt. Danach zählst du als gewöhnlicher Dorfbewohner.',
+  goethe: 'Jede Nacht verzauberst du eine Person. Sie soll am folgenden Tag in Reimen sprechen.',
   dove: 'Jede Nacht bekackst du eine Person. Sind alle anderen Lebenden getroffen, gewinnst du allein. Sonst zählst du als gewöhnlicher Dorfbewohner.',
   doctor: 'Jede Nacht schützt du eine Person vor den Werwölfen, aber nie zweimal nacheinander dieselbe.',
 };
 const SIDES = { good: 'Gut', evil: 'Böse', neutral: 'Neutral' };
 const CUSTOM = ['custom1', 'custom2'];
-const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor', 'fool', 'dove', ...CUSTOM];
+const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor', 'fool', 'dove', 'goethe', ...CUSTOM];
 // Eigene Rollen haben einen Namen vom Erzähler. Spieler kennen bis zum Aufdecken nur den der eigenen Rolle.
 const roleName = (role) => (CUSTOM.includes(role) ? room?.settings?.custom[role].name || room?.customNames?.[role] || room?.custom?.name : ROLE_NAMES[role]);
-const PICK = { werewolf: 'Opfer', seer: 'Prüfen', witch: 'Vergiften', doctor: 'Schützen', cupid: 'Verlieben', dove: 'Bekacken', drag: 'Mitreissen', vote: 'Verbannen', banish: 'Verbannen' };
+const PICK = { werewolf: 'Opfer', seer: 'Prüfen', witch: 'Vergiften', doctor: 'Schützen', cupid: 'Verlieben', dove: 'Bekacken', goethe: 'Verzaubern', drag: 'Mitreissen', vote: 'Verbannen', banish: 'Verbannen' };
 // Zeichen auf den Auswahlknöpfen. Tränke und Zielscheibe sind dieselben Bilder wie am Rahmen.
-const PICK_ICON = { werewolf: 'claw', seer: 'eye', witch: 'poison', doctor: 'shield', cupid: 'heart', dove: 'bird', drag: 'shot', vote: 'gavel', banish: 'gavel' };
+const PICK_ICON = { werewolf: 'claw', seer: 'eye', witch: 'poison', doctor: 'shield', cupid: 'heart', dove: 'bird', goethe: 'quill', drag: 'shot', vote: 'gavel', banish: 'gavel' };
 const WON = {
   fool: ['Der Narr gewinnt', 'Das Dorf hat ihn in der ersten Abstimmung verbannt.'],
   dove: ['Die Taube gewinnt', 'Sie hat alle Verbliebenen getroffen.'],
@@ -47,7 +48,7 @@ let micOn = false;
 let audioCtx = null;
 const seats = new Map();  // id -> Platz mit Video, Ton und Pegelmessung
 const empties = [];
-const wakeButtons = [['cupid', 'Amor'], ['lovers', 'Liebespaar'], ['seer', 'Seherin'], ['doctor', 'Arzt'], ['custom1', ''], ['custom2', ''], ['werewolf', 'Werwölfe'], ['witch', 'Hexe'], ['dove', 'Taube']].map(([role, label]) => {
+const wakeButtons = [['cupid', 'Amor'], ['lovers', 'Liebespaar'], ['seer', 'Seherin'], ['doctor', 'Arzt'], ['goethe', 'Göthe'], ['custom1', ''], ['custom2', ''], ['werewolf', 'Werwölfe'], ['witch', 'Hexe'], ['dove', 'Taube']].map(([role, label]) => {
   const btn = make('button', '', $('wakeBar'));
   btn.type = 'button';
   btn.textContent = label;
@@ -225,6 +226,7 @@ function updateRoom(msg) {
   const oldRole = player(myId)?.role;
   const oldSeen = room?.task?.seen;
   const oldWon = room?.won;
+  const oldRhymer = room ? room.rhymer : msg.rhymer;
   // Neue Treffer: Der Fleck erscheint erst, wenn die Taube darüber geflogen ist.
   const hits = room && room.phase !== 'lobby' && !calm.matches ? msg.players.filter((p) => p.splat && !player(p.id)?.splat && player(p.id)).map((p) => p.id) : [];
   hits.forEach((id) => flying.add(id));
@@ -234,6 +236,7 @@ function updateRoom(msg) {
   const inGame = msg.phase !== 'lobby';
   const night = msg.phase === 'night';
   document.body.dataset.phase = msg.phase;
+  document.body.classList.toggle('redmoon', msg.redMoon);
   if (document.body.dataset.design !== msg.design) {
     document.body.dataset.design = msg.design;
     for (const el of empties) el.querySelector('.frame').innerHTML = frameSvg('unknown', msg.design);
@@ -321,9 +324,10 @@ function updateRoom(msg) {
   $('status').textContent = text;
 
   const seen = msg.task?.seen;
-  if (!inGame || (WATCH && !msg.won) || (isNarrator && cardKind !== 'won') || (cardKind === 'seen' && !seen)) hideCard();
+  if (!inGame || (WATCH && !msg.won) || (isNarrator && cardKind !== 'won') || (cardKind === 'seen' && !seen) || (cardKind === 'rhyme' && msg.rhymer !== myId)) hideCard();
   if (inGame && !isNarrator && me?.role !== oldRole && ROLE_HELP[me?.role]) showRole();
   if (seen && !oldSeen) showCard('seen', `${player(seen.id)?.name} ist`, SIDES[seen.side], '');
+  if (msg.rhymer === myId && oldRhymer !== myId) showCard('rhyme', 'Göthe hat dich verzaubert', 'Sprich in Reimen', 'So gut du kannst, bis zur nächsten Nacht.');
   if (msg.won && !oldWon) {
     const [big, why] = WON[msg.won];
     showCard('won', 'Die Partie ist zu Ende', big, why + (msg.pair ? ' Alle Rollen sind jetzt aufgedeckt.' : ''));
@@ -370,7 +374,7 @@ function fly(id) {
 }
 
 // Was heute geschehen ist. Rollen werden dabei nie genannt.
-function dayText({ round, died, poll, dragLog }, names) {
+function dayText({ round, died, poll, dragLog, rhymer }, names) {
   const parts = [];
   if (poll?.stage === 'count') parts.push('Die Stimmen werden ausgezählt');
   else if (poll?.stage === 'open') parts.push(poll.round === 2 ? `Stichwahl zwischen ${names(poll.among)}` : 'Wer soll das Dorf verlassen? Stimmt ab');
@@ -378,6 +382,7 @@ function dayText({ round, died, poll, dragLog }, names) {
     parts.push(`${names([poll.out])} wird aus dem Dorf verbannt`);
     if (poll.also.length) parts.push(`${names(poll.also)} stirbt ebenfalls`);
   } else parts.push(died.length ? `${names(died)} ${died.length > 1 ? 'haben' : 'hat'} die Nacht nicht überlebt` : 'Alle haben die Nacht überlebt');
+  if (rhymer && !poll) parts.push(`${names([rhymer])} ist verzaubert und spricht in Reimen`);
   for (const { from, to, also } of dragLog) {
     parts.push(`${names([from])} reisst ${names([to])} mit`);
     if (also.length) parts.push(`${names(also)} stirbt ebenfalls`);
@@ -403,6 +408,7 @@ function showTask(msg, isNarrator, me) {
       doctor: () => (task.picked.length ? `Du schützt ${nameOf(task.picked[0])}.` : 'Wen möchtest du heute Nacht schützen?'),
       cupid: () => (task.picked.length === 2 ? `Verliebt: ${task.picked.map(nameOf).join(' und ')}` : `Wähle ${task.picked.length ? 'noch eine Person' : 'zwei Personen'}, die sich verlieben.`),
       dove: () => (task.picked.length ? `${nameOf(task.picked[0])} ist getroffen. ` + (task.left ? `Es ${task.left === 1 ? 'fehlt noch 1 Person' : `fehlen noch ${task.left} Personen`}.` : 'Damit hast du alle.') : 'Wen möchtest du bekacken? Deine Wahl gilt sofort.'),
+      goethe: () => (task.picked.length ? `${nameOf(task.picked[0])} spricht morgen in Reimen.` : 'Wen möchtest du verzaubern?'),
       drag: () => (task.left > 1 ? `Du scheidest aus. Du kannst noch ${task.left} Personen mitreissen.` : 'Du scheidest aus. Wen reisst du mit?'),
       vote: () => (task.picked.length ? `Deine Stimme: ${nameOf(task.picked[0])}. Du kannst sie noch ändern.` : 'Wer soll verbannt werden? Deine Stimme sieht vorerst nur der Erzähler.'),
       banish: () => (poll.leaders.length ? 'Wieder Gleichstand. ' : 'Niemand hat abgestimmt. ') + (poll.choice ? `Du verbannst ${nameOf(poll.choice)}.` : 'Bestimme, wer verbannt wird.'),
@@ -446,6 +452,7 @@ $('recountBtn').onclick = () => act('count');
 function markOf(id) {
   const { task, report } = room;
   const marks = [];
+  if (room.rhymer === id) marks.push('in Reimen');
   const votes = (report ?? task)?.votes?.filter(([, to]) => to === id).map(([from]) => player(from)?.name) ?? [];
   if (votes.length) marks.push(`Opfer von ${votes.join(', ')}`);
   const { poll } = room;
@@ -462,6 +469,7 @@ function markOf(id) {
     if (report.guard === id) marks.push('geschützt');
     if (report.heal && report.victim === id) marks.push('geheilt');
     if (report.poison === id) marks.push('vergiftet');
+    if (report.spell === id) marks.push('verzaubert');
   } else if (room.pair ? room.pair.includes(id) : room.partner === id) marks.push('verliebt');
   return marks.join(' · ');
 }
@@ -508,7 +516,7 @@ for (const role of ['werewolf', ...SPECIALS, 'villager']) {
   }
   const sideCell = make('td', '', tr);
   setRows.set(role, { field });
-  if (['werewolf', 'doctor', 'fool', 'dove', 'villager'].includes(role)) { // fest, nicht wählbar
+  if (['werewolf', 'doctor', 'fool', 'goethe', 'villager'].includes(role)) { // fest, nicht wählbar
     sideCell.textContent = SIDES[role === 'werewolf' ? 'evil' : 'good'];
     continue;
   }
@@ -860,7 +868,10 @@ function updateSeat(p, isNarrator, inGame) {
   seat.pickBtn.ariaLabel = can ? `${PICK[task.duty]}: ${p.name}` : null;
   seat.pickBtn.setAttribute('aria-pressed', picked);
   seat.mark.textContent = markOf(p.id);
-  seat.wakeBtn.hidden = !plays || room.phase !== 'night' || !p.alive;
+  // Wecken nur bei Rollen, die diese Nacht etwas zu tun haben
+  const steps = room.report?.steps ?? [];
+  const wakes = p.awake || steps.includes(p.role) || (steps.includes('lovers') && room.report.lovers.includes(p.id));
+  seat.wakeBtn.hidden = !plays || room.phase !== 'night' || !p.alive || !wakes;
   face(seat.wakeBtn, p.awake ? 'moon' : 'sun', p.awake ? 'Einschlafen' : 'Wecken');
   seat.aliveBtn.hidden = !plays;
   face(seat.aliveBtn, p.alive ? 'skull' : 'back', p.alive ? 'Ausscheiden' : 'Zurückholen');
