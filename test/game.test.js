@@ -163,7 +163,7 @@ test('Hexe: jeder Trank einmal pro Spiel', () => {
   tell('phase');
   assert.deepEqual([p[7].alive, p[6].alive], [true, false]);
   skip(); wake('werewolf'); pick(p[0], p[7]); wake('witch');
-  assert.equal(room.view(p[3]).task.victim, null);
+  assert.equal(room.view(p[3]).task.victim, room.victim()?.id ?? null); // das Opfer sieht sie auch ohne Heiltrank
   assert.equal(heal(), false);
   assert.equal(pick(p[3], p[1]), false);
 });
@@ -757,4 +757,71 @@ test('Voreinstellung: lädt alles, prüft jeden Wert, null stellt den Standard h
   assert.deepEqual([room.settings, room.dealt, a.role], [standard, false, null]);
   room.act(n.id, { do: 'deal' }); room.act(n.id, { do: 'start' });
   assert.equal(load(n, null), false);
+});
+
+const signOf = (room, viewer, p) => { const { bite, aura, ward, fate } = room.view(viewer).players.find((x) => x.id === p.id); return [bite ?? 0, aura ?? '', !!ward, fate ?? '']; };
+const NOTHING = [0, '', false, ''];
+
+test('Zähne: 20 bei jedem Gewählten, 50 sobald alle Werwölfe gewählt haben, nur für Eingeweihte', () => {
+  const { room, n, p, tell, wake, pick } = game('werewolf', 'werewolf', 'witch', 'doctor', 'villager', 'villager', 'villager');
+  const [w1, w2, h, d, a, b] = p, z = room.watch({ code: room.watchCode, token: 'z' });
+  tell('phase'); wake('werewolf');
+  pick(w1, a);
+  for (const v of [n, z, w1, w2]) assert.deepEqual(signOf(room, v, a), [20, '', false, '']);
+  for (const v of [h, d, a, b]) assert.deepEqual(signOf(room, v, a), NOTHING);
+  pick(w2, b);
+  assert.deepEqual([signOf(room, n, a)[0], signOf(room, n, b)[0]], [20, 20]); // Gleichstand
+  pick(w2, a);
+  assert.deepEqual([signOf(room, w1, a)[0], signOf(room, w1, b)[0]], [50, 0]);
+  wake('witch');
+  assert.deepEqual(signOf(room, h, a), [50, '', false, '']);
+  assert.deepEqual(signOf(room, w1, a), NOTHING); // schläft wieder
+  room.settings.watch = 'sleep';
+  assert.deepEqual(signOf(room, z, a), NOTHING);
+});
+
+test('Zähne: Bots und Getrennte halten niemanden auf, ein einzelner Werwolf genügt', () => {
+  const { room, n, p: [w1, w2, a], tell, wake, pick } = game('werewolf', 'werewolf', 'villager', 'villager', 'villager', 'villager', 'villager');
+  w2.bot = true;
+  tell('phase'); wake('werewolf'); pick(w1, a);
+  assert.equal(signOf(room, n, a)[0], 50);
+});
+
+test('Effekte: Todesart erfahren nur Erzähler und Zuschauer', () => {
+  const { room, n, p, tell, wake, pick } = game('werewolf', 'witch', 'doctor', 'villager', 'villager', 'villager', 'villager');
+  const [w, h, d, a, b, c] = p, z = room.watch({ code: room.watchCode, token: 'z' });
+  tell('phase'); wake('werewolf'); pick(w, a); wake('witch'); pick(h, b);
+  assert.deepEqual(signOf(room, h, b), [0, 'poison', false, '']);
+  assert.deepEqual(signOf(room, n, b), [0, 'poison', false, '']);
+  assert.deepEqual(signOf(room, c, b), NOTHING);
+  tell('phase');
+  for (const v of [n, z]) assert.deepEqual([signOf(room, v, a)[3], signOf(room, v, b)[3]], ['bite', 'poison']);
+  for (const v of [w, h, d, a, b, c]) for (const t of [a, b]) assert.deepEqual(signOf(room, v, t), NOTHING);
+  assert.deepEqual([a.alive, b.alive], [false, false]);
+});
+
+test('Effekte: Heiltrank sieht die Hexe, das Schild nur Arzt, Erzähler und Zuschauer', () => {
+  const g = game('werewolf', 'witch', 'doctor', 'villager', 'villager', 'villager', 'villager'), { room, n, tell, wake, pick, skip } = g;
+  const [w, h, d, a, b] = g.p, z = room.watch({ code: room.watchCode, token: 'z' });
+  tell('phase'); wake('doctor'); pick(d, a); wake('werewolf');
+  for (const v of [n, z, d]) assert.equal(signOf(room, v, a)[2], true); // auch wenn er wieder schläft
+  for (const v of [w, h, a, b]) assert.equal(signOf(room, v, a)[2], false);
+  pick(w, a); wake('witch');
+  assert.deepEqual(signOf(room, h, a), [50, '', false, '']); // vom Schild erfährt sie nichts
+  tell('phase');
+  assert.deepEqual([signOf(room, n, a), signOf(room, z, a)], [[0, '', false, 'guarded'], [0, '', false, 'guarded']]);
+  for (const v of [w, h, d, a, b]) assert.deepEqual(signOf(room, v, a), NOTHING);
+  skip(); wake('werewolf'); pick(w, b); wake('witch'); room.act(h.id, { do: 'heal' });
+  assert.deepEqual([signOf(room, h, b), signOf(room, n, b)], [[0, 'heal', false, ''], [0, 'heal', false, '']]);
+  tell('phase');
+  assert.equal(b.alive, true);
+  assert.deepEqual([h, n, z].map((v) => signOf(room, v, b)[3]), ['healed', 'healed', 'healed']);
+  for (const v of [w, d, a, b]) assert.deepEqual(signOf(room, v, b), NOTHING);
+});
+
+test('Effekte: Das Krokodil verrät sich niemandem', () => {
+  const { room, n, p: [c, w1, w2, a], tell, wake, pick } = game('croc', 'werewolf', 'werewolf', 'villager', 'villager', 'villager', 'villager');
+  tell('phase'); wake('werewolf'); pick(w1, c); pick(w2, c); tell('phase');
+  assert.equal(signOf(room, n, c)[3], 'croc');
+  for (const v of [c, w1, w2, a]) assert.deepEqual(signOf(room, v, c), NOTHING);
 });
