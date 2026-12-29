@@ -27,7 +27,7 @@ Zum Testen füllt «Mit Bots füllen» alle freien Plätze. Bots tun nichts, wei
 | Dorfbewohner | keine | gut |
 | Werwolf | wählt mit dem Rudel ein Opfer, die Mehrheit zählt, bei Gleichstand stirbt niemand | böse |
 | Seherin | erfährt pro Nacht die Gesinnung einer Person, nie die Rolle | gut |
-| Hexe | Heiltrank und Gifttrank, je einmal pro Spiel | gut |
+| Hexe | sieht das Opfer der Werwölfe, hat Heiltrank und Gifttrank, je einmal pro Spiel | gut |
 | Jäger | reisst beim Ausscheiden eine Person mit | gut |
 | Amor | verkuppelt zwei Personen, die gemeinsam sterben | neutral |
 | Arzt (anfangs aus) | schützt pro Nacht eine Person, nicht zweimal nacheinander dieselbe | gut |
@@ -47,6 +47,8 @@ Sitzordnung am Tag: Der offene Raum zeigt 4 Plätze oben, 4 unten, je einen link
 Beim Wechsel geht die Sonne unter und der Mond auf. Er scheint weiss und färbt sich rot, solange die Werwölfe wach sind.
 
 Nachts rücken alle an den Rand. Wer geweckt wird, kommt in die Mitte, und der Erzähler rückt kleiner nach unten. Schlafende sehen und hören nur den Erzähler und erfahren nicht, wer wach ist. Bild und Ton blendet dabei der Browser aus, technisch kommen die Datenströme weiter an.
+
+Wen die Werwölfe wählen, bei dem schieben sich Zähne ins Bild: ein wenig bei jeder Wahl, weiter, sobald alle gewählt haben. Das sehen Erzähler, Zuschauer, die wachen Werwölfe und die wache Hexe. Das Schild des Arztes sehen nur er, der Erzähler und die Zuschauer. Am Morgen sehen alle, wer gestorben ist, aber nur Erzähler und Zuschauer, ob durch Biss oder Gift und wen Arzt oder Krokodil betreffen. Eine Rettung durch den Heiltrank sieht auch die Hexe.
 
 Jeder sieht nur die eigene Rolle, der Erzähler sieht alle. Auch Ausgeschiedene werden vor dem Ende nicht aufgedeckt. Der Server verschickt geheime Rollen gar nicht erst an andere.
 

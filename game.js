@@ -140,6 +140,7 @@ export class Room {
     this.step = -1; // zuletzt geweckte Stelle in WAKE_ORDER
     this.current = null; // Rolle, die gerade über ihren Knopf wach ist
     this.died = []; // in der letzten Nacht gestorben
+    this.fates = new Map(); // was am Morgen wem geschah: bite | poison | healed | guarded | croc, sieht nur, wer alles sieht
     this.size = 0; // so viele Spieler waren beim Start dabei
     this.won = null; // bestätigter Sieger: village | wolves | lovers | fool | dove | none
     this.hit = new Set(); // von der Taube getroffen, bleibt bis zum Ende der Partie
@@ -448,6 +449,7 @@ export class Room {
     this.round++;
     this.night = this.emptyNight();
     this.died = [];
+    this.fates.clear();
     this.dragLog = [];
     this.vote = null;
     this.step = -1;
@@ -459,6 +461,10 @@ export class Room {
     const before = this.village.filter((p) => p.alive);
     const { heal, poison, guard } = this.night;
     const direct = this.doomed(), croc = this.bitten();
+    const prey = this.victim(), dead = this.byKey(poison);
+    this.fates.clear();
+    if (prey) this.fates.set(prey.key, heal ? 'healed' : guard === prey.key ? 'guarded' : croc ? 'croc' : 'bite');
+    if (dead?.alive && this.fates.get(dead.key) !== 'bite') this.fates.set(dead.key, 'poison');
     if (croc) { // Ein zufälliger Werwolf stirbt, das Krokodil nimmt seinen Platz ein.
       const free = before.filter((p) => p.role === 'werewolf' && !direct.includes(p));
       croc.role = 'werewolf';
@@ -549,6 +555,35 @@ export class Room {
     }
     const [first, second] = [...count].sort((a, b) => b[1] - a[1]);
     return first && first[1] !== second?.[1] ? this.byKey(first[0]) : null;
+  }
+
+  // Wie weit die Zähne zu sind: 20 bei jedem Gewählten, 50 beim Opfer, sobald das Rudel fertig ist.
+  // Bots wählen nie, auf sie wartet niemand.
+  bites() {
+    const cast = [...this.night.votes].filter(([a, b]) => this.byKey(a)?.alive && this.byKey(b)?.alive);
+    const done = this.step > WAKE_ORDER.indexOf('werewolf') || this.village.every((p) => p.role !== 'werewolf' || !p.alive || p.bot || !p.online || cast.some(([a]) => a === p.key));
+    const v = this.victim();
+    return new Map(done && v ? [[v.key, 50]] : cast.map(([, key]) => [key, 20]));
+  }
+
+  // Zähne, Tränke und Schild auf einer Kachel. Nachts sehen sie nur, wer davon weiss, am Morgen nur, wer alles sieht.
+  // Die anderen erfahren bloss, wer gestorben ist, nie wodurch.
+  signs(viewer, p) {
+    const all = this.omniscient(viewer), n = this.night;
+    if (this.phase === 'day') {
+      const fate = this.fates.get(p.key);
+      return fate && (all || (viewer.role === 'witch' && fate === 'healed')) ? { fate } : {};
+    }
+    if (this.phase !== 'night') return {};
+    const wolf = this.duty(viewer) === 'werewolf', witch = this.duty(viewer) === 'witch';
+    const signs = {}, bite = this.bites().get(p.key), healed = n.heal && this.victim() === p;
+    if (bite && (all || wolf || (witch && this.victim() === p)) && (wolf || !healed)) signs.bite = witch ? 50 : bite;
+    if (all || witch) {
+      if (n.poison === p.key) signs.aura = 'poison';
+      else if (healed) signs.aura = 'heal';
+    }
+    if (n.guard === p.key && (all || viewer.role === 'doctor')) signs.ward = true;
+    return signs;
   }
 
   // Das Krokodil, wenn die Werwölfe es heute Nacht fressen
@@ -678,7 +713,7 @@ export class Room {
     if (duty === 'cupid') task.picked = this.lovers;
     if (duty === 'witch') {
       task.picked = [n.poison];
-      task.victim = this.healUsed ? null : this.victim()?.id ?? null; // ohne Heiltrank erfährt sie das Opfer nicht
+      task.victim = this.victim()?.id ?? null;
       task.heal = n.heal;
       task.healUsed = this.healUsed;
       task.poisonUsed = this.poisonUsed;
@@ -767,7 +802,7 @@ export class Room {
       players: this.players.map((p) => ({
         items: this.roleFor(viewer, p) ? this.itemsOf(p) : null,
         id: p.id, name: p.name, bot: !!p.bot, online: p.online, mic: p.mic, cam: p.cam,
-        alive: p.alive, awake: sees && !!p.awake, role: this.roleFor(viewer, p), splat: this.splat(viewer, p),
+        alive: p.alive, awake: sees && !!p.awake, role: this.roleFor(viewer, p), splat: this.splat(viewer, p), ...this.signs(viewer, p),
       })),
     };
   }
