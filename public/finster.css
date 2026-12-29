@@ -1,0 +1,123 @@
+/* Design «Finsterwald». Gilt nur, solange body data-design="finster" trägt. Zeichnungen: finster.js */
+
+#scene, .blackletter { display: none; }
+
+[data-design="finster"] {
+  --ink: #d9ccac;
+  --plate-text: #dccb9f;
+  --berry: #7c1216;
+  --glow: #e0922f;
+  --line: #6e5a34;
+  --iron: linear-gradient(160deg, #37322a, #171412 45%, #24201b 70%, #0d0b0a);
+  --serif: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  color-scheme: dark;
+  background: #0b0a0a;
+}
+[data-design="finster"] :focus-visible { outline-color: var(--glow); }
+
+/* ---------- Hintergrund ---------- */
+
+[data-design="finster"] #sky { background: linear-gradient(#15161a, #34332f 52%, #4a443a 70%, #14110f); }
+[data-design="finster"] .night { background: radial-gradient(ellipse 70% 45% at 50% 82%, #3a0d0b, transparent), linear-gradient(#030304, #0b080b 45%, #1a0a0b 80%, #050404); }
+[data-design="finster"] :is(.clouds, .stars) { display: none; }
+[data-design="finster"] #scene { display: block; }
+#scene svg { width: 100%; height: 100%; display: block; }
+#scene .far { fill: #22211f; }
+#scene .mid { fill: #151413; }
+#scene .near { fill: #090808; color: #090808; }
+#scene g { transition: fill 1.8s, opacity 1.8s; }
+#scene .windows { fill: #e08a2c; opacity: .25; }
+#scene .mist { animation: drift 40s ease-in-out infinite alternate; }
+#scene .mist.slow { animation-duration: 65s; animation-direction: alternate-reverse; }
+#scene .embers { fill: #ff6a2b; opacity: 0; }
+#scene .embers circle { animation: rise 12s linear infinite; }
+[data-phase="night"] #scene .far { fill: #0e090b; }
+[data-phase="night"] #scene .mid { fill: #080607; }
+[data-phase="night"] #scene .near { fill: #020202; color: #020202; }
+[data-phase="night"] #scene .mist { opacity: .45; }
+[data-phase="night"] #scene :is(.windows, .embers) { opacity: .9; }
+@keyframes drift { from { transform: translateX(-90px); } to { transform: translateX(90px); } }
+@keyframes rise { from { transform: translate(0, 0); opacity: 0; } 12% { opacity: .9; } to { transform: translate(60px, -760px); opacity: 0; } }
+
+[data-design="finster"] .sun { fill: #b5ab93; filter: drop-shadow(0 0 26px #8b8470); opacity: .75; }
+[data-design="finster"] .sun circle { stroke: none; }
+[data-design="finster"] #rays { display: none; }
+[data-design="finster"] .moon { fill: #b3201a; filter: drop-shadow(0 0 24px #d02a1c); }
+[data-design="finster"] .moon g { fill: #7f1512; }
+[data-design="finster"][data-phase="night"] .sun { opacity: 0; }
+
+/* ---------- Kopf ---------- */
+
+[data-design="finster"] h1 { color: transparent; filter: drop-shadow(0 2px 0 #000) drop-shadow(0 0 16px rgb(170 30 20 / .45)); }
+[data-design="finster"] h1 span { display: none; }
+[data-design="finster"] .blackletter { display: block; height: 1.12em; width: auto; }
+[data-design="finster"] h1 svg:not(.blackletter) { fill: #8f7f5c; }
+[data-design="finster"] #status { color: #e4d8b8; text-shadow: 0 1px 3px #000, 0 0 10px #000; }
+
+/* ---------- Flächen und Knöpfe ---------- */
+
+[data-design="finster"] button {
+  color: var(--ink); background: var(--iron);
+  border: 2px solid #070606; border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--line), 0 2px 5px rgb(0 0 0 / .7);
+}
+[data-design="finster"] button:hover:not(:disabled) { border-color: #070606; color: #fff3cf; box-shadow: inset 0 0 0 1px #c39a4d, 0 0 12px rgb(224 146 47 / .4); }
+[data-design="finster"] .primary { color: #ffe9c4; background: linear-gradient(#94191a, #4d0a0d 60%, #2c0507); box-shadow: inset 0 0 0 1px #c0563a, 0 0 14px rgb(190 30 20 / .5); }
+[data-design="finster"] .bar > button[aria-pressed="false"] { color: #a08f70; background: linear-gradient(#26120f, #120a09); }
+[data-design="finster"] :is(#wakeBar, #hint, #task) { color: var(--ink); background: rgb(14 12 11 / .93); border-radius: 5px; box-shadow: inset 0 0 0 1px var(--line); }
+[data-design="finster"] #wakeBar button[aria-pressed="true"] { color: #1a0f04; background: linear-gradient(#f0b04c, #a8621a); box-shadow: 0 0 14px rgb(240 160 50 / .55); }
+[data-design="finster"] #task button[aria-pressed="true"] { color: #eaffd6; background: linear-gradient(#3f6a24, #1c3310); }
+
+[data-design="finster"] :is(#card, #settings) {
+  color: var(--ink);
+  background: radial-gradient(circle at 50% 0, #2b251e, #100e0d 75%);
+  border: 3px solid var(--line); border-radius: 5px;
+  box-shadow: 0 0 0 7px #131110, 0 0 0 9px #4c3f27, 0 0 0 12px #050404, 0 24px 70px #000;
+}
+[data-design="finster"] :is(#card b, #settings h2) { font-family: var(--serif); font-weight: 700; color: #e9ddbf; text-shadow: 0 0 18px rgb(200 40 25 / .6); }
+[data-design="finster"] #settings::backdrop, [data-design="finster"] #lost { background: rgb(3 2 3 / .82); }
+[data-design="finster"] #settings :is(th, td) { border-color: #3b3224; }
+[data-design="finster"] #settings :is(select, input:not([type="checkbox"])) { color: var(--ink); background: #0c0b0a; border: 2px solid #594928; border-radius: 4px; }
+[data-design="finster"] #settings input::placeholder { color: #94866a; }
+[data-design="finster"] #setNote.bad { color: #ff8d78; }
+
+/* ---------- Kacheln ---------- */
+
+[data-design="finster"] .screen { background: radial-gradient(circle, #211f1d, #0b0a0a); border-radius: 2px; }
+[data-design="finster"] .initial { font-family: var(--serif); font-weight: 700; color: #8d7d5c; }
+[data-design="finster"] .asleep .screen { background: #070607; }
+[data-design="finster"] .empty .screen { background: rgb(8 7 7 / .55); }
+[data-design="finster"] .frame svg { filter: drop-shadow(0 4px 8px #000); }
+[data-design="finster"] [data-role="werewolf"] .frame svg { filter: drop-shadow(0 0 9px #9d1713); }
+[data-design="finster"] [data-role="seer"] .frame svg { filter: drop-shadow(0 0 9px #3d49c9); }
+[data-design="finster"] [data-role="witch"] .frame svg { filter: drop-shadow(0 0 9px #4e7d20); }
+[data-design="finster"] [data-role="hunter"] .frame svg { filter: drop-shadow(0 0 7px #35502a); }
+[data-design="finster"] [data-role="cupid"] .frame svg { filter: drop-shadow(0 0 9px #8f2543); }
+[data-design="finster"] [data-role="doctor"] .frame svg { filter: drop-shadow(0 0 9px #1c7f7b); }
+[data-design="finster"] [data-role^="custom"] .frame svg { filter: drop-shadow(0 0 9px #a95512); }
+[data-design="finster"] [data-role="narrator"] .frame svg { filter: drop-shadow(0 0 9px #7d5c1f); }
+
+[data-design="finster"] :is(.role, .name) {
+  font-family: var(--serif); font-weight: 700; color: var(--plate-text);
+  background: var(--iron); border: max(1px, .4cqw) solid var(--line); border-radius: 3px;
+  box-shadow: 0 0 0 max(1px, .5cqw) #060505, 0 3px 8px #000; text-shadow: 0 1px 2px #000;
+}
+[data-design="finster"] .role { letter-spacing: .07em; }
+[data-design="finster"] .talk .name { box-shadow: 0 0 0 max(3px, .8cqw) var(--glow), 0 0 26px #ff7a1c; }
+[data-design="finster"] .empty .name { color: #a5966f; background: #13110f; border-color: #453a26; }
+[data-design="finster"] select.role option { color: var(--ink); background: #14110f; }
+[data-design="finster"] .tools button { color: var(--ink); background: rgb(16 14 12 / .95); border-radius: 3px; }
+[data-design="finster"] :is(.state, .mark, .tip) { color: #eadfc2; background: rgb(6 5 5 / .88); border-radius: 3px; box-shadow: 0 0 0 1px #4c3f27; }
+[data-design="finster"] .pick { color: #1a0f04; background: linear-gradient(#f0b04c, #a8621a); box-shadow: 0 0 0 2px #120d06, 0 0 14px rgb(240 160 50 / .5); }
+[data-design="finster"] .pick:hover:not(:disabled) { color: #1a0f04; }
+[data-design="finster"] .pick[aria-pressed="true"] { color: #ffe9c4; background: linear-gradient(#a81b1c, #4d0a0d); }
+
+/* Gegenstände in kleinen Metallfächern */
+[data-design="finster"] .item svg { height: 20cqw; }
+[data-design="finster"] .item { padding: .8cqw; background: linear-gradient(#1d1916, #060505); border: max(1px, .5cqw) solid var(--line); border-radius: 1.2cqw; box-shadow: 0 0 0 max(1px, .5cqw) #050404, 0 2px 8px #000; }
+
+/* ---------- Eintritt ---------- */
+
+[data-design="finster"] #joinForm { background: #15120f; border-color: #3a3125; box-shadow: 0 0 0 3px #050404; }
+
+@media (max-width: 700px) { [data-design="finster"] footer { background: rgb(9 8 8 / .95); box-shadow: 0 -1px 0 var(--line); } }

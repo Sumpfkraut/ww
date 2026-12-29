@@ -1,5 +1,6 @@
 import { Mesh } from './rtc.js';
-import { frameSvg, ROLE_NAMES } from './frames.js';
+import { frameSvg, itemSvg, ITEMS, ROLE_NAMES } from './frames.js';
+import { SCENE, title } from './finster.js';
 
 const $ = (id) => document.getElementById(id);
 const ROLE_HELP = {
@@ -16,9 +17,17 @@ const ROLE_HELP = {
 const SIDES = { good: 'Gut', evil: 'Böse', neutral: 'Neutral' };
 const CUSTOM = ['custom1', 'custom2'];
 const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor', ...CUSTOM];
-// Eigene Rollen haben einen Namen vom Erzähler. Spieler kennen nur den der eigenen Rolle.
-const roleName = (role) => (CUSTOM.includes(role) ? room?.settings?.custom[role].name || room?.custom?.name : ROLE_NAMES[role]);
+// Eigene Rollen haben einen Namen vom Erzähler. Spieler kennen bis zum Aufdecken nur den der eigenen Rolle.
+const roleName = (role) => (CUSTOM.includes(role) ? room?.settings?.custom[role].name || room?.customNames?.[role] || room?.custom?.name : ROLE_NAMES[role]);
 const PICK = { werewolf: 'Opfer', seer: 'Prüfen', witch: 'Vergiften', doctor: 'Schützen', cupid: 'Verlieben', drag: 'Mitreissen', vote: 'Verbannen', banish: 'Verbannen' };
+const WON = {
+  village: ['Das Dorf gewinnt', 'Alle Werwölfe sind ausgeschieden.'],
+  wolves: ['Die Werwölfe gewinnen', 'Das Dorf kann sie nicht mehr überstimmen.'],
+  lovers: ['Das Liebespaar gewinnt', 'Nur diese beiden haben überlebt.'],
+  none: ['Niemand gewinnt', 'Alle sind ausgeschieden.'],
+};
+const MIC_OFF = '<svg viewBox="0 0 24 24" role="img" aria-label="Mikrofon aus"><path d="M9 9V6a3 3 0 0 1 6 0v5M15 14.500A3 3 0 0 1 9 12M5.500 11.500a6.500 6.500 0 0 0 11 4.500M12 18.500V22M3 3l18 18"/></svg>';
+const SOUND_OFF = '<svg viewBox="0 0 24 24" role="img" aria-label="Ton für dich aus"><path d="M3 9.500v5h4l5 4.500V5L7 9.500zM16 9.500l5 5M21 9.500l-5 5"/></svg>';
 
 let ws = null;
 let mesh = null;
@@ -42,6 +51,8 @@ const wakeButtons = [['cupid', 'Amor'], ['lovers', 'Liebespaar'], ['seer', 'Sehe
 
 // ---------- Himmel ----------
 
+$('scene').innerHTML = SCENE;
+$('title').innerHTML = title('Werwolf');
 document.querySelector('.stars').innerHTML = Array.from({ length: 90 }, () =>
   `<circle cx="${Math.random() * 1600}" cy="${Math.random() * 620}" r="${0.8 + Math.random() * 1.8}" opacity="${0.4 + Math.random() * 0.6}"/>`).join('');
 $('rays').innerHTML = Array.from({ length: 16 }, (_, i) =>
@@ -190,12 +201,17 @@ const player = (id) => room?.players.find((p) => p.id === id);
 function updateRoom(msg) {
   const oldRole = player(myId)?.role;
   const oldSeen = room?.task?.seen;
+  const oldWon = room?.won;
   room = msg;
   const me = player(myId);
   const isNarrator = msg.narrator === myId;
   const inGame = msg.phase !== 'lobby';
   const night = msg.phase === 'night';
   document.body.dataset.phase = msg.phase;
+  if (document.body.dataset.design !== msg.design) {
+    document.body.dataset.design = msg.design;
+    for (const el of empties) el.querySelector('.frame').innerHTML = frameSvg('unknown', msg.design);
+  }
 
   const ids = new Set(msg.players.map((p) => p.id));
   for (const [id, seat] of seats) {
@@ -236,7 +252,11 @@ function updateRoom(msg) {
     $('phaseBtn').disabled = !night && !report.canDusk;
     $('phaseBtn').classList.toggle('primary', night ? !report.next : report.canDusk);
   }
-  const voting = isNarrator && inGame && !night && msg.round > 0 && poll?.stage !== 'done';
+  // Steht ein Sieg zur Entscheidung, geht es erst danach weiter.
+  if (msg.won || report?.win) $('phaseBtn').hidden = true;
+  $('endBtn').classList.toggle('primary', !!msg.won);
+  if (!$('endBtn').classList.contains('sure')) $('endBtn').textContent = msg.won ? 'Zurück in den Raum' : 'Partie beenden';
+  const voting = !msg.won && !report?.win && isNarrator && inGame && !night && msg.round > 0 && poll?.stage !== 'done';
   $('voteBtn').hidden = !voting;
   $('recountBtn').hidden = !voting || poll?.stage !== 'count';
   if (voting) {
@@ -263,7 +283,8 @@ function updateRoom(msg) {
     text = `Nacht ${msg.round}: ` + (isNarrator
       ? (awake.length ? `Wach: ${awake.join(', ')}` : 'Das Dorf schläft')
       : !me?.alive ? 'Du bist ausgeschieden' : me.awake ? 'Du bist wach' : 'Du schläfst');
-  } else if (inGame && msg.round === 0) text = 'Das Spiel beginnt. ' + (isNarrator ? 'Läute die Nacht ein, sobald alle ihre Rolle kennen.' : 'Merk dir deine Rolle.');
+  } else if (msg.won) text = `${WON[msg.won][0]}. Die Partie ist zu Ende.`;
+  else if (inGame && msg.round === 0) text = 'Das Spiel beginnt. ' + (isNarrator ? 'Läute die Nacht ein, sobald alle ihre Rolle kennen.' : 'Merk dir deine Rolle.');
   else if (inGame) text = dayText(msg, names);
   else if (msg.dealt) text = 'Rollen verteilt, nur du siehst sie. Klicke auf ein Rollenschild, um es zu ändern.';
   else if (msg.ready) text = `Raum bereit mit ${count} Personen. ` + (isNarrator ? 'Du kannst die Rollen verteilen.' : `${boss} verteilt die Rollen.`);
@@ -273,9 +294,13 @@ function updateRoom(msg) {
   $('status').textContent = text;
 
   const seen = msg.task?.seen;
-  if (!inGame || isNarrator || (cardKind === 'seen' && !seen)) hideCard();
+  if (!inGame || (isNarrator && cardKind !== 'won') || (cardKind === 'seen' && !seen)) hideCard();
   if (inGame && !isNarrator && me?.role !== oldRole && ROLE_HELP[me?.role]) showRole();
   if (seen && !oldSeen) showCard('seen', `${player(seen.id)?.name} ist`, SIDES[seen.side], '');
+  if (msg.won && !oldWon) {
+    const [big, why] = WON[msg.won];
+    showCard('won', 'Die Partie ist zu Ende', big, why + (msg.pair ? ' Alle Rollen sind jetzt aufgedeckt.' : ''));
+  }
   showTask(msg, isNarrator, me);
   arrange(); // zuletzt, weil die Höhe der Fussleiste zählt
 }
@@ -302,7 +327,9 @@ function showTask(msg, isNarrator, me) {
   const nameOf = (id) => player(id)?.name;
   const { task, report, poll } = msg;
   let text = '';
-  if (task) {
+  if (report?.win) text = `${WON[report.win][0]}. ${WON[report.win][1]} Das siehst erst du.`;
+  else if (msg.won) text = '';
+  else if (task) {
     text = {
       werewolf: () => (task.victim ? `Euer Opfer: ${nameOf(task.victim)}` : task.votes.length ? 'Ihr seid euch noch nicht einig.' : 'Wählt gemeinsam ein Opfer.'),
       seer: () => (task.seen ? `${nameOf(task.seen.id)} ist ${SIDES[task.seen.side].toLowerCase()}.` : 'Wen möchtest du prüfen? Du hast eine Wahl pro Nacht.'),
@@ -337,10 +364,13 @@ function showTask(msg, isNarrator, me) {
   $('healBtn').setAttribute('aria-pressed', !!task?.heal);
   const stop = isNarrator && msg.phase === 'day' && report?.drags.length > 0;
   $('doneBtn').hidden = !(task?.mayStop || stop);
+  $('winBtn').hidden = $('goonBtn').hidden = !report?.win;
   $('doneBtn').textContent = stop ? 'Mitreissen beenden' : 'Fertig';
 }
 $('healBtn').onclick = () => act('heal');
 $('doneBtn').onclick = () => act('done');
+$('winBtn').onclick = () => act('win');
+$('goonBtn').onclick = () => act('goon');
 $('voteBtn').onclick = () => act(!room.poll ? 'vote' : room.poll.stage === 'open' ? 'count' : 'reveal');
 $('recountBtn').onclick = () => act('count');
 
@@ -364,7 +394,7 @@ function markOf(id) {
     if (report.guard === id) marks.push('geschützt');
     if (report.heal && report.victim === id) marks.push('geheilt');
     if (report.poison === id) marks.push('vergiftet');
-  } else if (room.partner === id) marks.push('verliebt');
+  } else if (room.pair ? room.pair.includes(id) : room.partner === id) marks.push('verliebt');
   return marks.join(' · ');
 }
 
@@ -438,7 +468,12 @@ for (const role of ['werewolf', ...SPECIALS, 'villager']) {
     other: option('Reisst mit bei anderem Tod', number(), 'other', (el) => Number(el.value)) });
 }
 
+$('setDesign').onchange = () => act('config', { design: $('setDesign').value });
+$('setReveal').onchange = () => act('config', { reveal: $('setReveal').checked });
+
 function drawSettings({ settings: s, players, ready, dealt }) {
+  $('setDesign').value = s.design;
+  $('setReveal').checked = s.reveal;
   const village = players.length - 1;
   const chosen = s.wolves + SPECIALS.filter((r) => s.on[r]).length;
   const extra = chosen - village;
@@ -625,7 +660,7 @@ function make(tag, cls, parent) {
 function makeEmpty() {
   const el = make('div', 'seat empty', $('grid'));
   make('div', 'screen', el);
-  make('div', 'frame', el).innerHTML = frameSvg('unknown');
+  make('div', 'frame', el).innerHTML = frameSvg('unknown', room.design);
   make('div', 'name', el).textContent = 'Freier Platz';
   return el;
 }
@@ -641,6 +676,7 @@ function getSeat(id) {
   const audio = make('audio', '', el);
   audio.autoplay = true;
   const frame = make('div', 'frame', el);
+  const items = make('div', 'items', el);
   const role = make('button', 'role', el); // das eigene Schild öffnet die Rollenkarte
   role.onclick = () => showRole();
   // Vor dem Start ist das Schild für den Erzähler ein Dropdown.
@@ -648,7 +684,9 @@ function getSeat(id) {
   const roleSelect = make('select', 'role', drop);
   for (const key of ['villager', 'werewolf', ...SPECIALS]) roleSelect.add(new Option(ROLE_NAMES[key], key));
   roleSelect.onchange = () => act('role', { id, role: roleSelect.value });
-  const name = make('div', 'name', el);
+  const plate = make('div', 'name', el);
+  const name = make('span', '', plate);
+  const muteIcons = make('i', 'mutes', plate); // Mikrofon aus, Ton für mich aus
   const state = make('div', 'state', el);
   const mark = make('div', 'mark', el);
   const pickBtn = make('button', 'pick', el);
@@ -671,10 +709,11 @@ function getSeat(id) {
     muteBtn.classList.toggle('on', seat.muted);
     muteBtn.textContent = seat.muted ? 'Ton an' : 'Ton aus';
     audio.muted = seat.muted || seat.hidden;
+    showState(id);
   };
   for (const b of [role, pickBtn, wakeBtn, aliveBtn, narratorBtn, muteBtn]) b.type = 'button';
 
-  seat = { el, initial, video, audio, frame, role, name, state, drop, roleSelect, mark, pickBtn, wakeBtn, aliveBtn, narratorBtn, muteBtn, link: '', muted: false, hidden: false, shown: null, analyser: null, source: null, talkUntil: 0 };
+  seat = { el, initial, video, audio, frame, items, itemsKey: '', role, name, muteIcons, state, drop, roleSelect, mark, pickBtn, wakeBtn, aliveBtn, narratorBtn, muteBtn, link: '', muted: false, hidden: false, shown: null, analyser: null, source: null, talkUntil: 0 };
   seats.set(id, seat);
   return seat;
 }
@@ -691,10 +730,12 @@ function updateSeat(p, isNarrator, inGame) {
   seat.hidden = hiddenFromMe(p);
   el.classList.toggle('asleep', seat.hidden);
   seat.audio.muted = seat.muted || seat.hidden;
-  if (seat.shown !== el.dataset.role) {
-    seat.shown = el.dataset.role;
-    seat.frame.innerHTML = frameSvg(seat.shown);
+  const look = `${el.dataset.role} ${room.design}`;
+  if (seat.shown !== look) {
+    seat.shown = look;
+    seat.frame.innerHTML = frameSvg(el.dataset.role, room.design);
   }
+  drawItems(seat, p);
   seat.role.textContent = roleName(p.role) ?? (inGame ? 'Unbekannt' : '');
   seat.name.textContent = p.name;
   seat.initial.textContent = p.name[0].toUpperCase();
@@ -736,9 +777,30 @@ function updateSeat(p, isNarrator, inGame) {
   showState(p.id);
 }
 
+// Volle oder leere Gegenstände am linken Rand. Den Tipp dazu bekommt nur, wem sie gehören.
+function drawItems(seat, p) {
+  const key = JSON.stringify([p.items, room.design, p.id === myId]);
+  if (seat.itemsKey === key) return;
+  seat.itemsKey = key;
+  seat.items.replaceChildren(...Object.entries(p.items ?? {}).map(([item, full]) => {
+    const el = make('div', 'item');
+    el.dataset.item = item;
+    el.classList.toggle('used', !full);
+    el.innerHTML = itemSvg(item, full, room.design);
+    el.role = 'img';
+    el.ariaLabel = `${ITEMS[item]} ${full ? '1/1' : '0/1'}`;
+    if (p.id === myId) {
+      el.tabIndex = 0;
+      make('span', 'tip', el).textContent = el.ariaLabel;
+    }
+    return el;
+  }));
+}
+
 function showState(id) {
   const p = player(id), seat = seats.get(id);
-  if (p && seat) seat.state.textContent = !p.online ? 'getrennt' : seat.hidden && room.phase === 'night' ? (room.task?.can.includes(id) ? '' : 'schläft') : p.bot ? 'Bot' : seat.link || (p.mic ? '' : 'stumm');
+  if (p && seat) seat.muteIcons.innerHTML = seat.hidden || p.bot ? '' : (p.online && !p.mic ? MIC_OFF : '') + (seat.muted ? SOUND_OFF : '');
+  if (p && seat) seat.state.textContent = !p.online ? 'getrennt' : seat.hidden && room.phase === 'night' ? (room.task?.can.includes(id) ? '' : 'schläft') : p.bot ? 'Bot' : seat.link;
 }
 
 function attachTrack(id, track) {
@@ -852,6 +914,7 @@ $('phaseBtn').onclick = () => act('phase');
 let endTimer = 0;
 $('endBtn').onclick = () => { // zweiter Klick bestätigt
   clearTimeout(endTimer);
+  if (room.won) { act('end'); return; }
   if ($('endBtn').classList.toggle('sure')) {
     $('endBtn').textContent = 'Wirklich beenden?';
     endTimer = setTimeout(resetEnd, 3000);

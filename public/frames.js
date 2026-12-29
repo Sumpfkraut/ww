@@ -1,9 +1,14 @@
+import { FRAMES as DARK } from './finster.js';
+
 // Gezeichnete Rahmen pro Rolle. Alle liegen in einem Feld von 480 x 270 über dem Webcam-Bild.
 
 export const ROLE_NAMES = {
   narrator: 'Erzähler', villager: 'Dorfbewohner', werewolf: 'Werwolf',
   seer: 'Seherin', witch: 'Hexe', hunter: 'Jäger', cupid: 'Amor', doctor: 'Arzt',
 };
+
+// Verbrauchsgegenstände, je einmal einsetzbar
+export const ITEMS = { heal: 'Heiltrank', poison: 'Gifttrank', shot: 'Schuss', arrow: 'Liebespfeil' };
 
 const W = 480, H = 270;
 const flip = (s) => `${s}<g transform="translate(${W} 0) scale(-1 1)">${s}</g>`;
@@ -76,13 +81,13 @@ const FRAMES = {
     + at(8, H - 14, card('#5a54d6', starSign), -10) + at(W - 8, H - 14, card('#4a7be8', moonSign), 10),
   witch: () => border('#3a2163', 13) + border('#7d4cc4', 8) + border('#8edb4a', 2, -5)
     + [150, 330].map((x) => at(x, H, starSign, 0, 0.9)).join('')
-    + at(16, 4, witchHat, -14, 1.05) + at(W - 6, 62, flask('#e2434b'), 8, 0.95) + at(6, H - 34, flask('#58c13c'), -8, 0.95),
+    + at(16, 4, witchHat, -14, 1.05) + at(W - 4, 120, starSign, 0, 1.3) + at(W - 4, 170, starSign, 0, 0.8) + at(W - 14, H - 12, card('#4c2c80', moonSign), 10, 0.9),
   hunter: () => border('#26451f', 14) + border('#4c7a37', 9) + border('#c9a25e', 2, -4)
-    + flip(at(16, 12, antler, -12) + at(4, 118, leaf, 12) + at(-2, 148, leaf, -28, 0.8) + at(120, 0, leaf, 90, 0.8))
-    + at(W - 10, H - 14, target) + at(10, H - 14, leaf, 40),
+    + flip(at(16, 12, antler, -12) + at(120, 0, leaf, 90, 0.8))
+    + at(W - 4, 118, leaf, -12) + at(W + 2, 148, leaf, 28, 0.8) + at(W - 10, H - 14, leaf, -40),
   cupid: () => border('#d9467c', 12) + border('#ffb3cd', 6) + border('#fff', 2, -4)
     + flip(at(4, 22, wing)) + [110, W - 110].map((x) => at(x, 0, heart('#e2467c'), 0, 0.8)).join('')
-    + at(6, 180, heart('#ff7aa5'), -15) + at(W - 4, 170, heart('#e2467c'), 15) + at(W - 62, H, arrow, -8, 0.9) + at(70, H, heart('#ff7aa5'), 0, 0.7),
+    + at(W - 4, 130, heart('#ff7aa5'), -12, 0.8) + at(W - 4, 180, heart('#e2467c'), 15) + [70, W - 70].map((x) => at(x, H, heart('#ff7aa5'), 0, 0.7)).join(''),
   custom1: () => border('#7a3d12', 14) + border('#e08a2c', 9) + border('#ffe3a6', 2, -4)
     + flip(at(8, 10, star) + at(4, 135, diamond, 0, 1.5) + at(10, H - 8, star, 20, 0.7)) + at(110, 0, diamond) + at(W - 110, 0, diamond)
     + at(110, H, diamond) + at(W - 110, H, diamond),
@@ -94,7 +99,32 @@ const FRAMES = {
     + flip(at(2, 120, banner)) + flip(at(24, H - 8, books)),
 };
 
-export function frameSvg(role) {
+const svg = (box, s) => `<svg viewBox="${box}" aria-hidden="true">${s}</svg>`;
+const GLASS = 'M-6 -24h12v13l11 21a7 7 0 0 1 -6 10h-22a7 7 0 0 1 -6 -10l11 -21z';
+const ITEM_ART = {
+  heal: (full) => svg('-19 -31 38 53', full ? flask('#58c13c') : emptyFlask),
+  poison: (full) => svg('-19 -31 38 53', full ? flask('#e2434b') : emptyFlask),
+  shot: (full) => svg('-19 -19 38 38', full ? target : '<circle r="15" fill="#fff" fill-opacity=".25" stroke="#8c8794" stroke-width="3" stroke-dasharray="6 5"/>'),
+  arrow: (full) => svg('-11 -56 22 110', at(0, 0, full ? arrow : '<path d="M-44 0H40M36 -9L54 0L36 9zM-50 -8l12 8l-12 8M-41 -8l12 8l-12 8" fill="none" stroke="#fff" stroke-width="5"/><path d="M-44 0H40M36 -9L54 0L36 9zM-50 -8l12 8l-12 8M-41 -8l12 8l-12 8" fill="none" stroke="#8c8794" stroke-width="2.5" stroke-dasharray="6 4"/>', -90)),
+};
+const emptyFlask = `<path d="${GLASS}" fill="#e9f3ff" fill-opacity=".35" stroke="#8c8794" stroke-width="2.5"/><path d="M-9 -26h18" stroke="#8c8794" stroke-width="4"/><path d="M-9 12l6 -13" stroke="#fff" stroke-opacity=".7" stroke-width="2.5" stroke-linecap="round"/>`;
+
+// Leuchtende Fläschchen mit Eisenfassung
+const vial = (light, dark) => `<path d="M-5 -20h10v8q12 6 12 18q0 14 -17 14t-17 -14q0 -12 12 -18z" fill="${dark ?? '#0c0b0b'}" stroke="#8d7443" stroke-width="2"/>${dark ? `<path d="M-14 4q14 -7 28 0q0 13 -14 13t-14 -13z" fill="${light}"/><path d="M-9 -4q-4 5 -2 12" stroke="#fff" stroke-opacity=".75" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="4" cy="9" r="2" fill="#fff" fill-opacity=".6"/>` : '<path d="M-10 -3q-3 5 -1 11" stroke="#6f685a" stroke-width="2" fill="none"/>'}<path d="M-8 -27h16l-2 8h-12zM-4 -27l4 -5l4 5z" fill="#2d2822" stroke="#8d7443" stroke-width="1.5"/>`;
+const DARK_ART = {
+  heal: (full) => svg('-19 -33 38 55', full ? vial('#79dc34', '#1c4a10') : vial()),
+  poison: (full) => svg('-19 -33 38 55', full ? vial('#f0281c', '#570a0a') : vial()),
+  shot: (full) => svg('-19 -19 38 38', full
+    ? '<circle r="15" fill="#1a0c0a" stroke="#a3201a" stroke-width="4"/><circle r="7" fill="none" stroke="#a3201a" stroke-width="2.5"/><path d="M0 -18V-9M0 18V9M-18 0H-9M18 0H9" stroke="#d8c89c" stroke-width="2.5"/><circle r="2.5" fill="#ff4a2c"/>'
+    : '<circle r="15" fill="#0c0b0b" stroke="#4d4537" stroke-width="3" stroke-dasharray="6 5"/>'),
+  arrow: (full) => svg('-11 -56 22 110', at(0, 0, full
+    ? '<path d="M-44 0H40" stroke="#6c5231" stroke-width="4.5"/><path d="M34 -10L55 0L34 10L39 0z" fill="#c22440" stroke="#2a0509" stroke-width="1.5"/><path d="M-52 -9l13 9l-13 9M-42 -9l13 9l-13 9" fill="none" stroke="#8f3a4c" stroke-width="4"/>'
+    : '<path d="M-44 0H40M36 -9L54 0L36 9zM-50 -8l12 8l-12 8" fill="none" stroke="#5d5341" stroke-width="2.5" stroke-dasharray="6 4"/>', -90)),
+};
+export const itemSvg = (item, full, design) => (design === 'finster' ? DARK_ART : ITEM_ART)[item](full);
+
+export function frameSvg(role, design) {
   if (role === 'custom2') role = 'custom1';
+  if (design === 'finster') return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${(DARK[role] ?? DARK.unknown)()}</svg>`;
   return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${(FRAMES[role] ?? FRAMES.unknown)()}</svg>`;
 }

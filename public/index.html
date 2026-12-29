@@ -6,8 +6,9 @@
 <title>Werwolf</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='16' fill='%23273469'/><path d='M5 5l7 5h8l7-5-1 12-10 11L6 17z' fill='%23fff'/><path d='M10 15l4 2-3 1zM22 15l-4 2 3 1z' fill='%23c8323c'/></svg>">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="finster.css">
 </head>
-<body data-phase="lobby">
+<body data-phase="lobby" data-design="maerchen">
 
 <div id="sky" aria-hidden="true">
   <div class="night"></div>
@@ -19,12 +20,14 @@
     <g class="far"><use href="#cloud" x="-60" y="380"/><use href="#cloud" transform="translate(1130 210) scale(1.5)"/><use href="#cloud" transform="translate(120 230) scale(.7)"/></g>
     <g class="near"><use href="#cloud" transform="translate(-160 560) scale(1.9)"/><use href="#cloud" transform="translate(1180 470) scale(1.8)"/><use href="#cloud" transform="translate(420 740) scale(2.4)"/><use href="#cloud" transform="translate(-60 790) scale(1.9)"/><use href="#cloud" transform="translate(1160 780) scale(2.1)"/></g>
   </svg>
+  <div id="scene"></div>
 </div>
 
 <header>
   <h1>
     <svg class="moonmark" viewBox="0 0 60 60" aria-hidden="true"><path d="M38 4a27 27 0 1 0 18 38A23 23 0 0 1 38 4z"/></svg>
     <span>Werwolf</span>
+    <i id="title"></i>
     <svg class="wolfmark" viewBox="0 0 60 60" aria-hidden="true"><path fill-rule="evenodd" d="M4 2l15 11h22L56 2l1 22-5 6 5 4-8 4 1 6-8 1-12 13-12-13-8-1 1-6-8-4 5-4-5-6zM15 27l11 7-9 2zM45 27l-11 7 9 2zM26 45h8l-4 5z"/></svg>
   </h1>
   <p id="status" role="status"></p>
@@ -55,7 +58,7 @@
   <div id="card" role="status" hidden></div>
   <footer id="foot">
     <p id="hint" role="status"></p>
-    <div id="task" role="status" hidden><span id="taskText"></span><button type="button" id="healBtn" hidden></button><button type="button" id="doneBtn" hidden></button></div>
+    <div id="task" role="status" hidden><span id="taskText"></span><button type="button" id="healBtn" hidden></button><button type="button" id="doneBtn" hidden></button><button type="button" class="primary" id="winBtn" hidden>Sieg bestätigen</button><button type="button" id="goonBtn" hidden>Weiterspielen</button></div>
     <div class="bar">
       <button type="button" id="micBtn" aria-pressed="false">Mikrofon</button>
       <button type="button" id="camBtn" aria-pressed="false">Kamera</button>
@@ -83,6 +86,10 @@
     <tbody id="setRows"></tbody>
   </table>
   <p class="note">Die Seherin erfährt nur die Gesinnung einer Person, nie die Rolle.</p>
+  <div class="more">
+    <label>Design <select id="setDesign"><option value="maerchen">Märchendorf</option><option value="finster">Finsterwald</option></select></label>
+    <label>Rollen am Ende aufdecken <input type="checkbox" id="setReveal"></label>
+  </div>
   <p id="setNote" class="note" role="status"></p>
   <div class="bar">
     <button type="button" id="setClose">Schliessen</button>
