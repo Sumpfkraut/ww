@@ -509,6 +509,7 @@ test('Zuschauer: nur mit Link, höchstens 2, ohne Rollen und ohne Aktionen', () 
   const g = game(...ALL);
   const { room, n, p, tell, wake } = g;
   const code = room.watchCode;
+  room.settings.watch = 'sleep';
   assert.equal(room.watch({ code: 'falsch', token: 'z' }), 'watchlink');
   const z = room.watch({ code, token: 'z1' }); // auch bei laufender Partie
   room.watch({ code, token: 'z2' });
@@ -530,8 +531,9 @@ test('Zuschauer: nur mit Link, höchstens 2, ohne Rollen und ohne Aktionen', () 
 test('Zuschauer: sehen auf Wunsch alles, nur vor dem Start umstellbar', () => {
   const { room, players: [n] } = fill(9);
   const set = (watch) => room.act(n.id, { do: 'config', watch });
-  assert.equal(room.settings.watch, 'sleep');
+  assert.equal(room.settings.watch, 'all');
   assert.equal(set('x'), false);
+  assert.equal(set('sleep'), true);
   assert.equal(set('all'), true);
   const z = room.watch({ code: room.watchCode, token: 'z' });
   room.act(n.id, { do: 'ready' }); room.act(n.id, { do: 'deal' }); room.act(n.id, { do: 'start' });
@@ -541,4 +543,50 @@ test('Zuschauer: sehen auf Wunsch alles, nur vor dem Start umstellbar', () => {
   assert.ok(v.players.every((x) => x.role));
   assert.ok(v.players.some((x) => x.awake));
   assert.ok(v.report && !v.settings && !v.watchCode && !v.task);
+});
+
+test('Taube: eine Person pro Nacht, sofort gültig, Fleck für andere erst am Morgen', () => {
+  const g = game('werewolf', 'dove', 'seer', 'villager', 'villager', 'villager');
+  const { room, n, p, tell, wake } = g;
+  const spots = (who) => room.view(who).players.filter((x) => x.splat).map((x) => x.id);
+  tell('phase');
+  assert.equal(g.pick(p[1], p[2]), false); // schläft noch
+  wake('dove');
+  assert.equal(g.pick(p[1], p[1]), false);
+  assert.equal(g.pick(p[1], n), false);
+  assert.equal(g.pick(p[1], p[2]), true);
+  assert.equal(g.pick(p[1], p[3]), false); // eine Wahl pro Nacht
+  assert.deepEqual([spots(p[1]), spots(n), spots(p[2]), spots(p[3])], [[p[2].id], [p[2].id], [], []]);
+  tell('phase');
+  assert.deepEqual([spots(p[2]), spots(p[3])], [[p[2].id], [p[2].id]]);
+  banish(g, 5); tell('phase'); wake('dove');
+  assert.deepEqual(spots(p[3]), [p[2].id]); // alte Flecken bleiben
+  assert.equal(g.pick(p[1], p[2]), false); // schon getroffen
+});
+
+test('Taube: gewinnt, sobald alle anderen Lebenden getroffen sind', () => {
+  const g = game('werewolf', 'dove', 'seer', 'villager', 'villager', 'villager');
+  const { room, p, tell } = g;
+  tell('phase'); g.wake('dove'); g.pick(p[1], p[0]); tell('phase');
+  assert.equal(room.winner(), null);
+  banish(g, 5); tell('phase'); g.wake('dove'); g.pick(p[1], p[2]); tell('phase');
+  out(g, 3);
+  assert.equal(room.winner(), null);
+  out(g, 4); // übrig: Werwolf, Seherin, Taube
+  assert.equal(room.winner(), 'dove');
+  assert.equal(tell('goon'), true);
+  assert.equal(room.winner(), null);
+  out(g, 0);
+  assert.equal(room.winner(), 'village');
+
+  const dead = game('werewolf', 'dove', 'seer', 'villager', 'villager', 'villager');
+  dead.p.forEach((x) => dead.room.hit.add(x.key));
+  dead.tell('phase'); dead.tell('phase'); out(dead, 1);
+  assert.equal(dead.room.winner(), null); // eine ausgeschiedene Taube gewinnt nicht
+});
+
+test('Taube: standardmässig aus, Gesinnung fest gut', () => {
+  const { room, players: [n] } = fill(9);
+  assert.deepEqual([room.settings.on.dove, room.settings.side.dove], [false, 'good']);
+  assert.equal(room.act(n.id, { do: 'config', role: 'dove', side: 'evil' }), false);
 });
