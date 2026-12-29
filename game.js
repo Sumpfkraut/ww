@@ -6,6 +6,8 @@ export const MAX_WATCHERS = 2; // jeder Zuschauer kostet alle Spieler Upload
 export const MAX_WOLVES = 4;
 export const MAX_DRAG = 3; // so viele darf eine eigene Rolle höchstens mitreissen oder nachts wählen
 export const CUSTOM = ['custom1', 'custom2']; // vom Erzähler benannt
+// Zeichen für eigene Rollen, das erste ist Standard. Gezeichnet sind sie in public/frames.js.
+export const ICONS = ['star', 'crown', 'key', 'daggers', 'mug', 'purse', 'dice', 'bell', 'hood', 'snake', 'scythe', 'priest', 'carrier', 'jet', 'ghost'];
 export const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor', 'fool', 'dove', 'goethe', 'mayor', 'croc', ...CUSTOM]; // je höchstens einmal
 // In dieser Reihenfolge weckt der Erzähler.
 const WAKE_ORDER = ['cupid', 'lovers', 'seer', 'doctor', 'goethe', ...CUSTOM, 'werewolf', 'witch', 'dove'];
@@ -28,7 +30,7 @@ const defaults = () => ({
   side: { villager: 'good', werewolf: 'evil', seer: 'good', witch: 'good', hunter: 'good', cupid: 'neutral', doctor: 'good', fool: 'good', dove: 'evil', goethe: 'good', mayor: 'good', croc: 'good', custom1: 'neutral', custom2: 'neutral' },
   // voted / other: wie viele die Rolle mitreissen darf, wenn sie verbannt wird bzw. anders stirbt
   // picks: wie viele sie wählen darf, wenn sie nachts erwacht. Was das bewirkt, entscheidet der Erzähler.
-  custom: Object.fromEntries(CUSTOM.map((r) => [r, { name: '', rules: '', wakes: false, picks: 0, voted: 0, other: 0 }])),
+  custom: Object.fromEntries(CUSTOM.map((r) => [r, { name: '', rules: '', icon: ICONS[0], wakes: false, picks: 0, voted: 0, other: 0 }])),
 });
 
 function shuffle(list) {
@@ -288,7 +290,7 @@ export class Room {
     return false;
   }
 
-  configure({ wolves, role, on, side, name, rules, wakes, picks, voted, other, design, reveal, watch, seats, preset }) {
+  configure({ wolves, role, on, side, name, rules, icon, wakes, picks, voted, other, design, reveal, watch, seats, preset }) {
     const s = this.settings;
     if (preset !== undefined) return this.load(preset);
     if (seats !== undefined) { // nur bei offenem Raum, Bots machen Platz, Leute nicht
@@ -322,6 +324,11 @@ export class Room {
     if (rules !== undefined) {
       if (!own || typeof rules !== 'string') return false;
       own.rules = rules.replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, MAX_RULES);
+      return true;
+    }
+    if (icon !== undefined) {
+      if (!own || !ICONS.includes(icon)) return false;
+      own.icon = icon;
       return true;
     }
     if (wakes !== undefined) {
@@ -372,7 +379,7 @@ export class Room {
     if (Number.isInteger(from.seats)) this.configure({ seats: Math.max(from.seats, this.people) });
     const { design, reveal, watch, wolves } = from;
     for (const one of [{ design }, { reveal }, { watch }, { wolves }]) this.configure(one);
-    for (const role of CUSTOM) for (const key of ['name', 'rules', 'wakes', 'picks', 'voted', 'other']) this.configure({ role, [key]: from.custom?.[role]?.[key] });
+    for (const role of CUSTOM) for (const key of ['name', 'rules', 'icon', 'wakes', 'picks', 'voted', 'other']) this.configure({ role, [key]: from.custom?.[role]?.[key] });
     for (const role of SPECIALS) {
       this.configure({ role, side: from.side?.[role] });
       this.configure({ role, on: from.on?.[role] });
