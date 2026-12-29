@@ -378,3 +378,98 @@ test('Erzähler kann Mitreissen beenden, wenn niemand reagiert', () => {
   assert.equal(tell('done'), true);
   assert.equal(tell('vote'), true);
 });
+
+const out = (g, ...list) => list.forEach((i) => g.tell('alive', { id: g.p[i].id }));
+
+test('Sieg: Dorf, Werwölfe und niemand, erst nach Bestätigung für alle sichtbar', () => {
+  const g = game('werewolf', 'seer', 'villager', 'villager', 'villager', 'villager');
+  const { room, n, p, tell, pick } = g;
+  assert.equal(tell('win'), false);
+  assert.equal(room.view(n).report.win, null);
+  out(g, 0);
+  assert.equal(room.view(n).report.win, 'village');
+  assert.ok(!JSON.stringify(room.view(p[1])).includes('village'));
+  assert.equal(room.act(p[1].id, { do: 'win' }), false);
+  assert.equal(tell('win'), true);
+  assert.equal(room.view(p[1]).won, 'village');
+  assert.deepEqual(room.view(p[1]).players.map((x) => x.role), ['narrator', 'werewolf', 'seer', 'villager', 'villager', 'villager', 'villager']);
+  assert.equal(tell('phase'), false); // vorbei
+  assert.equal(pick(p[1], p[2]), false);
+  assert.equal(tell('end'), true);
+  assert.equal(room.won, null);
+
+  const w = game('werewolf', 'seer', 'villager', 'villager', 'villager', 'villager');
+  out(w, 1, 2, 3);
+  assert.equal(w.room.winner(), null);
+  out(w, 4);
+  assert.equal(w.room.winner(), 'wolves');
+  out(w, 0, 5);
+  assert.equal(w.room.winner(), 'none');
+});
+
+test('Sieg: Weiterspielen gilt, bis wieder jemand ausscheidet', () => {
+  const g = game('werewolf', 'seer', 'villager', 'villager', 'villager', 'villager');
+  out(g, 1, 2, 3, 4);
+  assert.equal(g.tell('goon'), true);
+  assert.equal(g.room.winner(), null);
+  assert.equal(g.tell('win'), false);
+  assert.equal(g.tell('phase'), true);
+  g.tell('phase'); out(g, 5);
+  assert.equal(g.room.winner(), 'wolves');
+});
+
+test('Sieg: gemischtes Liebespaar geht vor, Jäger wählt zuerst, böse eigene Rolle zählt mit', () => {
+  const g = game('werewolf', 'villager', 'hunter', 'villager', 'villager', 'villager');
+  g.room.lovers = [g.p[0].key, g.p[1].key];
+  out(g, 3, 4, 2);
+  assert.equal(g.room.winner(), null); // Jäger darf noch
+  g.pick(g.p[2], g.p[5]);
+  assert.equal(g.room.winner(), 'lovers');
+  g.tell('win');
+  assert.deepEqual(g.room.view(g.p[3]).pair, [g.p[0].id, g.p[1].id]);
+
+  const e = game('werewolf', 'custom1', 'villager', 'villager', 'villager', 'villager');
+  e.room.settings.side.custom1 = 'evil';
+  out(e, 0);
+  assert.equal(e.room.winner(), null);
+  out(e, 1);
+  assert.equal(e.room.winner(), 'village');
+});
+
+test('Aufdecken und Design: nur vor dem Start, Verteilung bleibt', () => {
+  const { room, players: [n, a] } = fill(8);
+  const set = (x) => room.act(n.id, { do: 'config', ...x });
+  room.act(n.id, { do: 'ready' }); room.act(n.id, { do: 'deal' });
+  for (const bad of [{ design: 'x' }, { reveal: 1 }]) assert.equal(set(bad), false);
+  assert.equal(room.settings.reveal, true);
+  assert.equal(set({ design: 'finster' }), true);
+  assert.equal(set({ reveal: false }), true);
+  assert.equal(room.dealt, true);
+  assert.equal(room.view(a).design, 'finster');
+  room.act(n.id, { do: 'start' });
+  assert.equal(set({ design: 'maerchen' }), false);
+  room.village.forEach((p) => { p.role = 'villager'; });
+  room.act(n.id, { do: 'alive', id: a.id }); room.act(n.id, { do: 'win' });
+  const v = room.view(a);
+  assert.equal(v.won, 'village');
+  assert.equal(v.players.filter((x) => x.role === 'villager').length, 1);
+  assert.equal(v.pair, undefined);
+});
+
+test('Gegenstände: nur für die Person selbst und den Erzähler, leer nach dem Einsatz', () => {
+  const g = game(...ALL);
+  const { room, n, p, tell, wake, pick } = g;
+  const items = (viewer, i) => room.view(viewer).players.find((x) => x.id === p[i].id).items;
+  assert.deepEqual([items(p[3], 3), items(p[4], 4), items(p[5], 5)], [{ heal: true, poison: true }, { shot: true }, { arrow: true }]);
+  assert.equal(items(p[7], 3), null);
+  assert.equal(items(p[7], 7), null);
+  tell('phase'); wake('cupid'); pick(p[5], p[6]); pick(p[5], p[7]); wake('lovers');
+  assert.deepEqual(items(p[5], 5), { arrow: false });
+  wake('witch'); pick(p[3], p[4]);
+  assert.deepEqual(items(n, 3), { heal: true, poison: true }); // noch widerrufbar
+  tell('phase');
+  assert.deepEqual(items(n, 3), { heal: true, poison: false });
+  assert.deepEqual(items(p[4], 4), { shot: true });
+  pick(p[4], p[0]);
+  assert.deepEqual(items(p[4], 4), { shot: false });
+});
