@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="finster.css">
 </head>
-<body data-phase="lobby" data-design="maerchen">
+<body data-phase="lobby" data-design="finster">
 
 <div id="sky" aria-hidden="true">
   <div class="night"></div>
@@ -48,7 +48,8 @@
       <label>Dein Name <input id="name" maxlength="16" required autocomplete="nickname"></label>
       <label>Raum <input id="room" maxlength="8" required autocomplete="off" pattern="[A-Za-z0-9]+" title="Nur Buchstaben und Zahlen"></label>
     </div>
-    <button class="primary" type="submit">Raum betreten</button>
+    <p id="watchText" hidden></p>
+    <button class="primary" type="submit" id="joinBtn">Raum betreten</button>
     <p id="joinError" class="error" role="alert"></p>
   </form>
 </main>
@@ -57,6 +58,7 @@
   <div id="grid"></div>
   <div id="card" role="status" hidden></div>
   <footer id="foot">
+    <p id="watching" hidden>Du schaust zu</p>
     <p id="hint" role="status"></p>
     <div id="task" role="status" hidden><span id="taskText"></span><button type="button" id="healBtn" hidden></button><button type="button" id="doneBtn" hidden></button><button type="button" class="primary" id="winBtn" hidden>Sieg bestätigen</button><button type="button" id="goonBtn" hidden>Weiterspielen</button></div>
     <div class="bar">
@@ -65,6 +67,7 @@
       <button type="button" id="linkBtn">Einladen</button>
       <span id="narratorBar" hidden>
         <span id="wakeBar" role="group" aria-label="Wecken" hidden>Wecken:</span>
+        <button type="button" id="watchBtn">Zuschauer 0</button>
         <button type="button" id="botBtn">Mit Bots füllen</button>
         <button type="button" id="setBtn">Einstellungen</button>
         <button type="button" class="primary" id="readyBtn">Raum bereit melden</button>
@@ -87,8 +90,9 @@
   </table>
   <p class="note">Die Seherin erfährt nur die Gesinnung einer Person, nie die Rolle.</p>
   <div class="more">
-    <label>Design <select id="setDesign"><option value="maerchen">Märchendorf</option><option value="finster">Finsterwald</option></select></label>
+    <label>Design <select id="setDesign"><option value="finster">Finsterwald</option><option value="maerchen">Märchendorf</option></select></label>
     <label>Rollen am Ende aufdecken <input type="checkbox" id="setReveal"></label>
+    <label>Zuschauer sehen <select id="setWatch"><option value="sleep">wie schlafende Spieler</option><option value="all">alles wie der Erzähler</option></select></label>
   </div>
   <p id="setNote" class="note" role="status"></p>
   <div class="bar">

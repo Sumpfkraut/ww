@@ -52,6 +52,9 @@ const saw = `<path d="M-38 -8H18V7L12 2L7 7L1 2L-4 7L-10 2L-15 7L-21 2L-26 7L-32
 const sigil = `<circle r="23" fill="#0f0b08" stroke="${BRONZE}" stroke-width="3"/><path d="M0 -20L12 16L-19 -6H19L-12 16z" fill="none" stroke="#e8801e" stroke-width="2.500" stroke-linejoin="round"/>`;
 const gargoyle = `<path d="M-14 32L-18 8L-44 16L-36 -2L-46 -18L-18 -10L-19 -32L-8 -22H8L19 -32L18 -10L46 -18L36 -2L44 16L18 8L14 32z" fill="url(#feIron)" stroke="${BRONZE}" stroke-width="2"/><path d="M-10 -11L-2 -7L-9 -4zM10 -11L2 -7L9 -4z" fill="#ff9a35"/><path d="M-8 4L-4 9L0 4L4 9L8 4" fill="none" stroke="${BONE}" stroke-width="2"/>`;
 const grimoire = `<path d="M-38 10L-30 -20H30L38 10z" fill="#3a1216" stroke="${EDGE}" stroke-width="2.500"/><path d="M-38 10H38V19H-38z" fill="#b5a37c" stroke="${EDGE}" stroke-width="2"/><path d="M-36 14H36" stroke="#6d5f42"/><path d="M-10 -14H10L12 4H-12z" fill="none" stroke="${BRONZE}" stroke-width="2"/><path d="M0 -12V2M-5 -7H5" stroke="${BRONZE}" stroke-width="2.500"/>`;
+const foolSkull = `<path d="M-20 -8Q-46 -14 -46 14Q-34 2 -22 6Q-22 -34 6 -46Q2 -26 12 -18Q32 -30 48 -8Q34 -8 22 4z" fill="#4a1530" stroke="${BRONZE}" stroke-width="2"/><path d="M-4 -4Q-8 -30 6 -46Q2 -26 12 -18Q32 -30 48 -8Q34 -8 22 4z" fill="#2d2340" stroke="${BRONZE}" stroke-width="2"/><circle cx="-46" cy="16" r="5" fill="#b08a3c" stroke="${EDGE}" stroke-width="1.5"/><circle cx="7" cy="-48" r="5" fill="#b08a3c" stroke="${EDGE}" stroke-width="1.5"/><circle cx="49" cy="-6" r="5" fill="#b08a3c" stroke="${EDGE}" stroke-width="1.5"/>${at(0, 22, skull, 0, 0.95)}<path d="M-9 33Q0 42 9 33" stroke="${EDGE}" stroke-width="2.5" fill="none"/>`;
+const marotte = `<path d="M0 58V-10" stroke="${EDGE}" stroke-width="9"/><path d="M0 58V-10" stroke="#5b4327" stroke-width="5"/><path d="M-16 -2L-20 16L-8 6L0 20L8 6L20 16L16 -2z" fill="#4a1530" stroke="${BRONZE}" stroke-width="1.5"/>${at(0, -14, skull, 0, 0.7)}`;
+const lozenge = '<path d="M0 -9L6 0L0 9L-6 0z" fill="#6d2a86" stroke="#8d7443" stroke-width="1.2"/>';
 const lantern = `<path d="M0 -36V-24M-11 -24H11L15 -14H-15zM-13 18H13L10 25H-10z" fill="url(#feIron)" stroke="${BRONZE}" stroke-width="2"/><path d="M-12 -14H12V18H-12z" fill="#30200c" stroke="${BRONZE}" stroke-width="2"/>${at(0, 8, flame)}<path d="M0 -14V18" stroke="${EDGE}" stroke-width="1.500"/>`;
 const pitchfork = `<path d="M0 60V-14M-13 -40V-18Q-13 -10 0 -10Q13 -10 13 -18V-40M0 -10V-44" fill="none" stroke="${EDGE}" stroke-width="8"/><path d="M0 60V-12" stroke="#5b4327" stroke-width="5"/><path d="M-13 -42V-18Q-13 -10 0 -10Q13 -10 13 -18V-42M0 -10V-46" fill="none" stroke="#8f9690" stroke-width="3.500"/>`;
 
@@ -69,6 +72,8 @@ export const FRAMES = {
   cupid: () => iron('#a13350') + flip(at(10, 18, tornWing, 0, 1.1)) + at(W, 132, pierced, 0, 1.05) + at(W - 14, H - 10, vine('#5d2a35'), 40, 0.6),
   custom1: () => iron('#c56a18') + flip(at(12, 12, gargoyle, 0, 0.85)) + at(0, 140, sigil) + at(W, 140, sigil) + flip(at(70, H, rune(RUNES[1], '#e8801e'))),
   doctor: () => iron('#23918d') + flip(at(12, 20, plague, 0, 0.9)) + at(W - 40, H, saw, -4) + at(0, 160, bone, 82, 0.9) + at(20, H - 8, skull, -8, 0.75),
+  fool: () => iron('#7c3398') + at(18, 14, foolSkull, -10, 0.95) + at(W, 140, marotte, 5, 1.05) + at(W - 14, H - 10, bone, -20, 0.7)
+    + [110, 145, 335, 370].map((x) => at(x, H, lozenge)).join('') + [90, 130, 170].map((y) => at(0, y, lozenge)).join(''),
   narrator: () => iron('#a6803a') + at(44, H - 2, grimoire) + at(W - 20, H - 14, skull + eyes('#ffb648'), 6) + at(W - 58, H + 6, candle(36))
     + at(8, 84, candle(30)) + at(W - 8, 84, candle(30)),
 };

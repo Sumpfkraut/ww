@@ -1,5 +1,5 @@
 import { Mesh } from './rtc.js';
-import { frameSvg, itemSvg, ITEMS, ROLE_NAMES } from './frames.js';
+import { frameSvg, itemSvg, ITEMS, ROLE_NAMES, SIGNS } from './frames.js';
 import { SCENE, title } from './finster.js';
 
 const $ = (id) => document.getElementById(id);
@@ -12,15 +12,19 @@ const ROLE_HELP = {
   cupid: 'In der ersten Nacht verkuppelst du zwei Personen. Stirbt eine davon, stirbt auch die andere.',
   custom1: 'Deine Aufgabe erklärt dir der Erzähler.',
   custom2: 'Deine Aufgabe erklärt dir der Erzähler.',
+  fool: 'Du gewinnst allein, wenn dich das Dorf in der ersten Abstimmung verbannt. Danach zählst du als gewöhnlicher Dorfbewohner.',
   doctor: 'Jede Nacht schützt du eine Person vor den Werwölfen, aber nie zweimal nacheinander dieselbe.',
 };
 const SIDES = { good: 'Gut', evil: 'Böse', neutral: 'Neutral' };
 const CUSTOM = ['custom1', 'custom2'];
-const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor', ...CUSTOM];
+const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor', 'fool', ...CUSTOM];
 // Eigene Rollen haben einen Namen vom Erzähler. Spieler kennen bis zum Aufdecken nur den der eigenen Rolle.
 const roleName = (role) => (CUSTOM.includes(role) ? room?.settings?.custom[role].name || room?.customNames?.[role] || room?.custom?.name : ROLE_NAMES[role]);
 const PICK = { werewolf: 'Opfer', seer: 'Prüfen', witch: 'Vergiften', doctor: 'Schützen', cupid: 'Verlieben', drag: 'Mitreissen', vote: 'Verbannen', banish: 'Verbannen' };
+// Zeichen auf den Auswahlknöpfen. Tränke und Zielscheibe sind dieselben Bilder wie am Rahmen.
+const PICK_ICON = { werewolf: 'claw', seer: 'eye', witch: 'poison', doctor: 'shield', cupid: 'heart', drag: 'shot', vote: 'gavel', banish: 'gavel' };
 const WON = {
+  fool: ['Der Narr gewinnt', 'Das Dorf hat ihn in der ersten Abstimmung verbannt.'],
   village: ['Das Dorf gewinnt', 'Alle Werwölfe sind ausgeschieden.'],
   wolves: ['Die Werwölfe gewinnen', 'Das Dorf kann sie nicht mehr überstimmen.'],
   lovers: ['Das Liebespaar gewinnt', 'Nur diese beiden haben überlebt.'],
@@ -66,6 +70,18 @@ $('name').value = localStorage.getItem('name') ?? '';
 // Erkennt dich nach einem Neuladen wieder, damit du Platz und Rolle behältst.
 const token = sessionStorage.getItem('token') ?? crypto.randomUUID();
 sessionStorage.setItem('token', token);
+
+// Wer den Zuschauer-Link öffnet, braucht weder Namen noch Kamera.
+const WATCH = params.get('zuschauer');
+if (WATCH) {
+  document.querySelector('.preview').hidden = document.querySelector('.fields').hidden = true;
+  $('name').required = $('room').required = false;
+  $('watchText').hidden = $('watching').hidden = false;
+  $('watchText').textContent = `Du schaust im Raum ${$('room').value} zu. Kamera und Mikrofon brauchst du nicht.`;
+  $('joinBtn').textContent = 'Zuschauen';
+  document.querySelector('#foot .bar').hidden = true;
+  $('lostText').textContent = 'Die Verbindung zum Raum ist abgebrochen.';
+}
 
 function randomCode() {
   const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -122,8 +138,8 @@ $('joinForm').onsubmit = (e) => {
   e.preventDefault();
   $('joinError').textContent = '';
   const name = $('name').value.trim();
-  if (!name) { $('joinError').textContent = 'Gib einen Namen ein.'; return; }
-  localStorage.setItem('name', name);
+  if (!name && !WATCH) { $('joinError').textContent = 'Gib einen Namen ein.'; return; }
+  if (!WATCH) localStorage.setItem('name', name);
   // Der Klick erlaubt dem Browser die Tonausgabe.
   audioCtx ??= new (window.AudioContext || window.webkitAudioContext)();
   audioCtx.resume();
@@ -135,7 +151,7 @@ $('joinForm').onsubmit = (e) => {
 function connect(name, code) {
   ws?.close();
   const socket = ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
-  socket.onopen = () => send({ t: 'join', name, room: code, token, mic: micOn, cam: !!cam });
+  socket.onopen = () => send(WATCH ? { t: 'join', room: code, token, watch: WATCH } : { t: 'join', name, room: code, token, mic: micOn, cam: !!cam });
   socket.onmessage = (e) => { if (socket === ws) handle(JSON.parse(e.data)); };
   socket.onclose = () => {
     if (socket !== ws) return;
@@ -159,12 +175,16 @@ setInterval(() => send({ t: 'ping' }), 60_000);
 function handle(msg) {
   switch (msg.t) {
     case 'refused':
-      $('joinError').textContent = msg.why === 'locked'
-        ? 'Dieser Raum ist bereit gemeldet und nimmt niemanden mehr auf. Der Erzähler kann ihn wieder öffnen.'
-        : 'Dieser Raum ist voll. Wähle einen anderen Raum.';
+      $('joinError').textContent = {
+        locked: 'Dieser Raum ist bereit gemeldet und nimmt niemanden mehr auf. Der Erzähler kann ihn wieder öffnen.',
+        full: 'Dieser Raum ist voll. Wähle einen anderen Raum.',
+        watchfull: 'Es schauen schon zwei Personen zu, mehr sind nicht möglich.',
+        watchlink: 'Dieser Zuschauer-Link gilt nicht mehr. Lass dir vom Erzähler einen neuen schicken.',
+      }[msg.why];
       break;
     case 'welcome': enter(msg); break;
     case 'room': updateRoom(msg); break;
+    case 'gone': mesh.close(msg.id); break; // Zuschauer ist weg
     case 'sig': mesh.receive(msg.from, msg.data); break;
   }
 }
@@ -172,7 +192,7 @@ function handle(msg) {
 function enter(msg) {
   myId = msg.id;
   shareBase = msg.share ?? location.origin;
-  history.replaceState(null, '', `?raum=${msg.room}`);
+  history.replaceState(null, '', `?raum=${msg.room}${WATCH ? `&zuschauer=${WATCH}` : ''}`);
   $('preview').srcObject = null;
   $('landing').hidden = true;
   $('game').hidden = false;
@@ -227,6 +247,7 @@ function updateRoom(msg) {
   const count = msg.players.length;
   const missing = msg.min - count;
   $('narratorBar').hidden = !isNarrator;
+  if (isNarrator) drawWatchers();
   $('readyBtn').hidden = inGame;
   $('readyBtn').disabled = !msg.ready && missing > 0;
   $('readyBtn').textContent = msg.ready ? 'Raum wieder öffnen' : 'Raum bereit melden';
@@ -280,11 +301,11 @@ function updateRoom(msg) {
   const awake = msg.players.filter((p) => p.awake).map((p) => p.name);
   let text;
   if (night) {
-    text = `Nacht ${msg.round}: ` + (isNarrator
+    text = `Nacht ${msg.round}: ` + (isNarrator || WATCH
       ? (awake.length ? `Wach: ${awake.join(', ')}` : 'Das Dorf schläft')
       : !me?.alive ? 'Du bist ausgeschieden' : me.awake ? 'Du bist wach' : 'Du schläfst');
   } else if (msg.won) text = `${WON[msg.won][0]}. Die Partie ist zu Ende.`;
-  else if (inGame && msg.round === 0) text = 'Das Spiel beginnt. ' + (isNarrator ? 'Läute die Nacht ein, sobald alle ihre Rolle kennen.' : 'Merk dir deine Rolle.');
+  else if (inGame && msg.round === 0) text = 'Das Spiel beginnt. ' + (isNarrator ? 'Läute die Nacht ein, sobald alle ihre Rolle kennen.' : WATCH ? '' : 'Merk dir deine Rolle.');
   else if (inGame) text = dayText(msg, names);
   else if (msg.dealt) text = 'Rollen verteilt, nur du siehst sie. Klicke auf ein Rollenschild, um es zu ändern.';
   else if (msg.ready) text = `Raum bereit mit ${count} Personen. ` + (isNarrator ? 'Du kannst die Rollen verteilen.' : `${boss} verteilt die Rollen.`);
@@ -294,12 +315,16 @@ function updateRoom(msg) {
   $('status').textContent = text;
 
   const seen = msg.task?.seen;
-  if (!inGame || (isNarrator && cardKind !== 'won') || (cardKind === 'seen' && !seen)) hideCard();
+  if (!inGame || (WATCH && !msg.won) || (isNarrator && cardKind !== 'won') || (cardKind === 'seen' && !seen)) hideCard();
   if (inGame && !isNarrator && me?.role !== oldRole && ROLE_HELP[me?.role]) showRole();
   if (seen && !oldSeen) showCard('seen', `${player(seen.id)?.name} ist`, SIDES[seen.side], '');
   if (msg.won && !oldWon) {
     const [big, why] = WON[msg.won];
     showCard('won', 'Die Partie ist zu Ende', big, why + (msg.pair ? ' Alle Rollen sind jetzt aufgedeckt.' : ''));
+    if (WATCH) { // ohne Knopf, verschwindet von selbst
+      $('card').querySelector('button').remove();
+      setTimeout(hideCard, 10_000);
+    }
   }
   showTask(msg, isNarrator, me);
   arrange(); // zuletzt, weil die Höhe der Fussleiste zählt
@@ -327,7 +352,8 @@ function showTask(msg, isNarrator, me) {
   const nameOf = (id) => player(id)?.name;
   const { task, report, poll } = msg;
   let text = '';
-  if (report?.win) text = `${WON[report.win][0]}. ${WON[report.win][1]} Das siehst erst du.`;
+  const boss = isNarrator || (WATCH && report); // Zuschauer dürfen auf Wunsch alles mitlesen
+  if (report?.win) text = `${WON[report.win][0]}. ${WON[report.win][1]} ${WATCH ? 'Der Erzähler hat es noch nicht bestätigt.' : 'Das siehst erst du.'}`;
   else if (msg.won) text = '';
   else if (task) {
     text = {
@@ -345,26 +371,28 @@ function showTask(msg, isNarrator, me) {
     text = 'Der Erzähler sagt dir, was du tun kannst.';
   } else if (msg.partner && (me.awake || msg.phase === 'day') && me.alive) {
     text = `Du bist verliebt in ${nameOf(msg.partner)}. Stirbt eine Person von euch, stirbt auch die andere.`;
-  } else if (isNarrator && msg.phase === 'day' && report.drags.length) {
+  } else if (boss && msg.phase === 'day' && report.drags.length) {
     text = `${report.drags.map((id) => `${nameOf(id)} (${roleName(player(id).role)})`).join(' und ')} darf noch jemanden mitreissen.`;
-  } else if (isNarrator && poll?.stage === 'open') {
+  } else if (boss && poll?.stage === 'open') {
     text = poll.missing.length ? `Noch keine Stimme: ${poll.missing.map(nameOf).join(', ')}` : 'Alle haben abgestimmt.';
-  } else if (isNarrator && poll?.stage === 'count') {
+  } else if (boss && poll?.stage === 'count' && (WATCH && poll.mustChoose)) {
+    text = 'Der Erzähler bestimmt, wer verbannt wird.';
+  } else if (boss && poll?.stage === 'count') {
     const n = poll.now.filter(([, to]) => to === poll.leaders[0]).length;
     text = poll.leaders.length > 1
       ? `Gleichstand mit je ${n === 1 ? '1 Stimme' : `${n} Stimmen`}: ${poll.leaders.map(nameOf).join(', ')}`
-      : `Verbannt wird ${nameOf(poll.leaders[0])} mit ${n === 1 ? '1 Stimme' : `${n} Stimmen`}. Das siehst erst du.`;
-  } else if (isNarrator && msg.phase === 'night') {
+      : `Verbannt wird ${nameOf(poll.leaders[0])} mit ${n === 1 ? '1 Stimme' : `${n} Stimmen`}.${WATCH ? '' : ' Das siehst erst du.'}`;
+  } else if (boss && msg.phase === 'night') {
     text = report.doomed.length ? `Stirbt nach jetzigem Stand: ${report.doomed.map(nameOf).join(' und ')}` : 'Nach jetzigem Stand stirbt niemand.';
   }
   $('taskText').textContent = text;
   $('task').hidden = !text;
   $('healBtn').hidden = !(task?.duty === 'witch' && task.victim);
-  $('healBtn').textContent = task?.heal ? 'Heiltrank gegeben' : 'Heiltrank geben';
+  face($('healBtn'), 'heal', task?.heal ? 'Heiltrank gegeben' : 'Heiltrank geben');
   $('healBtn').setAttribute('aria-pressed', !!task?.heal);
   const stop = isNarrator && msg.phase === 'day' && report?.drags.length > 0;
   $('doneBtn').hidden = !(task?.mayStop || stop);
-  $('winBtn').hidden = $('goonBtn').hidden = !report?.win;
+  $('winBtn').hidden = $('goonBtn').hidden = !isNarrator || !report?.win;
   $('doneBtn').textContent = stop ? 'Mitreissen beenden' : 'Fertig';
 }
 $('healBtn').onclick = () => act('heal');
@@ -440,7 +468,7 @@ for (const role of ['werewolf', ...SPECIALS, 'villager']) {
   }
   const sideCell = make('td', '', tr);
   setRows.set(role, { field });
-  if (['werewolf', 'doctor', 'villager'].includes(role)) { // fest, nicht wählbar
+  if (['werewolf', 'doctor', 'fool', 'villager'].includes(role)) { // fest, nicht wählbar
     sideCell.textContent = SIDES[role === 'werewolf' ? 'evil' : 'good'];
     continue;
   }
@@ -469,11 +497,13 @@ for (const role of ['werewolf', ...SPECIALS, 'villager']) {
 }
 
 $('setDesign').onchange = () => act('config', { design: $('setDesign').value });
+$('setWatch').onchange = () => act('config', { watch: $('setWatch').value });
 $('setReveal').onchange = () => act('config', { reveal: $('setReveal').checked });
 
 function drawSettings({ settings: s, players, ready, dealt }) {
   $('setDesign').value = s.design;
   $('setReveal').checked = s.reveal;
+  $('setWatch').value = s.watch;
   const village = players.length - 1;
   const chosen = s.wolves + SPECIALS.filter((r) => s.on[r]).length;
   const extra = chosen - village;
@@ -510,7 +540,7 @@ $('dealBtn').onclick = () => act('deal');
 
 // Nachts sieht und hört man nur den Erzähler und, wenn man selbst wach ist, die anderen Wachen.
 function hiddenFromMe(p) {
-  if (room.phase !== 'night' || p.id === myId || p.id === room.narrator || myId === room.narrator) return false;
+  if (room.phase !== 'night' || p.id === myId || p.id === room.narrator || room.report) return false;
   return !(player(myId)?.awake && p.awake);
 }
 
@@ -587,11 +617,13 @@ function nightSeats({ W, H, pad, gap, others, narrator, mid, spots, dayWidth, ph
     list.sort((a, b) => a.r - b.r);
     const y0 = pad + (H - list.length * eh - (list.length - 1) * gap) / 2;
     // Der Platz einer wachen Person bleibt frei, damit sich niemand sonst bewegt.
+    // Auswahlknöpfe stehen immer zur Spielfeldmitte hin.
+    list.forEach((s) => seats.get(s.p.id).el.classList.toggle('right', side === 1 && !s.p.awake));
     list.forEach((s, i) => { if (!s.p.awake) put(seats.get(s.p.id).el, side ? W - edge - ew : edge, y0 + i * (eh + gap), ew); });
   });
 
   const awake = others.filter((p) => p.awake);
-  const x0 = edge + ew + gap, room4 = W - 2 * x0;
+  const x0 = edge + ew + gap + (!room.task ? 0 : phone ? 16 : 120), room4 = W - 2 * x0;
   if (!awake.length) {
     const nw = Math.min(dayWidth, room4);
     if (narrator) put(narrator, (W - nw) / 2, pad + (H - nw / RATIO) / 2, nw);
@@ -684,22 +716,25 @@ function getSeat(id) {
   const roleSelect = make('select', 'role', drop);
   for (const key of ['villager', 'werewolf', ...SPECIALS]) roleSelect.add(new Option(ROLE_NAMES[key], key));
   roleSelect.onchange = () => act('role', { id, role: roleSelect.value });
-  const plate = make('div', 'name', el);
-  const name = make('span', '', plate);
-  const muteIcons = make('i', 'mutes', plate); // Mikrofon aus, Ton für mich aus
+  const plate = make('div', 'plate', el);
+  const left = make('div', 'side', plate);
+  const nameplate = make('div', 'name', plate);
+  const right = make('div', 'side', plate);
+  const name = make('span', '', nameplate);
+  const muteIcons = make('i', 'mutes', nameplate); // Mikrofon aus, Ton für mich aus
   const state = make('div', 'state', el);
   const mark = make('div', 'mark', el);
-  const pickBtn = make('button', 'pick', el);
+  const pickBtn = make('button', 'pick', right);
   const pick = () => { if (!pickBtn.hidden) act('pick', { id }); };
   pickBtn.onclick = pick;
   screen.onclick = pick;
   const tools = make('div', 'tools', el);
 
-  const wakeBtn = make('button', '', tools);
+  const wakeBtn = make('button', 'tool', right);
   wakeBtn.onclick = () => act('wake', { id });
-  const aliveBtn = make('button', '', tools);
+  const aliveBtn = make('button', 'tool alive', left);
   aliveBtn.onclick = () => act('alive', { id });
-  const narratorBtn = make('button', '', tools);
+  const narratorBtn = make('button', 'tool', right);
   narratorBtn.textContent = 'Erzählen lassen';
   narratorBtn.onclick = () => act('narrator', { id });
   const muteBtn = make('button', '', tools);
@@ -713,9 +748,19 @@ function getSeat(id) {
   };
   for (const b of [role, pickBtn, wakeBtn, aliveBtn, narratorBtn, muteBtn]) b.type = 'button';
 
-  seat = { el, initial, video, audio, frame, items, itemsKey: '', role, name, muteIcons, state, drop, roleSelect, mark, pickBtn, wakeBtn, aliveBtn, narratorBtn, muteBtn, link: '', muted: false, hidden: false, shown: null, analyser: null, source: null, talkUntil: 0 };
+  seat = { el, initial, video, audio, frame, right, items, itemsKey: '', role, name, muteIcons, state, drop, roleSelect, mark, pickBtn, wakeBtn, aliveBtn, narratorBtn, muteBtn, link: '', muted: false, hidden: false, shown: null, analyser: null, source: null, talkUntil: 0 };
   seats.set(id, seat);
   return seat;
+}
+
+// Knopf mit Zeichen. Auf kleinen Kacheln bleibt nur das Zeichen, darum der Tipp.
+function face(btn, icon, label) {
+  const key = `${icon} ${label} ${room.design}`;
+  if (btn.dataset.face === key) return;
+  btn.dataset.face = key;
+  btn.title = label;
+  btn.innerHTML = `<span class="icon">${SIGNS[icon] ?? itemSvg(icon, true, room.design)}</span>`;
+  make('span', 'label', btn).textContent = label;
 }
 
 function updateSeat(p, isNarrator, inGame) {
@@ -764,16 +809,19 @@ function updateSeat(p, isNarrator, inGame) {
   el.classList.toggle('can', can);
   el.classList.toggle('picked', picked);
   seat.pickBtn.hidden = !can;
-  seat.pickBtn.textContent = can ? (picked ? 'Gewählt' : PICK[task.duty]) : '';
+  // Tagsüber neben dem Namensschild, nachts ausserhalb des Rahmens.
+  const home = room.phase === 'night' ? el : seat.right;
+  if (seat.pickBtn.parentElement !== home) home.append(seat.pickBtn);
+  if (can) face(seat.pickBtn, PICK_ICON[task.duty], picked ? 'Gewählt' : PICK[task.duty]);
   seat.pickBtn.ariaLabel = can ? `${PICK[task.duty]}: ${p.name}` : null;
   seat.pickBtn.setAttribute('aria-pressed', picked);
   seat.mark.textContent = markOf(p.id);
   seat.wakeBtn.hidden = !plays || room.phase !== 'night' || !p.alive;
-  seat.wakeBtn.textContent = p.awake ? 'Einschlafen' : 'Wecken';
+  face(seat.wakeBtn, p.awake ? 'moon' : 'sun', p.awake ? 'Einschlafen' : 'Wecken');
   seat.aliveBtn.hidden = !plays;
-  seat.aliveBtn.textContent = p.alive ? 'Ausscheiden' : 'Zurückholen';
+  face(seat.aliveBtn, p.alive ? 'skull' : 'back', p.alive ? 'Ausscheiden' : 'Zurückholen');
   seat.narratorBtn.hidden = inGame || !isNarrator || !other || p.bot;
-  seat.muteBtn.hidden = !other || seat.hidden || p.bot;
+  seat.muteBtn.hidden = !!WATCH || !other || seat.hidden || p.bot;
   showState(p.id);
 }
 
@@ -804,6 +852,7 @@ function showState(id) {
 }
 
 function attachTrack(id, track) {
+  if (!player(id)) return; // Zuschauer senden nichts
   const seat = getSeat(id);
   const stream = new MediaStream([track]);
   if (track.kind === 'video') {
@@ -855,7 +904,7 @@ setInterval(() => {
 // ---------- Knöpfe ----------
 
 function mediaChanged() {
-  if (myId === null) return;
+  if (myId === null || WATCH) return;
   const seat = getSeat(myId);
   seat.video.srcObject = cam ? new MediaStream([cam]) : null;
   if (mic && seat.micTrack !== mic) { seat.micTrack = mic; measure(seat, new MediaStream([mic])); }
@@ -897,16 +946,21 @@ $('camBtn').onclick = async () => {
   mediaChanged();
 };
 
-$('linkBtn').onclick = async () => {
-  const link = `${shareBase}/${location.search}`;
+async function copyLink(btn, link, done) {
   try {
     await navigator.clipboard.writeText(link);
-    $('linkBtn').textContent = 'Link kopiert';
-    setTimeout(() => { $('linkBtn').textContent = 'Einladen'; }, 1500);
+    btn.textContent = 'Link kopiert';
+    setTimeout(done, 1500);
   } catch {
     $('hint').textContent = link;
   }
-};
+}
+$('linkBtn').onclick = () => copyLink($('linkBtn'), `${shareBase}/${location.search}`, () => { $('linkBtn').textContent = 'Einladen'; });
+function drawWatchers() {
+  $('watchBtn').textContent = `Zuschauer ${room.watchers}`;
+  $('watchBtn').title = 'Zuschauer-Link kopieren';
+}
+$('watchBtn').onclick = () => copyLink($('watchBtn'), `${shareBase}/${location.search}&zuschauer=${room.watchCode}`, drawWatchers);
 $('botBtn').onclick = () => act('bots');
 $('readyBtn').onclick = () => act('ready');
 $('startBtn').onclick = () => act('start');

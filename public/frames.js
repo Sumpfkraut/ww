@@ -4,7 +4,7 @@ import { FRAMES as DARK } from './finster.js';
 
 export const ROLE_NAMES = {
   narrator: 'Erzähler', villager: 'Dorfbewohner', werewolf: 'Werwolf',
-  seer: 'Seherin', witch: 'Hexe', hunter: 'Jäger', cupid: 'Amor', doctor: 'Arzt',
+  seer: 'Seherin', witch: 'Hexe', hunter: 'Jäger', cupid: 'Amor', doctor: 'Arzt', fool: 'Narr',
 };
 
 // Verbrauchsgegenstände, je einmal einsetzbar
@@ -48,6 +48,9 @@ const antler = '<path d="M0 26Q-20 8 -17 -26M-15 4Q-32 0 -36 -18M-17 -10Q-5 -14 
 const target = '<circle r="15" fill="#fffaf0" stroke="#c42835" stroke-width="5"/><circle r="5" fill="#c42835"/>';
 const heart = (color) => `<path d="M0 14Q-20 0 -14 -10Q-7 -18 0 -8Q7 -18 14 -10Q20 0 0 14z" fill="${color}" stroke="#fff" stroke-width="2"/>`;
 const wing = '<path d="M20 26Q-30 26 -34 -22Q-22 -8 -12 -10Q-16 -20 -12 -28Q-2 -10 8 -10Q18 0 20 26z" fill="#fff" stroke="#f3b6cb" stroke-width="2"/>';
+const lozenge = (color) => `<path d="M0 -11L8 0L0 11L-8 0z" fill="${color}" stroke="#fff3cf" stroke-width="1.5"/>`;
+const bell = '<path d="M-12 8Q-10 4 -10 -2Q-10 -13 0 -13T10 -2Q10 4 12 8z" fill="#ffd45e" stroke="#7a4a12" stroke-width="2"/><circle cy="11" r="4" fill="#7a4a12"/>';
+const cap = '<path d="M-22 12Q-46 -4 -44 18Q-52 -22 -20 -18Q-14 -40 8 -44Q0 -26 8 -14z" fill="#d83a5a" stroke="#4a1a3a" stroke-width="2"/><path d="M-2 12Q-6 -30 8 -44Q10 -28 16 -20Q42 -30 46 -4Q34 -10 24 12z" fill="#2f8f6b" stroke="#4a1a3a" stroke-width="2"/><path d="M-24 8H26V17H-24z" fill="#ffd45e" stroke="#7a4a12" stroke-width="2"/><circle cx="-44" cy="19" r="5" fill="#ffd45e" stroke="#7a4a12" stroke-width="1.5"/><circle cx="8" cy="-46" r="5" fill="#ffd45e" stroke="#7a4a12" stroke-width="1.5"/><circle cx="46" cy="-2" r="5" fill="#ffd45e" stroke="#7a4a12" stroke-width="1.5"/>';
 const star = '<path d="M0 -24L6 -8L23 -7L10 4L14 21L0 12L-14 21L-10 4L-23 -7L-6 -8z" fill="#ffd45e" stroke="#7a3d12" stroke-width="3" stroke-linejoin="round"/>';
 const arrow = '<path d="M-44 0H40" stroke="#d99a3c" stroke-width="4"/><path d="M36 -9L54 0L36 9z" fill="#e2467c"/><path d="M-50 -8l12 8l-12 8M-41 -8l12 8l-12 8" fill="none" stroke="#fff" stroke-width="4"/>';
 
@@ -94,6 +97,9 @@ const FRAMES = {
   doctor: () => border('#1fb9c4', 11) + border('#c8fbff', 4, 0)
     + [[70, 0], [W - 70, 0]].map(([x, y]) => at(x, y, `<rect x="-34" y="-9" width="68" height="18" rx="5" fill="#fff"/>${cross}`)).join('')
     + at(2, 80, pill, 70) + at(W - 2, 110, pill, 110) + at(3, 215, pill, 40) + at(W - 40, H, pill, -15),
+  fool: () => border('#5b2a86', 14) + border('#f0b93a', 9) + border('#fff3cf', 2, -4)
+    + [80, 120, 160, 320, 360, 400].map((x, i) => at(x, H, lozenge(i % 2 ? '#d83a5a' : '#2f8f6b')) + (x > 110 ? at(x, 0, lozenge(i % 2 ? '#2f8f6b' : '#d83a5a')) : '')).join('')
+    + flip(at(0, 110, lozenge('#d83a5a')) + at(0, 150, lozenge('#2f8f6b')) + at(0, 190, lozenge('#d83a5a'))) + at(20, 6, cap, -10, 1.05) + at(W - 12, H - 16, bell, 8, 1.2),
   narrator: () => border('#7f3140', 10) + border('#e8c07d', 3, -1)
     + [110, W - 110].map((x) => at(x, 0, diamond) + at(x, H, diamond)).join('')
     + flip(at(2, 120, banner)) + flip(at(24, H - 8, books)),
@@ -120,6 +126,19 @@ const DARK_ART = {
   arrow: (full) => svg('-11 -56 22 110', at(0, 0, full
     ? '<path d="M-44 0H40" stroke="#6c5231" stroke-width="4.5"/><path d="M34 -10L55 0L34 10L39 0z" fill="#c22440" stroke="#2a0509" stroke-width="1.5"/><path d="M-52 -9l13 9l-13 9M-42 -9l13 9l-13 9" fill="none" stroke="#8f3a4c" stroke-width="4"/>'
     : '<path d="M-44 0H40M36 -9L54 0L36 9zM-50 -8l12 8l-12 8" fill="none" stroke="#5d5341" stroke-width="2.5" stroke-dasharray="6 4"/>', -90)),
+};
+// Zeichen auf den Knöpfen
+const sign = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+export const SIGNS = {
+  claw: sign('M6 3Q9 11 5 21M12 2Q15 12 11 22M18 3Q21 11 17 21'),
+  eye: sign('M2 12Q12 2 22 12Q12 22 2 12zM12 9a3 3 0 1 0 .01 0z'),
+  shield: sign('M12 2L20 5V11Q20 18 12 22Q4 18 4 11V5zM12 7V16M8 11H16'),
+  heart: sign('M12 21Q2 13 3 8Q5 2 12 8Q19 2 21 8Q22 13 12 21z'),
+  gavel: sign('M9 4L17 12M6 7L14 15M9 4L6 7M17 12L14 15M12 11L3 20M14 21H22'),
+  skull: sign('M12 2Q20 2 20 10Q20 14 16 16V21H8V16Q4 14 4 10Q4 2 12 2zM9 10V11M15 10V11M12 18V21'),
+  back: sign('M4 10H15Q20 10 20 15T15 20H9M8 6L4 10L8 14'),
+  sun: sign('M12 8a4 4 0 1 0 .01 0zM12 2V4M12 20V22M2 12H4M20 12H22M5 5L6.500 6.500M17.500 17.500L19 19M19 5L17.500 6.500M6.500 17.500L5 19'),
+  moon: sign('M15 3A9.500 9.500 0 1 0 21 16A8 8 0 0 1 15 3z'),
 };
 export const itemSvg = (item, full, design) => (design === 'finster' ? DARK_ART : ITEM_ART)[item](full);
 

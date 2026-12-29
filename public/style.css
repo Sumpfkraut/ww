@@ -132,9 +132,9 @@ button:disabled { opacity: .5; cursor: default; }
 .items { position: absolute; left: 0; top: 9cqw; translate: -38% 0; display: grid; gap: 1.4cqw; justify-items: center; }
 .items:empty { display: none; }
 .item { position: relative; }
-.item svg { display: block; width: auto; height: 21cqw; overflow: visible; filter: drop-shadow(0 2px 3px rgb(20 20 60 / .45)); }
-.item.item[data-item="arrow"] svg { height: 41cqw; }
-.item.item[data-item="shot"] svg { height: 15cqw; }
+.item svg { display: block; width: auto; height: 17cqw; overflow: visible; filter: drop-shadow(0 2px 3px rgb(20 20 60 / .45)); }
+.item.item[data-item="arrow"] svg { height: 33cqw; }
+.item.item[data-item="shot"] svg { height: 12cqw; }
 .dead .item { filter: brightness(.75); }
 .tip { position: absolute; left: calc(100% + 6px); top: 50%; translate: 0 -50%; z-index: 2; padding: 2px 9px; border-radius: 6px; background: rgb(25 20 50 / .92); color: #fff; font-size: 14px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; }
 .item:is(:hover, :focus) .tip { opacity: 1; }
@@ -175,7 +175,19 @@ select.role option { background: #fffaf0; color: var(--ink); text-transform: non
 
 /* Auswahl per Klick: die ganze Kachel ist anklickbar, der Knopf erklärt, was passiert. */
 .can .screen { cursor: pointer; }
-.pick { position: absolute; left: 50%; top: 50%; translate: -50% -50%; min-height: 32px; padding: 0 12px; font-size: clamp(13px, 5cqw, 18px); font-weight: 600; white-space: nowrap; border-color: #9a6b00; background: var(--glow); }
+.icon svg { display: block; height: 1.5em; width: auto; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.icon svg:not([viewBox="0 0 24 24"]) { stroke: none; height: 1.7em; }
+button:has(> .icon) { display: inline-flex; justify-content: center; align-items: center; gap: .4em; white-space: nowrap; }
+/* Zeile auf dem unteren Rahmen: Knopf, Namensschild, Knopf. Das Kamerabild bleibt frei. */
+.plate { position: absolute; left: 1%; right: 1%; bottom: -3.8cqw; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1.6cqw; pointer-events: none; }
+.plate .name { position: static; translate: none; min-width: 36cqw; max-width: 56cqw; pointer-events: auto; }
+.side { display: flex; }
+.side:first-child { justify-content: flex-end; }
+.side button { flex: none; min-height: max(26px, 7.4cqw); padding: 0 1.8cqw; font-size: max(11px, 3.5cqw); border-radius: 7px; pointer-events: auto; }
+.pick { font-weight: 600; border-color: #9a6b00; background: var(--glow); }
+/* Nachts steht der Knopf ausserhalb des Rahmens, zur Spielfeldmitte hin. */
+.seat > .pick { position: absolute; left: calc(100% + 16px); top: 50%; translate: 0 -50%; min-height: 38px; padding: 0 12px; font-size: 15px; }
+.seat.right > .pick { left: auto; right: calc(100% + 16px); }
 .pick[aria-pressed="true"] { background: var(--berry); border-color: #fff; color: #fff; }
 .picked .frame svg { filter: drop-shadow(0 0 12px #ff5d73) !important; }
 .mark { position: absolute; left: 4%; right: 4%; bottom: 8.5cqw; width: fit-content; margin: 0 auto; padding: 0 8px; border-radius: 6px; background: rgb(25 20 50 / .82); color: #fff; font-size: clamp(11px, 4cqw, 15px); text-align: center; }
@@ -187,22 +199,31 @@ select.role option { background: #fffaf0; color: var(--ink); text-transform: non
 .state:empty { display: none; }
 @container (max-width: 150px) { .state { left: 50%; top: 42%; transform: translate(-50%, -50%); padding: 0 6px; font-size: 11px; } }
 @container (max-width: 150px) {
-  .pick { top: 44%; min-height: 24px; padding: 0 8px; font-size: 12px; border-radius: 7px; }
+  .seat > .pick { left: calc(100% - 9px); z-index: 2; min-width: 28px; min-height: 36px; padding: 0 3px; font-size: 13px; }
+  .seat.right > .pick { right: calc(100% - 9px); }
+  .seat.awake > .pick { left: 50%; top: calc(100% + 16px); translate: -50% 0; }
+  .seat > .pick .label { display: none; }
   .mark { top: 13px; bottom: auto; padding: 0 5px; font-size: 10px; line-height: 1.25; }
   .can .mark { display: none; }
   .state:has(~ .mark:not(:empty)) { display: none; }
 }
 .empty .screen { background: rgb(255 255 255 / .28); }
 .empty .frame { opacity: .55; }
+@container (max-width: 240px) {
+  .side .label { display: none; }
+  .side button { min-width: 28px; min-height: 26px; padding: 0 4px; font-size: 12px; }
+}
 .empty .name { background: #f3ead9; color: #594a38; border-color: #a98f70; font-size: max(13px, 4cqw); }
 [data-phase="night"] .empty .screen { background: rgb(20 25 70 / .4); }
 
 .tools { position: absolute; right: 4cqw; top: 6cqw; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 90%; }
 .tools button, .tools select { min-height: 32px; padding: 0 8px; font-size: 13px; border-radius: 7px; border: 0; background: rgb(255 255 255 / .94); color: var(--ink); }
 /* Erscheint bei Maus oder Tastaturfokus, am Handy beim Antippen der Kachel. */
-.seat:not(:hover):not(:focus-within):not(.open) .tools > :not(.on) { opacity: 0; pointer-events: none; }
+.seat:not(:hover):not(:focus-within):not(.open) :is(.tools > :not(.on), .tool) { opacity: 0; pointer-events: none; }
 
 /* ---------- Fussleiste, Rollenkarte ---------- */
+
+#watching { width: fit-content; margin: 0 auto 8px; padding: 2px 12px; border-radius: 8px; background: rgb(25 20 50 / .75); color: #fff; font-size: 14px; }
 
 footer { flex: none; min-height: var(--foot); padding: 8px 12px 12px; }
 .bar, #narratorBar, #wakeBar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }

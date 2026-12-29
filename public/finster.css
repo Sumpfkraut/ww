@@ -106,6 +106,8 @@
 [data-design="finster"] .talk .name { box-shadow: 0 0 0 max(3px, .8cqw) var(--glow), 0 0 26px #ff7a1c; }
 [data-design="finster"] .empty .name { color: #a5966f; background: #13110f; border-color: #453a26; }
 [data-design="finster"] select.role option { color: var(--ink); background: #14110f; }
+[data-design="finster"] [data-role="fool"] .frame svg { filter: drop-shadow(0 0 9px #6d2a86); }
+[data-design="finster"] .side button { border-width: 1px; border-radius: 3px; }
 [data-design="finster"] .tools button { color: var(--ink); background: rgb(16 14 12 / .95); border-radius: 3px; }
 [data-design="finster"] :is(.state, .mark, .tip) { color: #eadfc2; background: rgb(6 5 5 / .88); border-radius: 3px; box-shadow: 0 0 0 1px #4c3f27; }
 [data-design="finster"] .pick { color: #1a0f04; background: linear-gradient(#f0b04c, #a8621a); box-shadow: 0 0 0 2px #120d06, 0 0 14px rgb(240 160 50 / .5); }
@@ -113,7 +115,7 @@
 [data-design="finster"] .pick[aria-pressed="true"] { color: #ffe9c4; background: linear-gradient(#a81b1c, #4d0a0d); }
 
 /* Gegenstände in kleinen Metallfächern */
-[data-design="finster"] .item svg { height: 20cqw; }
+[data-design="finster"] .item svg { height: 16cqw; }
 [data-design="finster"] .item { padding: .8cqw; background: linear-gradient(#1d1916, #060505); border: max(1px, .5cqw) solid var(--line); border-radius: 1.2cqw; box-shadow: 0 0 0 max(1px, .5cqw) #050404, 0 2px 8px #000; }
 
 /* ---------- Eintritt ---------- */
