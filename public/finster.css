@@ -1,6 +1,6 @@
-/* Design «Finsterwald». Gilt nur, solange body data-design="finster" trägt. Zeichnungen: finster.js */
+/* Designs «Finsterwald» und «Rabennacht». Gilt nur, solange body data-design="finster" trägt. data-scene="raben" ändert nur Kulisse und Licht, siehe ganz unten. Zeichnungen: finster.js */
 
-#scene, .painted { display: none; }
+#scene, .painted, #scene .fog { display: none; }
 
 [data-design="finster"] {
   --ink: #d9ccac;
@@ -159,3 +159,25 @@
   [data-design="finster"] :is(#settings, #guide, #rules) { border-width: 38px 24px 30px; border-image-width: 42px; }
   [data-design="finster"] .sheet > * { padding-inline: 6px; }
 }
+
+/* ---------- Rabennacht ---------- */
+
+[data-scene="raben"] #sky { background-color: #07080a; background-image: url(finster/raben-tag.webp); }
+[data-scene="raben"] .night { background-color: #020203; background-image: url(finster/raben-nacht.webp); }
+[data-scene="raben"] #scene .front { background-image: url(finster/raben-tag-vorn.webp); }
+[data-scene="raben"] #scene .front.dark { background-image: url(finster/raben-nacht-vorn.webp); }
+[data-scene="raben"] #scene::after { background: linear-gradient(rgb(20 0 0 / .3), rgb(74 4 2 / .34) 60%, rgb(24 0 0 / .4)); }
+[data-scene="raben"] .sun { opacity: .3; --full: .3; }
+[data-scene="raben"] .moon { filter: brightness(.82) drop-shadow(0 0 20px #7d8a9a); }
+[data-scene="raben"] .dusk { filter: brightness(.45); }
+[data-scene="raben"] .drift svg { filter: brightness(.42); }
+[data-scene="raben"] #scene .mist { opacity: .22; }
+[data-scene="raben"][data-phase="night"] #scene .mist { opacity: 0; }
+[data-scene="raben"] :is(#card, .sheet) { background-image: linear-gradient(rgb(9 9 11 / .72), rgb(6 6 7 / .9)), url(finster/raben-nacht.webp); }
+/* Bodennebel: Das Bild ist seitlich nahtlos und wandert endlos um eine Bildbreite. */
+[data-scene="raben"] #scene .fog { --tile: max(1500px, 110vw); display: block; inset: auto auto 0 0; width: calc(100% + var(--tile)); height: 34vh; opacity: 0; background: url(finster/nebel.webp) 0 100% / var(--tile) 100% repeat-x; transition: opacity 4s; animation: creep 70s linear infinite; }
+[data-scene="raben"] #scene .fog.far { height: 46vh; background-position-x: 640px; animation-duration: 120s; animation-direction: reverse; }
+[data-scene="raben"][data-phase="night"] #scene .fog { opacity: .62; }
+[data-scene="raben"][data-phase="night"] #scene .fog.far { opacity: .4; }
+@keyframes creep { to { transform: translateX(calc(-1 * var(--tile))); } }
+@media (prefers-reduced-motion: reduce) { #scene .fog { animation: none !important; } }

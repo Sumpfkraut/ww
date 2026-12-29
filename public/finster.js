@@ -71,7 +71,7 @@ export const FX = { up: img('gebissoben'), down: img('gebissunten'), ward: img('
 export const title = () => `<img class="painted" src="${ART}titel.webp" alt="">`;
 
 // Himmel und Sonne liegen dahinter, Burg, Dorf und Friedhof davor. Die Zeichnung deckt sich mit den Bildern (1600 x 900, unten bündig).
-export const SCENE = `<div class="front"></div><div class="front dark"></div>
+export const SCENE = `<div class="front"></div><div class="front dark"></div><div class="fog far"></div><div class="fog"></div>
 <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
   <defs><radialGradient id="feFog"><stop offset="0" stop-color="#9aa6ab" stop-opacity=".3"/><stop offset="1" stop-color="#9aa6ab" stop-opacity="0"/></radialGradient></defs>
   <g class="mist"><ellipse cx="420" cy="600" rx="620" ry="90" fill="url(#feFog)"/><ellipse cx="1200" cy="640" rx="600" ry="90" fill="url(#feFog)"/></g>

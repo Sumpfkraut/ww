@@ -1,6 +1,9 @@
 import { FRAMES as DARK, ITEM_ART as DARK_ART, FX as DARK_FX, CAT_FRONT as DARK_FRONT, icon as darkIcon, head as darkHead } from './finster.js';
 import { jester, pigeon, poet } from './figures.js';
 
+// Gemalt sind Finsterwald und Rabennacht. Sie unterscheiden sich nur in Kulisse und Licht.
+export const painted = (design) => design !== 'maerchen';
+
 // Gezeichnete Rahmen pro Rolle. Alle liegen in einem Feld von 480 x 270 über dem Webcam-Bild.
 
 export const ROLE_NAMES = {
@@ -196,9 +199,9 @@ const LIGHT_FX = {
 LIGHT_FX.judge = svg('0 0 180 88', '<path d="M4 30V56Q4 84 90 84T176 56V30z" fill="#a4694a" stroke="#4a2718" stroke-width="5"/><ellipse cx="90" cy="30" rx="86" ry="26" fill="#d79a6c" stroke="#4a2718" stroke-width="5"/><path d="M6 50Q30 70 90 70T174 50" fill="none" stroke="#ffd45e" stroke-width="7"/>')
   + svg('0 0 200 124', '<rect x="60" y="54" width="136" height="16" rx="8" fill="#c08561" stroke="#4a2718" stroke-width="5"/><rect x="8" y="22" width="56" height="80" fill="#a4694a" stroke="#4a2718" stroke-width="5"/><rect x="3" y="4" width="66" height="24" rx="7" fill="#ffd45e" stroke="#4a2718" stroke-width="5"/><rect x="3" y="96" width="66" height="24" rx="7" fill="#ffd45e" stroke="#4a2718" stroke-width="5"/>');
 // Was vor der Katze liegt, sie selbst läuft auf der unteren Rahmenleiste.
-export const catFront = (design) => `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${design === 'finster' ? DARK_FRONT : at(W, 130, bone, 75, 0.9) + at(W - 30, H - 8, yarn)}</svg>`;
-export const fxArt = (design) => (design === 'finster' ? DARK_FX : LIGHT_FX);
-export const itemSvg = (item, full, design) => (design === 'finster' ? DARK_ART : ITEM_ART)[item](full);
+export const catFront = (design) => `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${painted(design) ? DARK_FRONT : at(W, 130, bone, 75, 0.9) + at(W - 30, H - 8, yarn)}</svg>`;
+export const fxArt = (design) => (painted(design) ? DARK_FX : LIGHT_FX);
+export const itemSvg = (item, full, design) => (painted(design) ? DARK_ART : ITEM_ART)[item](full);
 
 // Icon einer Rolle für Rollenkarte und Rollenübersicht. Eigene Rollen bringen ihr gewähltes Zeichen mit.
 const HEADS = {
@@ -210,13 +213,13 @@ const HEADS = {
   fool: at(0, 4, fool.mask, 0, 0.62), dove: at(3, 3, dove.perched, 0, 0.88), goethe: at(0, 0, goethe.head, 0, 0.72), mayor: at(0, 13, topHat, -8, 1.2), croc: at(-5, 0, crocHead, 0, 0.68),
   cat: at(-17, -16, catEar, -8, 0.7) + at(17, -16, '<g transform="scale(-1 1)">' + catEar + '</g>', 8, 0.7) + '<ellipse cy="5" rx="27" ry="24" fill="#f7c3c8" stroke="#6b3a35" stroke-width="3"/><g fill="#4fb4f5" stroke="#6b3a35" stroke-width="2"><ellipse cx="-11" cy="1" rx="6" ry="7"/><ellipse cx="11" cy="1" rx="6" ry="7"/></g><path d="M-11 -3V5M11 -3V5" stroke="#26321f" stroke-width="3" stroke-linecap="round"/><path d="M-4 11H4L0 15z" fill="#d8596b"/><path d="M0 15Q-4 21 -8 18M0 15Q4 21 8 18" fill="none" stroke="#6b3a35" stroke-width="2" stroke-linecap="round"/>',
 };
-export const roleArt = (role, design, icon) => (icon ? iconArt(icon, design) : !HEADS[role] ? '' : design === 'finster' ? darkHead(role) : svg('-37 -37 74 74', HEADS[role]));
-export const iconArt = (name, design) => (design === 'finster' ? darkIcon(name) : svg('-37 -37 74 74', ICONS[name] ?? star));
+export const roleArt = (role, design, icon) => (icon ? iconArt(icon, design) : !HEADS[role] ? '' : painted(design) ? darkHead(role) : svg('-37 -37 74 74', HEADS[role]));
+export const iconArt = (name, design) => (painted(design) ? darkIcon(name) : svg('-37 -37 74 74', ICONS[name] ?? star));
 
 // ready: Amor hat seinen Pfeil noch, icon: Zeichen einer eigenen Rolle
 export function frameSvg(role, design, ready = true, icon = 'star') {
   if (!ICONS[icon]) icon = 'star';
   if (role === 'custom2') role = 'custom1';
-  if (design === 'finster') return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${(DARK[role] ?? DARK.unknown)(ready, icon)}</svg>`;
+  if (painted(design)) return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${(DARK[role] ?? DARK.unknown)(ready, icon)}</svg>`;
   return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${(FRAMES[role] ?? FRAMES.unknown)(ready, icon)}</svg>`;
 }

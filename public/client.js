@@ -1,5 +1,5 @@
 import { Mesh } from './rtc.js';
-import { frameSvg, iconArt, roleArt, ICON_NAMES, itemSvg, ITEMS, ROLE_NAMES, SIGNS, fxArt, catFront } from './frames.js';
+import { frameSvg, iconArt, roleArt, ICON_NAMES, itemSvg, ITEMS, ROLE_NAMES, SIGNS, fxArt, catFront, painted } from './frames.js';
 import { SCENE, title } from './finster.js';
 import { SPLAT, FLYING } from './figures.js';
 
@@ -333,8 +333,9 @@ function updateRoom(msg) {
   document.body.classList.toggle('redmoon', msg.redMoon);
   document.body.classList.toggle('boss', isNarrator && inGame);
   if (night !== wasNight) { bats(true); if (!joined) turn(); }
-  if (document.body.dataset.design !== msg.design) {
-    document.body.dataset.design = msg.design;
+  if (document.body.dataset.scene !== msg.design) {
+    document.body.dataset.scene = msg.design;
+    document.body.dataset.design = painted(msg.design) ? 'finster' : 'maerchen';
     for (const el of empties) el.querySelector('.frame').innerHTML = frameSvg('unknown', msg.design);
   }
 
@@ -643,7 +644,7 @@ const catArt = new Set();
 function fetchCat({ design, guide }) {
   if (!guide?.roles.includes('cat') || catArt.has(design)) return;
   catArt.add(design);
-  for (const part of ['gang', 'steht', 'posen']) new Image().src = `finster/nackt${design === 'finster' ? '' : '-m'}-${part}.webp`;
+  for (const part of ['gang', 'steht', 'posen']) new Image().src = `finster/nackt${painted(design) ? '' : '-m'}-${part}.webp`;
 }
 
 // Will die Person sprechen, miaut die Katze einmal. Erst nach einer Pause wieder.
