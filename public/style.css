@@ -171,6 +171,9 @@ button:disabled { opacity: .5; cursor: default; }
 .item svg { display: block; width: auto; height: 17cqw; overflow: visible; filter: drop-shadow(0 2px 3px rgb(20 20 60 / .45)); }
 .item.item[data-item="arrow"] svg { height: 33cqw; }
 .item.item[data-item="shot"] svg { height: 12cqw; }
+/* Die Tränke der Hexe sitzen unter dem Hut. */
+.items:has([data-item="heal"], [data-item="poison"]) { top: 12.5cqw; }
+.item.item:is([data-item="heal"], [data-item="poison"]) svg { height: 15.6cqw; }
 .dead .item { filter: brightness(.75); }
 .tip { position: absolute; left: calc(100% + 6px); top: 50%; translate: 0 -50%; z-index: 2; padding: 2px 9px; border-radius: 6px; background: rgb(25 20 50 / .92); color: #fff; font-size: 14px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; }
 .item:is(:hover, :focus) .tip { opacity: 1; }

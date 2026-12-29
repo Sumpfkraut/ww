@@ -17,7 +17,8 @@ const iron = (glow) => `<image href="${ART}rahmen.webp" x="-33.500" y="-36.700" 
 export const FRAMES = {
   unknown: () => iron('#3b352b'),
   villager: () => iron('#7a5a2a') + pic('laterne', 6, 120, 92) + pic('gabel', W, 146, 150, -28) + pic('knochen', W - 40, H - 2, 54, 40),
-  werewolf: () => iron('#b01a14') + pic('krallen', 2, 170, 70, 0, true) + pair('wolf', 20, 16, 104, -8)
+  werewolf: () => iron('#b01a14') + pic('krallen', W - 2, 140, 74) + `<image href="${ART}blutspur.webp" x="-30" y="58" width="54" height="182" preserveAspectRatio="none"/>`
+    + pic('werwolfblut', 18, 28, 116) + pic('werwolf', W - 18, 26, 112, 0, true)
     + pic('knochen', 42, H, 52, 45) + pic('knochenhaufen', W - 34, H - 14, 98),
   seer: () => iron('#5a66e6') + pic('auge', W - 2, 108, 78, 5) + pic('rune', 0, 118, 62, -6) + pic('kerzen', 22, H - 22, 74) + pic('kugel', W - 24, H - 26, 88),
   witch: () => iron('#5c8f2a') + pic('ranke', W + 2, 118, 175, 4) + pic('hut', 22, 2, 104, -10) + pic('kessel', W - 26, H - 26, 98),
