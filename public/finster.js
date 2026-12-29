@@ -1,6 +1,8 @@
 // Design «Finsterwald»: geschwärztes Eisen, Knochen und Glut. Farben und Hintergründe stehen in finster.css.
 // Die Verläufe (url(#fe…)) liegen einmal für alle Rahmen in SCENE.
 
+import { jester, pigeon, mirror } from './figures.js';
+
 const W = 480, H = 270;
 const flip = (s) => `${s}<g transform="translate(${W} 0) scale(-1 1)">${s}</g>`;
 const at = (x, y, s, r = 0, k = 1) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})">${s}</g>`;
@@ -33,7 +35,13 @@ const skull = `<path d="M0 -24Q21 -24 21 -3Q21 7 13 11L12 22H-12L-13 11Q-21 7 -2
   <path d="M-15 -4Q-9 -9 -3 -2Q-5 7 -11 6Q-16 4 -15 -4zM15 -4Q9 -9 3 -2Q5 7 11 6Q16 4 15 -4zM0 5L4 12H-4z" fill="${EDGE}"/><path d="M-7 15V22M-2.500 15V22M2.500 15V22M7 15V22" stroke="${EDGE}" stroke-width="1.8"/><path d="M-10 -18Q0 -23 9 -19" stroke="#ded3b4" stroke-width="2" fill="none"/>`;
 const eyes = (color) => `<circle cx="-9" cy="0" r="2.8" fill="${color}"/><circle cx="9" cy="0" r="2.8" fill="${color}"/>`;
 const bone = `<path d="M-27 -4a5 5 0 1 0 -5 5a5 5 0 1 0 5 5H25a5 5 0 1 0 5 -5a5 5 0 1 0 -5 -5z" fill="${BONE}" stroke="${EDGE}" stroke-width="2"/>`;
-const wolfSkull = `<path d="M-26 -30L-14 -20Q0 -26 14 -20L26 -30L23 -8L15 4L9 27L0 34L-9 27L-15 4L-23 -8z" fill="#8f8874" stroke="${EDGE}" stroke-width="2.5"/><path d="M-17 -9L-5 -2L-12 3zM17 -9L5 -2L12 3z" fill="${EDGE}"/><circle cx="-11" cy="-3" r="2.600" fill="#ff3a22"/><circle cx="11" cy="-3" r="2.600" fill="#ff3a22"/><path d="M-4 19L0 13L4 19zM-9 26L-6 21L-3 28L0 23L3 28L6 21L9 26" fill="${EDGE}" stroke="${BONE}" stroke-width="1.5"/>`;
+// Zähnefletschender Wolfskopf mit offenem Rachen
+const wolfHead = `<path d="M-42 -50L-37 -18L-49 -10L-39 -2L-48 11L-36 15L-41 30L-27 29L-26 43L-14 42L0 55L14 42L26 43L27 29L41 30L36 15L48 11L39 -2L49 -10L37 -18L42 -50L17 -33L9 -41L0 -32L-9 -41L-17 -33z" fill="#2c2621" stroke="${EDGE}" stroke-width="3" stroke-linejoin="round"/>
+  ${mirror(`<path d="M-38 -39L-33 -19L-21 -29z" fill="#5c1512"/><path d="M-9 -34L-4 -14L-14 -24zM-36 -10L-27 -5L-35 -1zM-38 8L-28 9L-34 15zM-31 23L-22 22L-24 32z" fill="#5a5046"/><circle cx="-17" cy="-1" r="14" fill="#ff2a10" fill-opacity=".22"/><path d="M-34 -17L-4 -3L-7 5L-30 -6z" fill="#100d0c"/><path d="M-28 -6L-8 4Q-17 11 -28 -6z" fill="#ff3a1a"/><path d="M-19 -2L-16 5L-14 1z" fill="#ffd34a"/>`)}
+  <path d="M-22 16Q0 22 22 16Q24 36 12 46Q0 51 -12 46Q-24 36 -22 16z" fill="#36040a" stroke="${EDGE}" stroke-width="2"/><path d="M-8 45Q-8 35 0 36T8 45Q0 49 -8 45z" fill="#9c1c25"/>
+  <path d="M-10 -8Q0 -12 10 -8Q12 4 22 15Q12 25 0 21Q-12 25 -22 15Q-12 4 -10 -8z" fill="#51473d" stroke="${EDGE}" stroke-width="2"/><path d="M-8 -3Q0 -6 8 -3M-10 2Q0 -2 10 2" fill="none" stroke="${EDGE}" stroke-width="1.8"/><path d="M-9 7Q0 2 9 7Q7 15 0 17Q-7 15 -9 7z" fill="#0b0909"/><path d="M-5 7Q-2 5 1 6" stroke="#8b8378" stroke-width="1.8" fill="none"/>
+  ${mirror('<path d="M-19 18L-14 36L-9 22zM-8 22L-5 29L-3 22zM-16 44L-13 31L-8 46zM-7 47L-4 41L-2 48z" fill="#e9dfc0" stroke="#050404" stroke-width="1"/>')}
+  <path d="M-14 35Q-17 44 -14 50Q-10 46 -13 35zM11 44Q9 58 12 66Q16 58 14 44zM-3 50Q-5 60 -2 66Q1 60 0 50z" fill="#a1101a"/><path d="M20 -22L30 6M25 -20L33 0" stroke="#7d2a24" stroke-width="2" stroke-linecap="round"/>`;
 const slash = '<path d="M-12 -34Q2 -4 -10 36Q-18 0 -12 -34zM4 -40Q18 -4 4 42Q-3 0 4 -40zM20 -30Q32 0 19 32Q13 0 20 -30z" fill="#8d0f12" stroke="#2a0304" stroke-width="1.5"/>';
 const blood = '<path d="M-20 0Q-17 20 -14 3Q-10 38 -6 4Q-2 16 1 3Q6 28 10 2Q14 12 18 0z" fill="#7d0c10"/>';
 const flame = '<path d="M0 -20Q11 -6 6 3Q0 9 -6 3Q-11 -6 0 -20z" fill="#e8801e"/><path d="M0 -10Q5 -3 3 2Q0 5 -3 2Q-5 -3 0 -10z" fill="#ffe49a"/>';
@@ -71,8 +79,8 @@ const tome = (x, y, w, h, color) => `<rect x="${x}" y="${y}" width="${w}" height
 const stack = `${tome(-46, -18, 92, 18, '#4a1519')}${tome(-38, -34, 80, 16, '#23382c')}${tome(-43, -49, 78, 15, '#2b2a45')}
   <path d="M-25 -50Q-14 -56 -13 -55V-67Q-3 -72 9 -66V-55Q18 -54 23 -50Q26 -46 23 -41Q20 -36 19 -42Q17 -47 14 -43V-25Q11 -18 8 -26V-41Q5 -46 2 -41V-9Q-1 -1 -5 -10V-39Q-8 -45 -11 -40V-31Q-14 -25 -17 -32V-42Q-20 -47 -22 -42Q-27 -40 -25 -50z" fill="#d6c8a2" stroke="${EDGE}" stroke-width="2" stroke-linejoin="round"/>
   <path d="M-9 -64V-52M-2 -38V-12M11 -40V-27M-14 -39V-33" stroke="#f6ecd0" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="-2" cy="-67" rx="9" ry="2.6" fill="#a8986f"/><path d="M-2 -67Q-3 -72 1 -75" stroke="${EDGE}" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="1" cy="-75" r="1.9" fill="#ff8a2a"/><path d="M1 -79Q-5 -86 1 -92T1 -105" stroke="#cfc8b8" stroke-opacity=".4" stroke-width="2" fill="none" stroke-linecap="round"/>`;
-const foolSkull = `<path d="M-20 -8Q-46 -14 -46 14Q-34 2 -22 6Q-22 -34 6 -46Q2 -26 12 -18Q32 -30 48 -8Q34 -8 22 4z" fill="#4a1530" stroke="${BRONZE}" stroke-width="2"/><path d="M-4 -4Q-8 -30 6 -46Q2 -26 12 -18Q32 -30 48 -8Q34 -8 22 4z" fill="#2d2340" stroke="${BRONZE}" stroke-width="2"/><circle cx="-46" cy="16" r="5" fill="#b08a3c" stroke="${EDGE}" stroke-width="1.5"/><circle cx="7" cy="-48" r="5" fill="#b08a3c" stroke="${EDGE}" stroke-width="1.5"/><circle cx="49" cy="-6" r="5" fill="#b08a3c" stroke="${EDGE}" stroke-width="1.5"/>${at(0, 22, skull, 0, 0.95)}<path d="M-9 33Q0 42 9 33" stroke="${EDGE}" stroke-width="2.5" fill="none"/>`;
-const marotte = `<path d="M0 58V-10" stroke="${EDGE}" stroke-width="9"/><path d="M0 58V-10" stroke="#5b4327" stroke-width="5"/><path d="M-16 -2L-20 16L-8 6L0 20L8 6L20 16L16 -2z" fill="#4a1530" stroke="${BRONZE}" stroke-width="1.5"/>${at(0, -14, skull, 0, 0.7)}`;
+const fool = jester({ edge: EDGE, trim: BRONZE, left: '#6a1730', right: '#33265a', bell: '#b08a3c', face: '#d6cbac', ink: '#120b0f', accent: '#7c1420', paper: '#c9b98f' });
+const dove = pigeon({ edge: EDGE, body: '#6e7780', wing: '#474e57', neck: '#3e6f60', beak: '#b0713a', eye: '#ff6a2a' });
 const lozenge = '<path d="M0 -9L6 0L0 9L-6 0z" fill="#6d2a86" stroke="#8d7443" stroke-width="1.2"/>';
 const lantern = `<path d="M0 -36V-24M-11 -24H11L15 -14H-15zM-13 18H13L10 25H-10z" fill="url(#feIron)" stroke="${BRONZE}" stroke-width="2"/><path d="M-12 -14H12V18H-12z" fill="#30200c" stroke="${BRONZE}" stroke-width="2"/>${at(0, 8, flame)}<path d="M0 -14V18" stroke="${EDGE}" stroke-width="1.500"/>`;
 const pitchfork = `<path d="M0 60V-14M-13 -40V-18Q-13 -10 0 -10Q13 -10 13 -18V-40M0 -10V-44" fill="none" stroke="${EDGE}" stroke-width="8"/><path d="M0 60V-12" stroke="#5b4327" stroke-width="5"/><path d="M-13 -42V-18Q-13 -10 0 -10Q13 -10 13 -18V-42M0 -10V-46" fill="none" stroke="#8f9690" stroke-width="3.500"/>`;
@@ -81,7 +89,7 @@ const pitchfork = `<path d="M0 60V-14M-13 -40V-18Q-13 -10 0 -10Q13 -10 13 -18V-4
 export const FRAMES = {
   unknown: () => iron('#3b352b'),
   villager: () => iron('#7a5a2a') + at(0, 128, lantern, 0, 0.95) + at(W, 150, pitchfork, 6, 0.85) + at(W - 26, H, bone, -6, 0.7),
-  werewolf: () => iron('#b01a14') + flip(at(12, 10, wolfSkull, -10, 1.05)) + at(W - 2, 158, slash, 6, 0.95) + at(2, 150, slash, -8, 0.7)
+  werewolf: () => iron('#b01a14') + flip(at(18, 14, wolfHead, -8)) + at(W - 2, 158, slash, 6, 0.95) + at(2, 150, slash, -8, 0.7)
     + at(120, H + 9, blood) + at(350, 9, blood, 0, 1.1) + at(40, H, bone, 8) + at(W - 40, H, bone, -8),
   seer: () => iron('#5a66e6') + at(10, H + 6, candle(54)) + at(32, H + 6, candle(34)) + at(W - 12, H + 6, candle(44))
     + at(W - 4, 104, eye('#7f8cff'), 0, 0.95) + RUNES.map((d, i) => at(0, 84 + i * 36, rune(d, '#8f9bff'))).join(''),
@@ -91,8 +99,10 @@ export const FRAMES = {
   cupid: () => iron('#a13350') + flip(at(10, 18, tornWing, 0, 1.1)) + at(W, 132, pierced, 0, 1.05) + at(W - 14, H - 10, vine('#5d2a35'), 40, 0.6),
   custom1: () => iron('#c56a18') + flip(at(12, 12, gargoyle, 0, 0.85)) + at(0, 140, sigil) + at(W, 140, sigil) + flip(at(70, H, rune(RUNES[1], '#e8801e'))),
   doctor: () => iron('#23918d') + flip(at(12, 20, plague, 0, 0.9)) + at(W - 40, H, saw, -4) + at(0, 160, bone, 82, 0.9) + at(20, H - 8, skull, -8, 0.75),
-  fool: () => iron('#7c3398') + at(18, 14, foolSkull, -10, 0.95) + at(W, 140, marotte, 5, 1.05) + at(W - 14, H - 10, bone, -20, 0.7)
+  fool: () => iron('#7c3398') + at(20, 10, fool.mask, -8) + at(W - 2, 135, fool.card, 7) + at(W - 32, H - 2, fool.balls)
     + [110, 145, 335, 370].map((x) => at(x, H, lozenge)).join('') + [90, 130, 170].map((y) => at(0, y, lozenge)).join(''),
+  dove: () => iron('#7f99aa') + at(130, H, dove.feather, 78, 0.8) + at(330, H, dove.feather, 100, 0.7) + at(0, 190, dove.feather, -14, 0.9) + at(48, -14, dove.perched, 0, 1.1)
+    + at(W - 2, 118, dove.feather, 18, 1.1) + at(W - 32, H - 2, dove.nest),
   narrator: () => iron('#a6803a') + at(44, H - 2, grimoire) + at(W - 38, H + 9, stack)
     + flip(at(0, 128, sconce)) + `<g transform="translate(${W - 11} 11) scale(-1 1)">${web}</g>`,
 };

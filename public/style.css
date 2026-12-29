@@ -131,6 +131,15 @@ button:disabled { opacity: .5; cursor: default; }
 /* Verbrauchsgegenstände am linken Rand. Masse in Kachelbreiten, damit sie mitwachsen. */
 .items { position: absolute; left: 0; top: 9cqw; translate: -38% 0; display: grid; gap: 1.4cqw; justify-items: center; }
 .items:empty { display: none; }
+/* Treffer der Taube, bleibt bis zum Ende der Partie */
+.splat { position: absolute; right: 2cqw; top: 3cqw; width: 19cqw; pointer-events: none; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .5)); }
+.splat svg { display: block; width: 100%; }
+.splat.fresh { animation: splat .3s ease-out; }
+@keyframes splat { from { transform: scale(.2); } 60% { transform: scale(1.25); } }
+.bird { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; filter: drop-shadow(0 6px 6px rgb(0 0 0 / .4)); }
+.bird.left svg { transform: scaleX(-1); }
+.bird .flap { transform-box: fill-box; transform-origin: 50% 100%; animation: flap .16s ease-in-out infinite alternate; }
+@keyframes flap { to { transform: scaleY(-.55); } }
 .item { position: relative; }
 .item svg { display: block; width: auto; height: 17cqw; overflow: visible; filter: drop-shadow(0 2px 3px rgb(20 20 60 / .45)); }
 .item.item[data-item="arrow"] svg { height: 33cqw; }
@@ -140,6 +149,7 @@ button:disabled { opacity: .5; cursor: default; }
 .item:is(:hover, :focus) .tip { opacity: 1; }
 .item:not(:focus-visible) { outline: none; }
 .seat:has(.item) .state { left: 9cqw; }
+@container (min-width: 151px) { :is([data-role="werewolf"], [data-role="fool"]) .state { left: 15cqw; } }
 .frame svg { width: 100%; height: 100%; overflow: visible; display: block; filter: drop-shadow(0 4px 6px rgb(20 20 60 / .35)); }
 [data-role="seer"] .frame svg { filter: drop-shadow(0 0 8px #7a8bff); }
 [data-role="witch"] .frame svg { filter: drop-shadow(0 0 8px #9b6be8); }

@@ -1,10 +1,11 @@
 import { FRAMES as DARK } from './finster.js';
+import { jester, pigeon } from './figures.js';
 
 // Gezeichnete Rahmen pro Rolle. Alle liegen in einem Feld von 480 x 270 über dem Webcam-Bild.
 
 export const ROLE_NAMES = {
   narrator: 'Erzähler', villager: 'Dorfbewohner', werewolf: 'Werwolf',
-  seer: 'Seherin', witch: 'Hexe', hunter: 'Jäger', cupid: 'Amor', doctor: 'Arzt', fool: 'Narr',
+  seer: 'Seherin', witch: 'Hexe', hunter: 'Jäger', cupid: 'Amor', doctor: 'Arzt', fool: 'Narr', dove: 'Taube',
 };
 
 // Verbrauchsgegenstände, je einmal einsetzbar
@@ -49,8 +50,8 @@ const target = '<circle r="15" fill="#fffaf0" stroke="#c42835" stroke-width="5"/
 const heart = (color) => `<path d="M0 14Q-20 0 -14 -10Q-7 -18 0 -8Q7 -18 14 -10Q20 0 0 14z" fill="${color}" stroke="#fff" stroke-width="2"/>`;
 const wing = '<path d="M20 26Q-30 26 -34 -22Q-22 -8 -12 -10Q-16 -20 -12 -28Q-2 -10 8 -10Q18 0 20 26z" fill="#fff" stroke="#f3b6cb" stroke-width="2"/>';
 const lozenge = (color) => `<path d="M0 -11L8 0L0 11L-8 0z" fill="${color}" stroke="#fff3cf" stroke-width="1.5"/>`;
-const bell = '<path d="M-12 8Q-10 4 -10 -2Q-10 -13 0 -13T10 -2Q10 4 12 8z" fill="#ffd45e" stroke="#7a4a12" stroke-width="2"/><circle cy="11" r="4" fill="#7a4a12"/>';
-const cap = '<path d="M-22 12Q-46 -4 -44 18Q-52 -22 -20 -18Q-14 -40 8 -44Q0 -26 8 -14z" fill="#d83a5a" stroke="#4a1a3a" stroke-width="2"/><path d="M-2 12Q-6 -30 8 -44Q10 -28 16 -20Q42 -30 46 -4Q34 -10 24 12z" fill="#2f8f6b" stroke="#4a1a3a" stroke-width="2"/><path d="M-24 8H26V17H-24z" fill="#ffd45e" stroke="#7a4a12" stroke-width="2"/><circle cx="-44" cy="19" r="5" fill="#ffd45e" stroke="#7a4a12" stroke-width="1.5"/><circle cx="8" cy="-46" r="5" fill="#ffd45e" stroke="#7a4a12" stroke-width="1.5"/><circle cx="46" cy="-2" r="5" fill="#ffd45e" stroke="#7a4a12" stroke-width="1.5"/>';
+const fool = jester({ edge: '#4a1a3a', trim: '#7a4a12', left: '#d83a5a', right: '#2f8f6b', bell: '#ffd45e', face: '#fff6e6', ink: '#3a1a33', accent: '#7d4cc4', paper: '#fffaf0' });
+const dove = pigeon({ edge: '#3c5a72', body: '#fdfdff', wing: '#d9e8f3', neck: '#bfe0f2', beak: '#f29b3f', eye: '#2d3b4a' });
 const star = '<path d="M0 -24L6 -8L23 -7L10 4L14 21L0 12L-14 21L-10 4L-23 -7L-6 -8z" fill="#ffd45e" stroke="#7a3d12" stroke-width="3" stroke-linejoin="round"/>';
 const arrow = '<path d="M-44 0H40" stroke="#d99a3c" stroke-width="4"/><path d="M36 -9L54 0L36 9z" fill="#e2467c"/><path d="M-50 -8l12 8l-12 8M-41 -8l12 8l-12 8" fill="none" stroke="#fff" stroke-width="4"/>';
 
@@ -99,7 +100,9 @@ const FRAMES = {
     + at(2, 80, pill, 70) + at(W - 2, 110, pill, 110) + at(3, 215, pill, 40) + at(W - 40, H, pill, -15),
   fool: () => border('#5b2a86', 14) + border('#f0b93a', 9) + border('#fff3cf', 2, -4)
     + [80, 120, 160, 320, 360, 400].map((x, i) => at(x, H, lozenge(i % 2 ? '#d83a5a' : '#2f8f6b')) + (x > 110 ? at(x, 0, lozenge(i % 2 ? '#2f8f6b' : '#d83a5a')) : '')).join('')
-    + flip(at(0, 110, lozenge('#d83a5a')) + at(0, 150, lozenge('#2f8f6b')) + at(0, 190, lozenge('#d83a5a'))) + at(20, 6, cap, -10, 1.05) + at(W - 12, H - 16, bell, 8, 1.2),
+    + flip(at(0, 110, lozenge('#d83a5a')) + at(0, 150, lozenge('#2f8f6b')) + at(0, 190, lozenge('#d83a5a'))) + at(20, 4, fool.mask, -8, 0.95) + at(W - 2, 135, fool.card, 7, 0.95) + at(W - 32, H - 4, fool.balls, 0, 0.95),
+  dove: () => border('#4d7fa6', 13) + border('#a9d8f2', 8) + border('#fff', 2, -4) + [110, 370].map((x) => at(x, H, dove.feather, 80, 0.7)).join('')
+    + at(2, 190, dove.feather, -14, 0.8) + at(48, -14, dove.perched, 0, 1.05) + at(W - 2, 120, dove.feather, 18) + at(W - 32, H - 4, dove.nest),
   narrator: () => border('#7f3140', 10) + border('#e8c07d', 3, -1)
     + [110, W - 110].map((x) => at(x, 0, diamond) + at(x, H, diamond)).join('')
     + flip(at(2, 120, banner)) + flip(at(24, H - 8, books)),
@@ -108,8 +111,8 @@ const FRAMES = {
 const svg = (box, s, full = true) => `<svg viewBox="${box}"${full ? '' : ' class="drained"'} aria-hidden="true">${s}</svg>`;
 const GLASS = 'M-6 -24h12v13l11 21a7 7 0 0 1 -6 10h-22a7 7 0 0 1 -6 -10l11 -21z';
 const ITEM_ART = {
-  heal: (full) => svg('-19 -31 38 53', full ? flask('#58c13c') : emptyFlask),
-  poison: (full) => svg('-19 -31 38 53', full ? flask('#e2434b') : emptyFlask),
+  heal: (full) => svg('-19 -31 38 53', full ? flask('#e2434b') : emptyFlask),
+  poison: (full) => svg('-19 -31 38 53', full ? flask('#58c13c') : emptyFlask),
   shot: (full) => svg('-19 -19 38 38', full ? target : '<circle r="15" fill="#fff" fill-opacity=".25" stroke="#8c8794" stroke-width="3" stroke-dasharray="6 5"/>'),
   arrow: (full) => svg('-11 -56 22 110', at(0, 0, full ? arrow : '<path d="M-44 0H40M36 -9L54 0L36 9zM-50 -8l12 8l-12 8M-41 -8l12 8l-12 8" fill="none" stroke="#fff" stroke-width="5"/><path d="M-44 0H40M36 -9L54 0L36 9zM-50 -8l12 8l-12 8M-41 -8l12 8l-12 8" fill="none" stroke="#8c8794" stroke-width="2.5" stroke-dasharray="6 4"/>', -90)),
 };
@@ -118,8 +121,8 @@ const emptyFlask = `<path d="${GLASS}" fill="#e9f3ff" fill-opacity=".35" stroke=
 // Leuchtende Fläschchen mit Eisenfassung
 const vial = (light, dark) => `<path d="M-5 -20h10v8q12 6 12 18q0 14 -17 14t-17 -14q0 -12 12 -18z" fill="${dark ?? '#dfeaf0'}" fill-opacity="${dark ? 1 : 0.13}" stroke="#8d7443" stroke-width="2"/>${dark ? `<path d="M-14 4q14 -7 28 0q0 13 -14 13t-14 -13z" fill="${light}"/><path d="M-9 -4q-4 5 -2 12" stroke="#fff" stroke-opacity=".75" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="4" cy="9" r="2" fill="#fff" fill-opacity=".6"/>` : '<path d="M-10 -4q-5 6 -1 13" stroke="#fff" stroke-opacity=".7" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M12 1q2 9 -6 14" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M-3 -18v7" stroke="#fff" stroke-opacity=".45" stroke-width="1.5"/><ellipse cy="15" rx="9" ry="1.8" fill="#fff" fill-opacity=".16"/>'}<path d="M-8 -27h16l-2 8h-12zM-4 -27l4 -5l4 5z" fill="#2d2822" stroke="#8d7443" stroke-width="1.5"/>`;
 const DARK_ART = {
-  heal: (full) => svg('-19 -33 38 55', full ? vial('#79dc34', '#1c4a10') : vial(), full),
-  poison: (full) => svg('-19 -33 38 55', full ? vial('#f0281c', '#570a0a') : vial(), full),
+  heal: (full) => svg('-19 -33 38 55', full ? vial('#f0281c', '#570a0a') : vial(), full),
+  poison: (full) => svg('-19 -33 38 55', full ? vial('#79dc34', '#1c4a10') : vial(), full),
   shot: (full) => svg('-19 -19 38 38', full
     ? '<circle r="15" fill="#1a0c0a" stroke="#a3201a" stroke-width="4"/><circle r="7" fill="none" stroke="#a3201a" stroke-width="2.5"/><path d="M0 -18V-9M0 18V9M-18 0H-9M18 0H9" stroke="#d8c89c" stroke-width="2.5"/><circle r="2.5" fill="#ff4a2c"/>'
     : '<circle r="15" fill="#0c0b0b" stroke="#4d4537" stroke-width="3" stroke-dasharray="6 5"/>'),
@@ -137,6 +140,7 @@ export const SIGNS = {
   gavel: sign('M9 4L17 12M6 7L14 15M9 4L6 7M17 12L14 15M12 11L3 20M14 21H22'),
   skull: sign('M12 2Q20 2 20 10Q20 14 16 16V21H8V16Q4 14 4 10Q4 2 12 2zM9 10V11M15 10V11M12 18V21'),
   back: sign('M4 10H15Q20 10 20 15T15 20H9M8 6L4 10L8 14'),
+  bird: sign('M2 13L7 11Q8 6 13 7Q15 3 19 5L22 7L19 9Q19 16 11 17L4 19L7 15zM8 12Q12 9 15 12M11 17V21M15 16V20'),
   sun: sign('M12 8a4 4 0 1 0 .01 0zM12 2V4M12 20V22M2 12H4M20 12H22M5 5L6.500 6.500M17.500 17.500L19 19M19 5L17.500 6.500M6.500 17.500L5 19'),
   moon: sign('M15 3A9.500 9.500 0 1 0 21 16A8 8 0 0 1 15 3z'),
 };
