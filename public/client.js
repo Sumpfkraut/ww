@@ -117,6 +117,7 @@ function batFlight() {
   const away = gone(between(60, 220)), back = gone(between(120, 300)), OUT = 7, PAUSE = between(10, 18), T = 2 * OUT + PAUSE;
   const turnIn = [between(700, 900), top + between(150, 260)];
   const curve = ([a, b, c, z], t) => [0, 1].map((i) => (1 - t) ** 3 * a[i] + 3 * (1 - t) ** 2 * t * b[i] + 3 * (1 - t) * t * t * c[i] + t ** 3 * z[i]);
+  const SIZE = 0.5;
   for (let n = 0, count = 4 + Math.floor(Math.random() * 4); n < count; n++) {
     const jitter = ([x, y], r) => [x + between(-r, r), y + between(-r, r) * 0.6];
     const paths = [[home, jitter([home[0], home[1] - 200], 90), jitter(moon, 70), jitter(away, 50)], [jitter(back, 50), jitter(turnIn, 90), jitter([home[0], home[1] - 160], 60), home]];
@@ -124,7 +125,7 @@ function batFlight() {
     paths.forEach((path, leg) => {
       for (let i = 0; i <= 30; i++) {
         const t = i / 30, [x, y] = curve(path, t), near = leg ? 1 - t : t; // 0 = am Gebäude, dort klein
-        frames.push({ offset: (leg ? OUT + PAUSE + t * OUT : t * OUT) / T, opacity: Math.min(1, near * 12), transform: `translate(${x}px, ${y + Math.sin(t * beat) * 9 * near}px) scale(${0.22 + Math.min(1, near * 1.6) * 0.78})` });
+        frames.push({ offset: (leg ? OUT + PAUSE + t * OUT : t * OUT) / T, opacity: Math.min(1, near * 12), transform: `translate(${x}px, ${y + Math.sin(t * beat) * 9 * near}px) scale(${SIZE * (0.22 + Math.min(1, near * 1.6) * 0.78)})` });
       }
     });
     const bat = document.createElementNS('http://www.w3.org/2000/svg', 'g');
@@ -300,7 +301,7 @@ function updateRoom(msg) {
   // Neue Treffer: Der Fleck erscheint erst, wenn die Taube darüber geflogen ist.
   const hits = room && room.phase !== 'lobby' && !calm.matches ? msg.players.filter((p) => p.splat && !player(p.id)?.splat && player(p.id)).map((p) => p.id) : [];
   hits.forEach((id) => flying.add(id));
-  const scenes = room && msg.phase !== 'lobby' && !calm.matches ? msg.players.map((p) => [p.id, sceneOf(player(p.id), p, room.phase === 'night' && msg.phase === 'day')]).filter(([, kind]) => kind) : [];
+  const scenes = room && msg.phase !== 'lobby' && !calm.matches ? msg.players.map((p) => [p.id, sceneOf(player(p.id), p, room.phase === 'night' && msg.phase === 'day', msg.poll?.out === p.id)]).filter(([, kind]) => kind) : [];
   for (const [id] of scenes) getSeat(id).busy = true; // die Zähne gehören bis zum Schluss dem Effekt
   const joined = !room, wasNight = room?.phase === 'night';
   room = msg;
@@ -426,9 +427,9 @@ function updateRoom(msg) {
 // ---------- Biss, Rettung und Tod ----------
 
 // Was seit dem letzten Stand geschah. Wodurch jemand gestorben ist, schickt der Server nur Erzähler und Zuschauern.
-function sceneOf(old, now, morning) {
+function sceneOf(old, now, morning, banished) {
   if (!old) return null;
-  if (old.alive && !now.alive) return ['bite', 'poison'].includes(now.fate) ? now.fate : 'dead';
+  if (old.alive && !now.alive) return banished ? 'judged' : ['bite', 'poison'].includes(now.fate) ? now.fate : 'dead';
   if (morning) return ['healed', 'guarded', 'croc'].includes(now.fate) && now.alive ? now.fate : null;
   return now.aura && now.aura !== old.aura ? now.aura === 'heal' ? 'heal' : 'potion' : null;
 }
@@ -459,6 +460,7 @@ function playScene(id, kind) {
   if (kind === 'potion') burst(seat, 'poison');
   if (kind === 'poison') { burst(seat, 'poison'); burst(seat, 'skull', 1000); }
   if (kind === 'dead') burst(seat, 'skull');
+  if (kind === 'judged') burst(seat, 'judge');
   setTimeout(() => { seat.busy = false; setJaws(seat, JAWS[player(id)?.bite ?? 0]); }, time);
 }
 

@@ -179,6 +179,13 @@ button:disabled { opacity: .5; cursor: default; }
 .burst[data-kind="ward"] { background: radial-gradient(ellipse, rgb(130 255 230 / .5), transparent 70%); }
 .burst[data-kind="ward"] > :is(img, svg) { animation-name: block; }
 .burst b { position: absolute; bottom: -8cqw; width: 5cqw; height: 5cqw; background: #fff6d2; clip-path: polygon(35% 0, 65% 0, 65% 35%, 100% 35%, 100% 65%, 65% 65%, 65% 100%, 35% 100%, 35% 65%, 0 65%, 0 35%, 35% 35%); opacity: 0; animation: spark 1.5s ease-out both; }
+/* Das Urteil: Der Hammer schlägt zweimal auf den Klotz. Gedreht wird um das Ende des Stiels. */
+.burst[data-kind="judge"] { background: radial-gradient(ellipse, rgb(60 30 8 / .55), rgb(0 0 0 / .85)); }
+.burst[data-kind="judge"] > :is(img, svg) { position: absolute; animation: none; }
+.burst[data-kind="judge"] > :first-child { left: 26cqw; bottom: 11cqw; width: 26cqw; animation: thud 2.4s both; }
+.burst[data-kind="judge"] > :last-child { left: 32cqw; bottom: 18.5cqw; width: 42cqw; transform-origin: 96% 50%; animation: gavel 2.4s both; }
+@keyframes gavel { 0% { transform: rotate(18deg); } 16% { transform: rotate(40deg); animation-timing-function: cubic-bezier(.7, 0, 1, .6); } 25% { transform: none; } 38% { transform: rotate(32deg); animation-timing-function: cubic-bezier(.7, 0, 1, .6); } 47%, 100% { transform: none; } }
+@keyframes thud { 0%, 24%, 31%, 46%, 54%, 100% { transform: none; } 26%, 48% { transform: translateY(1.2cqw) scale(1.05, .9); } }
 @keyframes burst { 0% { opacity: 0; } 12%, 65% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes soar { from { transform: translateY(10cqw) scale(.55); } 35% { transform: none; } to { transform: translateY(-5cqw) scale(1.12); } }
 @keyframes block { from { transform: scale(.3); } 14% { transform: scale(1.25); } 24%, 70% { transform: none; } to { transform: scale(.8); } }

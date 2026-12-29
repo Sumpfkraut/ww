@@ -32,6 +32,7 @@ const hat = '<ellipse cx="0" cy="8" rx="28" ry="8" fill="#e3b04f"/><path d="M-15
 const cross = '<path d="M-3 -9h6v6h6v6h-6v6h-6v-6h-6v-6h6z" fill="#e2434b"/>';
 const pill = '<rect x="-13" y="-6" width="26" height="12" rx="6" fill="#fff"/><path d="M0 -6h7a6 6 0 0 1 0 12h-7z" fill="#ef6a6a"/>';
 const crystal = '<path d="M0 -26l10 12v26l-10 9l-10 -9v-26z" fill="#4fb4f5"/><path d="M0 -26v47l-10 -9v-26z" fill="#8bd6ff"/>';
+const eye = '<path d="M-32 0Q0 -32 32 0Q0 32 -32 0z" fill="#fff" stroke="#3b2f9a" stroke-width="4" stroke-linejoin="round"/><circle r="12" fill="#6a55e8"/><circle r="5.500" fill="#1d1650"/><circle cx="4" cy="-5" r="3" fill="#fff"/>';
 const card = (color, sign) => `<rect x="-15" y="-21" width="30" height="42" rx="4" fill="${color}" stroke="#fff" stroke-width="2.5"/>${sign}`;
 const moonSign = '<path d="M3 -9a9 9 0 1 0 6 13a8 8 0 0 1 -6 -13z" fill="#fff"/>';
 const starSign = '<path d="M0 -10l2.5 7.5l7.5 2.5l-7.5 2.5l-2.5 7.5l-2.5 -7.5l-7.5 -2.5l7.5 -2.5z" fill="#fff"/>';
@@ -87,7 +88,7 @@ const FRAMES = {
     + at(W - 4, 190, claw, 8) + at(2, 178, drops) + at(W - 6, 70, drops, 30, 0.8),
   seer: () => border('#6a55e8', 10) + border('#6fd3ff', 4, -1)
     + flip(at(10, 14, crystal, -35, 0.9) + at(28, 6, crystal, -70, 0.6))
-    + [130, 350].map((x) => at(x, 0, starSign)).join('')
+    + [130, 350].map((x) => at(x, 0, starSign)).join('') + at(20, 10, eye, -8, 0.95)
     + at(8, H - 14, card('#5a54d6', starSign), -10) + at(W - 8, H - 14, card('#4a7be8', moonSign), 10),
   witch: () => border('#3a2163', 13) + border('#7d4cc4', 8) + border('#8edb4a', 2, -5)
     + [150, 330].map((x) => at(x, H, starSign, 0, 0.9)).join('')
@@ -154,6 +155,8 @@ const LIGHT_FX = {
   skull: svg('-30 -32 60 64', '<path d="M0 -28Q25 -28 25 -4Q25 8 15 13V26H-15V13Q-25 8 -25 -4Q-25 -28 0 -28z" fill="#fff" stroke="#2f2a49" stroke-width="3"/><g fill="#2f2a49"><circle cx="-10" cy="-3" r="6.500"/><circle cx="10" cy="-3" r="6.500"/><path d="M0 4l4 8h-8z"/></g><path d="M-6 17V26M0 17V26M6 17V26" stroke="#2f2a49" stroke-width="2.500"/>'),
   poison: svg('-34 -30 68 60', '<g fill="#7bd13f" stroke="#2c6b17" stroke-width="2.500"><circle cx="-14" cy="6" r="15"/><circle cx="13" cy="9" r="13"/><circle cx="2" cy="-10" r="14"/><circle cx="24" cy="-14" r="6"/><circle cx="-24" cy="-16" r="5"/></g><g fill="#fff" fill-opacity=".8"><circle cx="-19" cy="0" r="3.500"/><circle cx="-3" cy="-15" r="3.500"/><circle cx="9" cy="4" r="3"/></g>'),
 };
+LIGHT_FX.judge = svg('0 0 180 88', '<path d="M4 30V56Q4 84 90 84T176 56V30z" fill="#a4694a" stroke="#4a2718" stroke-width="5"/><ellipse cx="90" cy="30" rx="86" ry="26" fill="#d79a6c" stroke="#4a2718" stroke-width="5"/><path d="M6 50Q30 70 90 70T174 50" fill="none" stroke="#ffd45e" stroke-width="7"/>')
+  + svg('0 0 200 124', '<rect x="60" y="54" width="136" height="16" rx="8" fill="#c08561" stroke="#4a2718" stroke-width="5"/><rect x="8" y="22" width="56" height="80" fill="#a4694a" stroke="#4a2718" stroke-width="5"/><rect x="3" y="4" width="66" height="24" rx="7" fill="#ffd45e" stroke="#4a2718" stroke-width="5"/><rect x="3" y="96" width="66" height="24" rx="7" fill="#ffd45e" stroke="#4a2718" stroke-width="5"/>');
 export const fxArt = (design) => (design === 'finster' ? DARK_FX : LIGHT_FX);
 export const itemSvg = (item, full, design) => (design === 'finster' ? DARK_ART : ITEM_ART)[item](full);
 
