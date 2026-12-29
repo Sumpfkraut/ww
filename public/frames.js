@@ -63,6 +63,9 @@ const catEar = '<path d="M-18 14L-10 -30L20 2z" fill="#f7c3c8" stroke="#6b3a35" 
 const yarn = '<circle r="19" fill="#d83a5a" stroke="#7d1a2c" stroke-width="3"/><path d="M-17 -6Q0 -16 16 -9M-18 4Q0 -6 18 2M-12 14Q2 4 16 9M-6 -18Q-12 0 -4 18M6 -18Q0 0 8 17" fill="none" stroke="#ff9fb1" stroke-width="2"/><path d="M-14 13Q-34 26 -44 12" fill="none" stroke="#d83a5a" stroke-width="3" stroke-linecap="round"/>';
 const bone = '<path d="M-22 0H20M-12 -10V10M-3 -12V12M6 -10V10M20 0L34 -11V11z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M-22 -13Q-44 -9 -44 0T-22 13z" fill="#fff"/><circle cx="-33" cy="-3" r="3" fill="#4a2718"/>';
 const paw = '<g fill="#6b3a35"><ellipse cy="5" rx="9" ry="7"/><circle cx="-10" cy="-5" r="4"/><circle cx="-3.500" cy="-10" r="4"/><circle cx="4" cy="-10" r="4"/><circle cx="10.500" cy="-5" r="4"/></g>';
+const bow = (wood, grip, string) => `<path d="M-8 -50V50" stroke="${string}" stroke-width="2"/><path d="M-8 -52Q-2 -44 2 -34Q16 -14 13 0Q16 14 2 34Q-2 44 -8 52" fill="none" stroke="#4a2718" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M-8 -52Q-2 -44 2 -34Q16 -14 13 0Q16 14 2 34Q-2 44 -8 52" fill="none" stroke="${wood}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.500 -8V8" stroke="${grip}" stroke-width="8" stroke-linecap="round"/>`;
+const potato = (x, y, r) => `<ellipse cx="${x}" cy="${y}" rx="9" ry="7" transform="rotate(${r} ${x} ${y})" fill="#d9ab6b" stroke="#6b3f28" stroke-width="2"/><circle cx="${x - 2}" cy="${y - 1}" r="1" fill="#8a5a34"/><circle cx="${x + 3}" cy="${y + 2}" r="1" fill="#8a5a34"/>`;
+const basket = `<path d="M-24 -6Q-20 -42 0 -42T24 -6" fill="none" stroke="#6b3f28" stroke-width="7"/><path d="M-24 -6Q-20 -42 0 -42T24 -6" fill="none" stroke="#c08561" stroke-width="3.500"/>${potato(-14, -9, -15)}${potato(14, -9, 15)}${potato(-5, -16, 10)}${potato(7, -17, -20)}${potato(0, -7, 0)}<path d="M-29 -5H29L22 24Q0 30 -22 24z" fill="#c08561" stroke="#6b3f28" stroke-width="3" stroke-linejoin="round"/><path d="M-26 4H26M-24 13H24M-17 -4L-13 25M-6 -4L-4 27M6 -4L4 27M17 -4L13 25" stroke="#8a5a34" stroke-width="2"/>`;
 const reeds = '<path d="M-12 40Q-10 0 -16 -24M0 40V-34M12 40Q10 6 18 -16" fill="none" stroke="#4c7a37" stroke-width="4" stroke-linecap="round"/><path d="M-16 -26v-14M0 -36v-14M18 -18v-14" stroke="#8a5320" stroke-width="8" stroke-linecap="round"/>';
 const teeth = (y, d) => `<path d="${Array.from({ length: 14 }, (_, i) => `M${108 + i * 19} ${y}l7 ${d}l7 ${-d}z`).join('')}" fill="#fff" stroke="#2f5d2c" stroke-width="1.5"/>`;
 
@@ -87,7 +90,7 @@ const FRAMES = {
   unknown: () => wood(),
   villager: () => wood()
     + [60, 95, W - 95, W - 60].map((x) => at(x, 0, stitch) + at(x, H, stitch)).join('')
-    + flip(at(8, 135, wheat)) + at(24, 4, hat, -12),
+    + flip(at(8, 135, wheat)) + at(24, 4, hat, -12) + at(W - 23, H - 10, basket, 0, 0.8),
   werewolf: () => fur(13, '#5d6a80') + fur(7, '#c3cede') + flip(ear)
     + at(W - 4, 190, claw, 8) + at(2, 178, drops) + at(W - 6, 70, drops, 30, 0.8),
   seer: () => border('#6a55e8', 10) + border('#6fd3ff', 4, -1)
@@ -100,9 +103,9 @@ const FRAMES = {
   hunter: () => border('#26451f', 14) + border('#4c7a37', 9) + border('#c9a25e', 2, -4)
     + flip(at(16, 12, antler, -12) + at(120, 0, leaf, 90, 0.8))
     + at(W - 4, 118, leaf, -12) + at(W + 2, 148, leaf, 28, 0.8) + at(W - 10, H - 14, leaf, -40),
-  cupid: () => border('#d9467c', 12) + border('#ffb3cd', 6) + border('#fff', 2, -4)
+  cupid: (ready) => border('#d9467c', 12) + border('#ffb3cd', 6) + border('#fff', 2, -4)
     + flip(at(4, 22, wing)) + [110, W - 110].map((x) => at(x, 0, heart('#e2467c'), 0, 0.8)).join('')
-    + at(W - 4, 130, heart('#ff7aa5'), -12, 0.8) + at(W - 4, 180, heart('#e2467c'), 15) + [70, W - 70].map((x) => at(x, H, heart('#ff7aa5'), 0, 0.7)).join(''),
+    + at(W, 145, ready ? bow('#ff7aa5', '#e2467c', '#fff') : bow('#b5753f', '#7a3d12', '#fff')) + [70, W - 70].map((x) => at(x, H, heart('#ff7aa5'), 0, 0.7)).join(''),
   custom1: () => border('#7a3d12', 14) + border('#e08a2c', 9) + border('#ffe3a6', 2, -4)
     + flip(at(8, 10, star) + at(4, 135, diamond, 0, 1.5) + at(10, H - 8, star, 20, 0.7)) + at(110, 0, diamond) + at(W - 110, 0, diamond)
     + at(110, H, diamond) + at(W - 110, H, diamond),
@@ -170,8 +173,9 @@ export const catFront = (design) => `<svg viewBox="0 0 ${W} ${H}" aria-hidden="t
 export const fxArt = (design) => (design === 'finster' ? DARK_FX : LIGHT_FX);
 export const itemSvg = (item, full, design) => (design === 'finster' ? DARK_ART : ITEM_ART)[item](full);
 
-export function frameSvg(role, design) {
+// ready: Amor hat seinen Pfeil noch
+export function frameSvg(role, design, ready = true) {
   if (role === 'custom2') role = 'custom1';
-  if (design === 'finster') return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${(DARK[role] ?? DARK.unknown)()}</svg>`;
-  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${(FRAMES[role] ?? FRAMES.unknown)()}</svg>`;
+  if (design === 'finster') return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${(DARK[role] ?? DARK.unknown)(ready)}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${(FRAMES[role] ?? FRAMES.unknown)(ready)}</svg>`;
 }

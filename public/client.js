@@ -1254,10 +1254,10 @@ function updateSeat(p, isNarrator, inGame) {
   el.classList.toggle('asleep', seat.hidden);
   hush(seat, p.id);
   drawCat(seat, cat);
-  const look = `${el.dataset.role} ${room.design}`;
+  const ready = !!p.items?.arrow, look = `${el.dataset.role} ${room.design} ${ready}`;
   if (seat.shown !== look) {
     seat.shown = look;
-    seat.frame.innerHTML = frameSvg(el.dataset.role, room.design);
+    seat.frame.innerHTML = frameSvg(el.dataset.role, room.design, ready);
   }
   if (seat.fxLook !== room.design) {
     const art = fxArt(seat.fxLook = room.design);

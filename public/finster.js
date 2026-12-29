@@ -17,13 +17,14 @@ const iron = (glow) => metal + line(glow);
 // Links zwischen y = 60 und 255 bleibt bei Hexe, Jäger und Amor Platz für ihre Gegenstände.
 export const FRAMES = {
   unknown: () => iron('#3b352b'),
-  villager: () => iron('#7a5a2a') + pic('laterne', 6, 120, 92) + pic('gabel', W, 146, 150, -28) + pic('knochen', W - 40, H - 2, 54, 40),
+  villager: () => iron('#7a5a2a') + pic('laterne', 6, 120, 92) + pic('gabel', W, 112, 150, -28) + pic('kartoffelkorb', W - 24, H - 15, 70),
   werewolf: () => iron('#b01a14') + pic('krallen', W - 2, 140, 74) + `<image href="${ART}blutspur.webp" x="-30" y="58" width="54" height="182" preserveAspectRatio="none"/>`
     + pic('werwolfblut', 18, 28, 116) + pic('werwolf', W - 18, 26, 112, 0, true) + pic('knochenhaufen', W - 34, H - 14, 98),
   seer: () => iron('#5a66e6') + pic('auge', 8, 5, 98, -5) + pic('kerzen', W - 86, H - 20, 74) + pic('kugeltuch', W - 30, H - 30, 112),
   witch: () => iron('#5c8f2a') + pic('ranke', W + 2, 118, 175, 4) + pic('hut', 22, 2, 104, -10) + pic('kessel', W - 26, H - 26, 98),
   hunter: () => iron('#7d5f30') + pair('geweih', 20, 6, 88, 0) + pic('bolzen', W - 2, 140, 92) + pic('eberschaedel', W - 24, H - 18, 84) + pic('eiche', 330, H + 2, 46, 10),
-  cupid: () => iron('#ff8cbd') + pair('rosafluegel', 14, 24, 92, -6) + pic('rosaherz', W - 2, 145, 88, 6) + pic('ranke', W - 34, H + 2, 84, 74),
+  // Der Bogen ist rosa, solange Amor noch schiessen kann.
+  cupid: (ready) => iron('#ff8cbd') + pair('rosafluegel', 14, 24, 92, -6) + pic(ready ? 'rosabogen' : 'bogen', W - 7, 146, 140) + pic('ranke', W - 34, H + 2, 84, 74),
   custom1: () => iron('#c56a18') + pair('stern', 5, 5, 67, 0) + pic('siegel', 0, 145, 62) + pic('siegel', W, 145, 62),
   doctor: () => iron('#23918d') + pic('pestmaske', 24, 18, 106, -4) + pic('saege', W - 4, 140, 92, -30) + pic('pillen', W - 30, H - 18, 92) + pic('pille2', W - 88, H + 1, 20, 12) + pic('pille1', W - 108, H - 3, 20, 25) + pic('pille3', W - 130, H + 2, 19, -30) + pic('spritze', 0, 172, 96, -30),
   fool: () => iron('#7c3398') + pic('maske', 24, 14, 104, -8) + pic('karte', W - 2, 130, 84, 7) + pic('baelle', W - 28, H - 14, 66),

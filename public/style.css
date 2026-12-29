@@ -248,7 +248,10 @@ button:disabled { opacity: .5; cursor: default; }
 .item { position: relative; }
 .item svg { display: block; width: auto; height: 17cqw; overflow: visible; filter: drop-shadow(0 2px 3px rgb(20 20 60 / .45)); }
 .item.item[data-item="arrow"] svg { height: 33cqw; }
-.item.item[data-item="shot"] svg { height: 12cqw; }
+.item.item[data-item="shot"] svg { height: 13.2cqw; }
+/* Abstand zu Flügel und Geweih in der Ecke */
+.items:has([data-item="arrow"]) { top: 15cqw; }
+.items:has([data-item="shot"]) { top: 13.5cqw; }
 /* Die Tränke der Hexe sitzen unter dem Hut. */
 .items:has([data-item="heal"], [data-item="poison"]) { top: 12.5cqw; }
 .item.item:is([data-item="heal"], [data-item="poison"]) svg { height: 15.6cqw; }
