@@ -260,6 +260,7 @@ function handle(msg) {
       break;
     case 'welcome': enter(msg); break;
     case 'room': updateRoom(msg); break;
+    case 'kicked': kicked(); break;
     case 'gone': mesh.close(msg.id); break; // Zuschauer ist weg
     case 'sig': mesh.receive(msg.from, msg.data); break;
   }
@@ -286,6 +287,18 @@ function enter(msg) {
   mesh.tracks = { audio: mic, video: cam };
   msg.peers.forEach((id) => mesh.connect(id));
   mediaChanged();
+}
+
+// Vom Erzähler entfernt: Bild und Ton sofort aus, zurück geht es nur über die Startseite.
+function kicked() {
+  ws = null;
+  for (const [id, seat] of seats) { mesh.close(id); seat.audio.srcObject = null; }
+  mic?.stop();
+  cam?.stop();
+  $('lostText').textContent = 'Der Erzähler hat dich aus dem Raum entfernt.';
+  $('reloadBtn').textContent = 'Zur Startseite';
+  $('lost').hidden = false;
+  $('reloadBtn').focus();
 }
 
 $('reloadBtn').onclick = () => location.reload();
@@ -859,11 +872,19 @@ for (const role of ['werewolf', ...SPECIALS, 'cat', 'villager']) {
     other: option('Reisst mit bei anderem Tod', number(), 'other', (el) => Number(el.value)) });
 }
 
+for (const n of [10, 9, 8, 7, 6]) $('setSeats').add(new Option(n, n));
+$('setSeats').onchange = () => act('config', { seats: Number($('setSeats').value) });
 $('setDesign').onchange = () => act('config', { design: $('setDesign').value });
 $('setWatch').onchange = () => act('config', { watch: $('setWatch').value });
 $('setReveal').onchange = () => act('config', { reveal: $('setReveal').checked });
 
 function drawSettings({ settings: s, players, ready, dealt }) {
+  // Weniger Plätze als Leute im Raum gehen nicht, Bots weichen.
+  const people = players.filter((p) => !p.bot).length - 1;
+  $('setSeats').value = s.seats;
+  $('setSeats').disabled = ready;
+  for (const o of $('setSeats').options) o.disabled = Number(o.value) < people;
+  $('seatsText').textContent = `Höchstens so viele Spieler (ohne Erzähler)${ready ? ', nur bei offenem Raum änderbar' : ''}`;
   $('setDesign').value = s.design;
   $('setReveal').checked = s.reveal;
   $('setWatch').value = s.watch;
@@ -889,8 +910,10 @@ function drawSettings({ settings: s, players, ready, dealt }) {
   }
   const note = $('setNote');
   const short = players.length < room.min;
-  note.classList.toggle('bad', extra > 0 && !short);
-  if (short) note.textContent = `Gewählt sind ${chosen} Rollen, dafür braucht es ${Math.max(chosen, room.min - 1)} Spieler und den Erzähler. Zurzeit ${village === 1 ? 'ist 1 Spieler' : `sind ${village} Spieler`} da.`;
+  const over = chosen - s.seats;
+  note.classList.toggle('bad', over > 0 || (extra > 0 && !short));
+  if (over > 0) note.textContent = `${over === 1 ? 'Eine Rolle' : `${over} Rollen`} zu viel für höchstens ${s.seats} Spieler. Schalte Rollen aus oder verringere die Werwölfe.`;
+  else if (short) note.textContent = `Gewählt sind ${chosen} Rollen, dafür braucht es ${Math.max(chosen, room.min - 1)} Spieler und den Erzähler. Zurzeit ${village === 1 ? 'ist 1 Spieler' : `sind ${village} Spieler`} da.`;
   else if (extra > 0) note.textContent = `${extra === 1 ? 'Eine Rolle' : `${extra} Rollen`} zu viel für ${village} Spieler. Schalte Rollen aus oder verringere die Werwölfe.`;
   else if (s.wolves * 2 >= village) note.textContent = 'Achtung: Die Werwölfe sind von Anfang an mindestens die Hälfte der Spieler.';
   else if (!ready) note.textContent = 'Verteilen kannst du, sobald der Raum bereit gemeldet ist.';
@@ -1212,6 +1235,16 @@ function getSeat(id) {
   wakeBtn.onclick = () => act('wake', { id });
   const aliveBtn = make('button', 'tool alive', left);
   aliveBtn.onclick = () => act('alive', { id });
+  // Entfernen braucht einen zweiten Klick.
+  const kickBtn = make('button', 'tool kick', left);
+  let kickTimer = 0;
+  const askKick = (on) => { kickBtn.classList.toggle('sure', on); face(kickBtn, 'out', on ? 'Wirklich?' : 'Entfernen'); };
+  kickBtn.onclick = () => {
+    clearTimeout(kickTimer);
+    if (kickBtn.classList.contains('sure')) act('kick', { id });
+    else kickTimer = setTimeout(askKick, 3000, false);
+    askKick(!kickBtn.classList.contains('sure'));
+  };
   const narratorBtn = make('button', 'tool', right);
   narratorBtn.textContent = 'Erzählen lassen';
   narratorBtn.onclick = () => act('narrator', { id });
@@ -1224,9 +1257,9 @@ function getSeat(id) {
     hush(seat, id);
     showState(id);
   };
-  for (const b of [role, pickBtn, wakeBtn, aliveBtn, narratorBtn, muteBtn]) b.type = 'button';
+  for (const b of [role, pickBtn, wakeBtn, aliveBtn, kickBtn, narratorBtn, muteBtn]) b.type = 'button';
 
-  seat = { el, aura, jaws, den, cat: null, stroll: null, heardAt: -1e9, mewAt: -1e9, fx, ward, love, initial, video, audio, frame, right, splat, items, itemsKey: '', role, name, muteIcons, state, drop, roleSelect, mark, pickBtn, wakeBtn, aliveBtn, narratorBtn, muteBtn, link: '', muted: false, hidden: false, shown: null, analyser: null, source: null, talkUntil: 0 };
+  seat = { el, aura, jaws, den, cat: null, stroll: null, heardAt: -1e9, mewAt: -1e9, fx, ward, love, initial, video, audio, frame, right, splat, items, itemsKey: '', role, name, muteIcons, state, drop, roleSelect, mark, pickBtn, wakeBtn, aliveBtn, kickBtn, askKick, narratorBtn, muteBtn, link: '', muted: false, hidden: false, shown: null, analyser: null, source: null, talkUntil: 0 };
   seats.set(id, seat);
   return seat;
 }
@@ -1316,6 +1349,9 @@ function updateSeat(p, isNarrator, inGame) {
   face(seat.wakeBtn, p.awake ? 'moon' : 'sun', p.awake ? 'Einschlafen' : 'Wecken');
   seat.aliveBtn.hidden = !plays;
   face(seat.aliveBtn, p.alive ? 'skull' : 'back', p.alive ? 'Ausscheiden' : 'Zurückholen');
+  // Aus dem bereiten Raum entfernen, bis das Spiel startet
+  seat.kickBtn.hidden = inGame || !isNarrator || !other || !room.ready;
+  if (!seat.kickBtn.classList.contains('sure')) seat.askKick(false);
   seat.narratorBtn.hidden = inGame || !isNarrator || !other || p.bot;
   seat.muteBtn.hidden = !!WATCH || !other || seat.hidden || p.bot;
   showState(p.id);
