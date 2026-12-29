@@ -18,9 +18,8 @@ export const FRAMES = {
   unknown: () => iron('#3b352b'),
   villager: () => iron('#7a5a2a') + pic('laterne', 6, 120, 92) + pic('gabel', W, 146, 150, -28) + pic('knochen', W - 40, H - 2, 54, 40),
   werewolf: () => iron('#b01a14') + pic('krallen', W - 2, 140, 74) + `<image href="${ART}blutspur.webp" x="-30" y="58" width="54" height="182" preserveAspectRatio="none"/>`
-    + pic('werwolfblut', 18, 28, 116) + pic('werwolf', W - 18, 26, 112, 0, true)
-    + pic('knochen', 42, H, 52, 45) + pic('knochenhaufen', W - 34, H - 14, 98),
-  seer: () => iron('#5a66e6') + pic('auge', 20, 16, 98, -5) + pic('rune', 0, 118, 62, -6) + pic('kerzen', 22, H - 22, 74) + pic('kugeltuch', W - 30, H - 30, 112),
+    + pic('werwolfblut', 18, 28, 116) + pic('werwolf', W - 18, 26, 112, 0, true) + pic('knochenhaufen', W - 34, H - 14, 98),
+  seer: () => iron('#5a66e6') + pic('auge', 8, 5, 98, -5) + pic('kerzen', W - 86, H - 20, 74) + pic('kugeltuch', W - 30, H - 30, 112),
   witch: () => iron('#5c8f2a') + pic('ranke', W + 2, 118, 175, 4) + pic('hut', 22, 2, 104, -10) + pic('kessel', W - 26, H - 26, 98),
   hunter: () => iron('#7d5f30') + pair('geweih', 20, 6, 88, 0) + pic('bolzen', W - 2, 140, 92) + pic('eberschaedel', W - 24, H - 18, 84) + pic('eiche', 330, H + 2, 46, 10),
   cupid: () => iron('#ff8cbd') + pair('rosafluegel', 14, 24, 92, -6) + pic('rosaherz', W - 2, 145, 88, 6) + pic('ranke', W - 34, H + 2, 84, 74),
@@ -51,7 +50,7 @@ export const ITEM_ART = {
 // ---------- Effekte auf der Kachel ----------
 
 const img = (name) => `<img src="${ART}${name}.webp" alt="">`;
-export const FX = { up: img('gebissoben'), down: img('gebissunten'), ward: img('arztschild'), skull: img('totengeist'), poison: img('giftblasen'), judge: img('richterklotz') + img('richterhammer') };
+export const FX = { up: img('gebissoben'), down: img('gebissunten'), ward: img('arztschild'), love: img('liebe'), skull: img('totengeist'), poison: img('giftblasen'), judge: img('richterklotz') + img('richterhammer') };
 
 // ---------- Titel und Hintergrund ----------
 

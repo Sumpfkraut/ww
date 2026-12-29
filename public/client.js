@@ -303,6 +303,9 @@ function updateRoom(msg) {
   hits.forEach((id) => flying.add(id));
   const scenes = room && msg.phase !== 'lobby' && !calm.matches ? msg.players.map((p) => [p.id, sceneOf(player(p.id), p, room.phase === 'night' && msg.phase === 'day', msg.poll?.out === p.id)]).filter(([, kind]) => kind) : [];
   for (const [id] of scenes) getSeat(id).busy = true; // die Zähne gehören bis zum Schluss dem Effekt
+  // Neu Verliebte: Die Herzen erscheinen erst, wenn Amors Pfeil trifft.
+  const loved = room && chosen(room) && !calm.matches ? (chosen(msg) ?? []).filter((id) => !chosen(room).includes(id)) : [];
+  loved.forEach((id) => aimed.add(id));
   const joined = !room, wasNight = room?.phase === 'night';
   room = msg;
   const me = player(myId);
@@ -376,6 +379,11 @@ function updateRoom(msg) {
     $('voteBtn').textContent = !poll ? 'Abstimmung starten' : poll.stage === 'open' ? 'Abstimmung beenden' : tie ? 'Stichwahl starten' : 'Resultat zeigen';
     $('voteBtn').disabled = poll ? poll.stage === 'count' && poll.mustChoose && !poll.choice : report.drags.length > 0;
   }
+  // Nach der Abstimmung: Stimmen für alle ausblenden und wieder zeigen, bis die Nacht anbricht.
+  $('resultBtn').hidden = !isNarrator || night || !poll?.cast;
+  $('resultBtn').textContent = poll?.hidden ? 'Resultate einblenden' : 'Resultate ausblenden';
+  $('resultBtn').classList.toggle('primary', !!poll?.cast && !poll.hidden && !msg.won && !report?.win);
+  if (poll?.cast && !poll.hidden) $('phaseBtn').classList.remove('primary');
   $('linkBtn').hidden = msg.ready;
   $('wakeBar').hidden = !night;
   for (const btn of wakeButtons) {
@@ -420,6 +428,8 @@ function updateRoom(msg) {
   if (!WATCH) showTask(msg, isNarrator, me);
   arrange(); // zuletzt, weil die Höhe der Fussleiste zählt
   hits.forEach(fly);
+  // Bei der ersten Wahl gleitet die Kachel des Amor oft noch in die Mitte.
+  loved.forEach((id, i) => setTimeout(shoot, i * 350, id));
   // Am Morgen gleiten die Kacheln zuerst an ihren Platz.
   if (scenes.length) setTimeout(() => scenes.forEach(([id, kind]) => playScene(id, kind)), wasNight && !night ? 1000 : 0);
 }
@@ -442,7 +452,7 @@ function burst(seat, kind, after = 0) {
   setTimeout(() => {
     const el = make('div', 'burst', seat.fx), art = fxArt(room.design);
     el.dataset.kind = kind;
-    el.innerHTML = kind === 'heal' ? Array.from({ length: 12 }, (_, i) => `<b style="left:${6 + ((i * 37) % 88)}%;animation-delay:${(i % 6) * 0.13}s"></b>`).join('') : art[kind];
+    if (kind !== 'love') el.innerHTML = kind === 'heal' ? Array.from({ length: 12 }, (_, i) => `<b style="left:${6 + ((i * 37) % 88)}%;animation-delay:${(i % 6) * 0.13}s"></b>`).join('') : art[kind];
     setTimeout(() => el.remove(), 2400);
   }, after);
 }
@@ -477,7 +487,7 @@ const spot = (el) => { // Zielplatz, auch wenn die Kachel noch gleitet
 function fly(id) {
   const target = seats.get(id).el, from = room.phase === 'night' && room.players.find((p) => p.role === 'dove');
   const to = spot(target), size = Math.max(54, Math.min(110, to.w * 0.45));
-  const end = [to.x + to.w * 0.88 - size / 2, to.y - size * 0.75];
+  const end = [to.x + to.w * 0.78 - size / 2, to.y - size * 0.95];
   let start = [-size * 1.5, end[1] - 60];
   if (from) { const s = spot(seats.get(from.id).el); start = [s.x + s.w / 2 - size / 2, s.y]; }
   const right = end[0] >= start[0], out = [right ? $('grid').clientWidth + size : -size * 2, end[1] - 120];
@@ -494,6 +504,42 @@ function fly(id) {
     if (seat) { seat.splat.hidden = !player(id)?.splat; seat.splat.classList.add('fresh'); }
   }, T * 0.58);
   setTimeout(() => bird.remove(), T);
+}
+
+// ---------- Amor ----------
+
+const aimed = new Set(); // Ziele, deren Pfeil noch unterwegs ist
+// Wen Amor diese Nacht gewählt hat, soweit man es sehen darf
+const chosen = (msg) => (msg.phase !== 'night' ? null : msg.report?.lovers ?? (msg.task?.duty === 'cupid' ? msg.task.picked : null));
+const inLove = (id) => !!(room.report?.lovers ?? room.pair ?? chosen(room) ?? [room.partner]).includes(id);
+
+// Der Pfeil fliegt vom Amor zum Ziel, dann leuchtet dessen Rahmen pink. Zu sich selbst schiesst Amor nicht.
+function shoot(id) {
+  const from = room.players.find((p) => p.role === 'cupid'), target = seats.get(id);
+  const land = () => {
+    aimed.delete(id);
+    const seat = seats.get(id);
+    if (!seat) return;
+    seat.love.hidden = !inLove(id);
+    if (seat.love.hidden) return;
+    seat.love.classList.add('fresh');
+    const glow = (light, size) => ({ filter: `brightness(${light}) drop-shadow(0 0 ${size}px #ff4fa0) drop-shadow(0 0 ${size}px #ff4fa0)` });
+    seat.frame.animate([glow(1, 0), { ...glow(1.7, 16), offset: 0.2 }, { ...glow(1.4, 12), offset: 0.6 }, glow(1, 0)], 1300);
+    burst(seat, 'love');
+  };
+  if (!target || !from || from.id === id) return land();
+  const a = spot(seats.get(from.id).el), b = spot(target.el), mid = (s) => [s.x + s.w / 2, s.y + (s.w * 9) / 32];
+  const [x0, y0] = mid(a), [x1, y1] = mid(b), long = Math.max(56, Math.min(110, b.w * 0.36)), wide = long / 5;
+  const turn = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI + 90;
+  const el = make('div', 'shaft', $('grid'));
+  el.innerHTML = itemSvg('arrow', true, room.design);
+  el.style.width = `${wide}px`;
+  el.style.height = `${long}px`;
+  const step = (x, y, size, opacity, offset, easing) => ({ transform: `translate(${x - wide / 2}px, ${y - long / 2}px) rotate(${turn}deg) scale(${size})`, opacity, offset, easing });
+  const T = 1000;
+  el.animate([step(x0, y0, 0.6, 0, 0), step(x0, y0, 1, 1, 0.15, 'cubic-bezier(.5, 0, .9, .6)'), step(x1, y1, 1, 1, 0.7), step(x1, y1, 1, 1, 0.85), step(x1, y1, 0.8, 0, 1)], { duration: T, fill: 'forwards' });
+  setTimeout(land, T * 0.7);
+  setTimeout(() => el.remove(), T);
 }
 
 // Was heute geschehen ist. Rollen werden dabei nie genannt.
@@ -568,6 +614,7 @@ $('doneBtn').onclick = () => act('done');
 $('winBtn').onclick = () => act('win');
 $('goonBtn').onclick = () => act('goon');
 $('voteBtn').onclick = () => act(!room.poll ? 'vote' : room.poll.stage === 'open' ? 'count' : 'reveal');
+$('resultBtn').onclick = () => act('results');
 $('recountBtn').onclick = () => act('count');
 
 // Die Stimme des öffentlichen Bürgermeisters zählt doppelt.
@@ -590,14 +637,13 @@ function markOf(id) {
     if (n) marks.push(`${label}${n === 1 ? '1 Stimme' : `${n} Stimmen`} (${ballots.map(([from]) => player(from)?.name + (from === poll.double ? ' ×2' : '')).join(', ')})`);
   }
   if (report) {
-    if (room.phase === 'day') return marks.concat(report.lovers.includes(id) ? 'verliebt' : []).join(' · ');
-    if (report.lovers.includes(id)) marks.push('verliebt');
+    if (room.phase === 'day') return marks.join(' · ');
     if (report.seen?.id === id) marks.push(`geprüft: ${SIDES[report.seen.side]}`);
     if (report.guard === id) marks.push('geschützt');
     if (report.heal && report.victim === id) marks.push('geheilt');
     if (report.poison === id) marks.push('vergiftet');
     if (report.spell === id) marks.push('verzaubert');
-  } else if (room.pair ? room.pair.includes(id) : room.partner === id) marks.push('verliebt');
+  }
   return marks.join(' · ');
 }
 
@@ -1013,6 +1059,9 @@ function getSeat(id) {
   const ward = make('div', 'ward', el);
   ward.role = 'img';
   ward.ariaLabel = ward.title = 'vom Arzt geschützt';
+  const love = make('div', 'love', el);
+  love.role = 'img';
+  love.ariaLabel = love.title = 'verliebt';
   const mark = make('div', 'mark', el);
   const pickBtn = make('button', 'pick', right);
   const pick = () => { if (!pickBtn.hidden) act('pick', { id }); };
@@ -1038,7 +1087,7 @@ function getSeat(id) {
   };
   for (const b of [role, pickBtn, wakeBtn, aliveBtn, narratorBtn, muteBtn]) b.type = 'button';
 
-  seat = { el, aura, jaws, fx, ward, busy: false, initial, video, audio, frame, right, splat, items, itemsKey: '', role, name, muteIcons, state, drop, roleSelect, mark, pickBtn, wakeBtn, aliveBtn, narratorBtn, muteBtn, link: '', muted: false, hidden: false, shown: null, analyser: null, source: null, talkUntil: 0 };
+  seat = { el, aura, jaws, fx, ward, love, busy: false, initial, video, audio, frame, right, splat, items, itemsKey: '', role, name, muteIcons, state, drop, roleSelect, mark, pickBtn, wakeBtn, aliveBtn, narratorBtn, muteBtn, link: '', muted: false, hidden: false, shown: null, analyser: null, source: null, talkUntil: 0 };
   seats.set(id, seat);
   return seat;
 }
@@ -1074,10 +1123,13 @@ function updateSeat(p, isNarrator, inGame) {
     const art = fxArt(seat.fxLook = room.design);
     seat.jaws.innerHTML = `<i>${art.up}</i><i>${art.down}</i>`;
     seat.ward.innerHTML = art.ward;
+    seat.love.innerHTML = `<i>${art.love}</i>`.repeat(3);
   }
   if (!seat.busy) setJaws(seat, JAWS[p.bite ?? 0]);
   seat.aura.dataset.kind = p.aura ?? '';
   seat.ward.hidden = !p.ward;
+  seat.love.hidden = !inLove(p.id) || aimed.has(p.id);
+  if (!inLove(p.id)) seat.love.classList.remove('fresh');
   drawItems(seat, p);
   seat.splat.hidden = !p.splat || flying.has(p.id);
   seat.role.textContent = roleName(p.role) ?? (inGame ? 'Unbekannt' : '');

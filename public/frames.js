@@ -152,6 +152,7 @@ const jaw = svg('0 0 480 122', `<path d="M0 0H480V44Q440 58 400 46T320 46T240 46
 const LIGHT_FX = {
   up: jaw, down: jaw,
   ward: svg('-26 -30 52 62', '<path d="M0 -27L23 -19V2Q23 20 0 29Q-23 20 -23 2V-19z" fill="#1fa58f" stroke="#fff" stroke-width="4"/><path d="M0 -27L23 -19V2Q23 20 0 29Q-23 20 -23 2V-19z" fill="none" stroke="#0d5f56" stroke-width="1.500"/><path d="M-4.500 -14h9v9h9v9h-9v9h-9v-9h-9v-9h9z" fill="#fff"/>'),
+  love: svg('-20 -18 40 36', heart('#ff4f93')),
   skull: svg('-30 -32 60 64', '<path d="M0 -28Q25 -28 25 -4Q25 8 15 13V26H-15V13Q-25 8 -25 -4Q-25 -28 0 -28z" fill="#fff" stroke="#2f2a49" stroke-width="3"/><g fill="#2f2a49"><circle cx="-10" cy="-3" r="6.500"/><circle cx="10" cy="-3" r="6.500"/><path d="M0 4l4 8h-8z"/></g><path d="M-6 17V26M0 17V26M6 17V26" stroke="#2f2a49" stroke-width="2.500"/>'),
   poison: svg('-34 -30 68 60', '<g fill="#7bd13f" stroke="#2c6b17" stroke-width="2.500"><circle cx="-14" cy="6" r="15"/><circle cx="13" cy="9" r="13"/><circle cx="2" cy="-10" r="14"/><circle cx="24" cy="-14" r="6"/><circle cx="-24" cy="-16" r="5"/></g><g fill="#fff" fill-opacity=".8"><circle cx="-19" cy="0" r="3.500"/><circle cx="-3" cy="-15" r="3.500"/><circle cx="9" cy="4" r="3"/></g>'),
 };

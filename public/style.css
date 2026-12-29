@@ -177,6 +177,7 @@ button:disabled { opacity: .5; cursor: default; }
 .burst[data-kind="poison"] { background: radial-gradient(ellipse, rgb(120 210 40 / .5), rgb(40 90 10 / .75)); }
 .burst[data-kind="heal"] { background: radial-gradient(ellipse, rgb(255 214 90 / .45), rgb(255 160 20 / .6)); }
 .burst[data-kind="ward"] { background: radial-gradient(ellipse, rgb(130 255 230 / .5), transparent 70%); }
+.burst[data-kind="love"] { box-shadow: inset 0 0 9cqw 2cqw #ff4fa0; animation-duration: 1.3s; }
 .burst[data-kind="ward"] > :is(img, svg) { animation-name: block; }
 .burst b { position: absolute; bottom: -8cqw; width: 5cqw; height: 5cqw; background: #fff6d2; clip-path: polygon(35% 0, 65% 0, 65% 35%, 100% 35%, 100% 65%, 65% 65%, 65% 100%, 35% 100%, 35% 65%, 0 65%, 0 35%, 35% 35%); opacity: 0; animation: spark 1.5s ease-out both; }
 /* Das Urteil: Der Hammer schlägt zweimal auf den Klotz. Gedreht wird um das Ende des Stiels. */
@@ -193,13 +194,29 @@ button:disabled { opacity: .5; cursor: default; }
 /* Schild des Arztes über dem Namen */
 .ward { position: absolute; left: 50%; bottom: 5.4cqw; width: 14cqw; translate: -50% 0; filter: drop-shadow(0 1px 3px rgb(0 0 0 / .7)); }
 .ward :is(img, svg) { display: block; width: 100%; height: auto; }
-.ward:not([hidden]) ~ .mark { bottom: 23cqw; }
+.ward:not([hidden]) ~ .mark, .love:not([hidden]) ~ .mark { bottom: 23cqw; }
+/* Drei Herzen für das Liebespaar, am selben Platz. Stehen beide da, rücken sie auseinander. */
+.love { position: absolute; left: 50%; bottom: 5.4cqw; width: 25cqw; height: 14cqw; translate: -50% 0; filter: drop-shadow(0 1px 3px rgb(0 0 0 / .7)); }
+.love i { position: absolute; }
+.love i:nth-child(1) { left: 6.5cqw; bottom: 0; width: 12.5cqw; rotate: -8deg; }
+.love i:nth-child(2) { left: 0; bottom: 4.6cqw; width: 7.6cqw; rotate: -26deg; }
+.love i:nth-child(3) { left: 18cqw; bottom: 6cqw; width: 6cqw; rotate: 22deg; }
+.love :is(img, svg) { display: block; width: 100%; height: auto; }
+.love.fresh i { animation: beat .5s ease-out both; }
+.love.fresh i:nth-child(2) { animation-delay: .1s; }
+.love.fresh i:nth-child(3) { animation-delay: .2s; }
+@keyframes beat { from { transform: scale(0); } 60% { transform: scale(1.35); } }
+.ward:not([hidden]):has(~ .love:not([hidden])) { left: 35%; }
+.ward:not([hidden]) ~ .love { left: 58%; }
+/* Amors Pfeil fliegt über die Kacheln, die Spitze voran. */
+.shaft { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; filter: brightness(1.5) drop-shadow(0 0 2px #ffd0e4) drop-shadow(0 0 7px #ff6fae) drop-shadow(0 4px 4px rgb(0 0 0 / .5)); }
+.shaft svg { display: block; width: 100%; height: 100%; overflow: visible; }
 @media (prefers-reduced-motion: reduce) { .jaws i { transition: none; } }
 /* Verbrauchsgegenstände am linken Rand. Masse in Kachelbreiten, damit sie mitwachsen. */
 .items { position: absolute; left: 0; top: 9cqw; translate: -38% 0; display: grid; gap: 1.4cqw; justify-items: center; }
 .items:empty { display: none; }
 /* Treffer der Taube, bleibt bis zum Ende der Partie */
-.splat { position: absolute; right: 4.4cqw; top: 5cqw; width: 14.2cqw; pointer-events: none; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .5)); }
+.splat { position: absolute; right: 14.5cqw; top: -4.4cqw; width: 14.2cqw; pointer-events: none; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .5)); }
 .splat svg { display: block; width: 100%; }
 .splat.fresh { animation: splat .3s ease-out; }
 @keyframes splat { from { transform: scale(.2); } 60% { transform: scale(1.25); } }
@@ -218,8 +235,6 @@ button:disabled { opacity: .5; cursor: default; }
 .tip { position: absolute; left: calc(100% + 6px); top: 50%; translate: 0 -50%; z-index: 2; padding: 2px 9px; border-radius: 6px; background: rgb(25 20 50 / .92); color: #fff; font-size: 14px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; }
 .item:is(:hover, :focus) .tip { opacity: 1; }
 .item:not(:focus-visible) { outline: none; }
-.seat:has(.item) .state { left: 9cqw; }
-@container (min-width: 151px) { :is([data-role="werewolf"], [data-role="fool"], [data-role="mayor"], [data-role="croc"]) .state { left: 15cqw; } }
 .frame svg { width: 100%; height: 100%; overflow: visible; display: block; filter: drop-shadow(0 4px 6px rgb(20 20 60 / .35)); }
 [data-role="seer"] .frame svg { filter: drop-shadow(0 0 8px #7a8bff); }
 [data-role="witch"] .frame svg { filter: drop-shadow(0 0 8px #9b6be8); }
@@ -275,9 +290,9 @@ button:has(> .icon) { display: inline-flex; justify-content: center; align-items
 
 .dead .screen, .dead .frame, .dead .role, .dead .name { filter: grayscale(1) brightness(.62); }
 .offline .screen { filter: brightness(.45); }
-.state { position: absolute; left: 4cqw; top: 6cqw; padding: 0 8px; border-radius: 6px; background: rgb(25 20 50 / .75); color: #fff; font-size: 13px; }
+.state { position: absolute; left: 50%; top: max(12px, 4.4cqw); translate: -50% 0; white-space: nowrap; padding: 0 8px; border-radius: 6px; background: rgb(25 20 50 / .75); color: #fff; font-size: 13px; }
 .state:empty { display: none; }
-@container (max-width: 150px) { .state { left: 50%; top: 42%; transform: translate(-50%, -50%); padding: 0 6px; font-size: 11px; } }
+@container (max-width: 150px) { .state { top: 13px; padding: 0 6px; font-size: 11px; } }
 @container (max-width: 150px) {
   .seat > .pick { left: calc(100% - 9px); z-index: 2; min-width: 28px; min-height: 36px; padding: 0 3px; font-size: 13px; }
   .seat.right > .pick { right: calc(100% - 9px); }
