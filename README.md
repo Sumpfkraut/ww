@@ -6,11 +6,13 @@ Werwolf im Browser für bis zu 11 Personen (10 Spieler und Erzähler) mit Webcam
 
 1. Wer den Raum zuerst betritt, ist Erzähler und sitzt in der Mitte. In der Lobby lässt sich das Amt weitergeben (Maus auf eine Person, «Erzählen lassen»).
 2. Ab 7 Personen (mit Erzähler) meldet der Erzähler den Raum bereit. Dann kommt niemand Neues mehr herein, bis er ihn wieder öffnet.
-3. In den Einstellungen wählt er 1 bis 4 Werwölfe (Standard 2), welche Sonderrollen dabei sind und die Gesinnung von Seherin, Hexe, Jäger, Amor und Taube (bei Werwolf, Arzt, Narr, Göthe und Dorfbewohner ist sie fest). Alle übrigen Spieler sind Dorfbewohner.
-4. «Zufällig verteilen» mischt die Rollen. Nur der Erzähler sieht sie und kann sie per Klick auf ein Rollenschild ändern. Ist eine Sonderrolle schon vergeben, tauschen die beiden. Bis zum Start wählt er dort auch das Design für alle: «Finsterwald» (Standard) oder «Märchendorf».
+3. In den Einstellungen wählt er 1 bis 4 Werwölfe (Standard 2), welche Sonderrollen dabei sind und die Gesinnung von Seherin, Hexe, Jäger, Amor und Taube (bei allen anderen festen Rollen ist sie vorgegeben). Alle übrigen Spieler sind Dorfbewohner.
+4. «Zufällig verteilen» mischt die Rollen. Nur der Erzähler sieht sie und kann sie per Klick auf ein Rollenschild ändern. Ist eine Sonderrolle schon vergeben, tauschen die beiden. Bis zum Start wählt er dort auch das Design für alle: «Finsterwald» (Standard) oder «Märchendorf». Ganz oben in den Einstellungen lassen sich die aktuellen Einstellungen unter einem Namen sichern und später wieder laden. Sie liegen im Browser des Erzählers, nicht auf dem Server.
 5. «Spiel starten» zeigt jedem die eigene Rolle. Es bleibt Tag, bis der Erzähler die Nacht einläutet. Nachts weckt er eine Rolle nach der anderen. Klickbar ist immer nur der Knopf, der an der Reihe ist: Amor, Liebespaar, Seherin, Arzt, Göthe, eigene Rollen, Werwölfe, Hexe, Taube. Wer nicht im Spiel oder ausgeschieden ist, wird übersprungen.
 6. Ab Tag 1 wird vor jeder Nacht jemand per Abstimmung verbannt. Die Stimmen sieht zuerst nur der Erzähler, mit «Resultat zeigen» alle. Bei Gleichstand gibt es eine Stichwahl, danach entscheidet der Erzähler.
 7. Hat jemand gewonnen, erfährt es zuerst nur der Erzähler. Er bestätigt den Sieg oder lässt weiterspielen. Danach sehen alle das Ergebnis und, wenn «Rollen am Ende aufdecken» eingeschaltet ist (Standard), alle Rollen.
+
+«Rollen» in der Leiste erklärt allen Spielern die Rollen, die dabei sind. Wer welche hat, steht dort nicht.
 
 Zum Testen füllt «Mit Bots füllen» alle freien Plätze. Bots tun nichts, weichen echten Leuten und lassen sich mit einem Klick wieder entfernen.
 
@@ -32,8 +34,10 @@ Zum Testen füllt «Mit Bots füllen» alle freien Plätze. Bots tun nichts, wei
 | Narr (anfangs aus) | gewinnt allein, wenn ihn die erste Abstimmung verbannt, sonst wie ein Dorfbewohner | gut |
 | Taube (anfangs aus) | bekackt jede Nacht eine Person, gewinnt allein, sobald alle anderen Lebenden getroffen sind | böse |
 | Göthe (anfangs aus) | verzaubert jede Nacht eine Person, die am folgenden Tag in Reimen sprechen soll | gut |
+| Bürgermeister (anfangs aus) | wie ein Dorfbewohner, bis er tagsüber seine Rolle öffentlich macht (nicht während der Auszählung). Danach zählt seine Stimme doppelt | gut |
+| Krokodil (anfangs aus) | wie ein Dorfbewohner. Fressen es die Werwölfe, stirbt zufällig einer von ihnen, und das Krokodil wird zum Werwolf. Arzt und Heiltrank verhindern das | gut |
 
-Dazu kommen zwei eigene Rollen mit freiem Namen, Gesinnung und der Wahl, ob sie nachts erwachen. Je nach Todesart (verbannt oder anders gestorben) dürfen sie 0 bis 3 Personen mitreissen.
+Dazu kommen zwei eigene Rollen mit freiem Namen, eigenen Regeln, Gesinnung und der Wahl, ob sie nachts erwachen. Je nach Todesart (verbannt oder anders gestorben) dürfen sie 0 bis 3 Personen mitreissen.
 
 Das Liebespaar erfährt voneinander, wenn der Erzähler es weckt. Mit «Tag anbrechen» scheiden die Opfer der Nacht aus.
 
