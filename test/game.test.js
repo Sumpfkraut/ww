@@ -585,8 +585,46 @@ test('Taube: gewinnt, sobald alle anderen Lebenden getroffen sind', () => {
   assert.equal(dead.room.winner(), null); // eine ausgeschiedene Taube gewinnt nicht
 });
 
-test('Taube: standardmässig aus, Gesinnung fest gut', () => {
+test('Taube: standardmässig aus, Gesinnung böse und wählbar', () => {
   const { room, players: [n] } = fill(9);
-  assert.deepEqual([room.settings.on.dove, room.settings.side.dove], [false, 'good']);
-  assert.equal(room.act(n.id, { do: 'config', role: 'dove', side: 'evil' }), false);
+  assert.deepEqual([room.settings.on.dove, room.settings.side.dove], [false, 'evil']);
+  assert.equal(room.act(n.id, { do: 'config', role: 'dove', side: 'good' }), true);
+});
+
+test('Taube: zählt trotz böser Gesinnung für den Sieg nicht zu den Werwölfen', () => {
+  const g = game('werewolf', 'dove', 'seer', 'villager', 'villager', 'villager');
+  g.tell('phase'); g.tell('phase'); out(g, 0);
+  assert.equal(g.room.winner(), 'village');
+});
+
+test('Göthe: verzaubert für einen Tag, erst am Morgen bekannt', () => {
+  const g = game('werewolf', 'goethe', 'seer', 'villager', 'villager', 'villager');
+  const { room, n, p, tell, wake, pick } = g;
+  assert.deepEqual([room.settings.on.goethe, room.settings.side.goethe], [false, 'good']);
+  tell('phase'); wake('goethe');
+  assert.equal(pick(p[1], p[1]), false);
+  assert.equal(pick(p[1], p[2]), true);
+  assert.equal(pick(p[1], p[3]), true); // bis zum Morgen änderbar
+  assert.deepEqual(room.view(p[1]).task.picked, [p[3].id]);
+  assert.deepEqual([room.view(n).report.spell, room.view(p[3]).rhymer], [p[3].id, null]);
+  tell('phase');
+  assert.deepEqual([p[3], p[4], n].map((x) => room.view(x).rhymer), [p[3].id, p[3].id, p[3].id]);
+  banish(g, 5); tell('phase');
+  assert.equal(room.view(p[3]).rhymer, null); // gilt nur einen Tag
+  wake('goethe'); pick(p[1], p[3]); wake('werewolf'); pick(p[0], p[3]); tell('phase');
+  assert.equal(room.view(n).rhymer, null); // hat die Nacht nicht überlebt
+  assert.equal(room.act(n.id, { do: 'config', role: 'goethe', side: 'evil' }), false);
+});
+
+test('Mond: rot nur, solange die Werwölfe wach sind', () => {
+  const { room, n, p, tell, wake } = game(...ALL);
+  const red = () => [n, p[2], p[7]].map((x) => room.view(x).redMoon);
+  tell('phase'); wake('seer');
+  assert.deepEqual(red(), [false, false, false]);
+  wake('werewolf');
+  assert.deepEqual(red(), [true, true, true]);
+  tell('wake', { role: null });
+  assert.deepEqual(red(), [false, false, false]);
+  tell('phase');
+  assert.deepEqual(red(), [false, false, false]);
 });
