@@ -252,6 +252,47 @@ test('bereiter Raum ist zu, bis er wieder geöffnet wird oder unter 7 Personen f
   assert.equal(room.ready, false);
 });
 
+test('Entfernen: nur der Erzähler, nur im bereiten Raum vor dem Start, unter 6 Spielern geht er wieder auf', () => {
+  const { room, players: [n, a, b, c] } = fill(8);
+  const kick = (by, id) => room.act(by.id, { do: 'kick', id });
+  assert.equal(kick(n, a.id), false); // Raum noch offen
+  room.act(n.id, { do: 'ready' }); room.act(n.id, { do: 'deal' });
+  for (const [by, id] of [[a, b.id], [n, n.id], [n, 999]]) assert.equal(kick(by, id), false);
+  assert.equal(kick(n, a.id), true);
+  assert.deepEqual([room.players.length, room.ready, room.dealt, b.role], [7, true, false, null]);
+  assert.equal(room.add({ name: 'S1', token: 'tok1' }), 'locked');
+  assert.equal(room.act(n.id, { do: 'deal' }), true);
+  assert.equal(kick(n, b.id), true);
+  assert.deepEqual([room.players.length, room.ready, room.view(n).max], [6, false, 11]);
+  assert.equal(typeof room.add({ name: 'neu', token: 'z' }), 'object');
+  room.act(n.id, { do: 'ready' }); room.act(n.id, { do: 'deal' }); room.act(n.id, { do: 'start' });
+  assert.equal(kick(n, c.id), false);
+});
+
+test('Höchstzahl: 6 bis 10 Spieler, Standard 10, nie weniger als Leute da sind, Bots weichen', () => {
+  const { room, players: [n, a] } = fill(8);
+  const seats = (k, by = n) => room.act(by.id, { do: 'config', seats: k });
+  assert.equal(room.settings.seats, 10);
+  for (const bad of [5, 6, 11, '8', 7.5, null]) assert.equal(seats(bad), false);
+  assert.equal(seats(8, a), false);
+  room.act(n.id, { do: 'bots' });
+  assert.equal(room.players.length, 11);
+  assert.equal(seats(8), true);
+  assert.deepEqual([room.players.length, room.view(n).max, room.players.filter((p) => p.bot).length], [9, 9, 1]);
+  assert.equal(typeof room.add({ name: 'echt', token: 'e' }), 'object');
+  assert.equal(room.add({ name: 'zu viel', token: 'v' }), 'full');
+  assert.equal(room.players.length, 9);
+  room.act(n.id, { do: 'ready' });
+  assert.equal(seats(10), false);
+  room.act(n.id, { do: 'config', preset: null });
+  assert.equal(room.settings.seats, 8); // bereit gemeldet bleibt die Zahl
+  room.act(n.id, { do: 'ready' });
+  room.act(n.id, { do: 'config', preset: { seats: 6 } });
+  assert.equal(room.settings.seats, 8); // 8 Leute sind da
+  room.act(n.id, { do: 'config', preset: {} });
+  assert.equal(room.settings.seats, 10);
+});
+
 test('Bots: füllen den Raum, machen echten Leuten Platz, werden nie Erzähler und halten keinen Raum offen', () => {
   const { room, players: [n, a] } = fill(2);
   assert.equal(room.act(a.id, { do: 'bots' }), false);
