@@ -18,7 +18,10 @@
 /* ---------- Hintergrund ---------- */
 
 [data-design="finster"] #sky { background: linear-gradient(#15161a, #34332f 52%, #4a443a 70%, #14110f); }
-[data-design="finster"] .night { background: radial-gradient(ellipse 70% 45% at 50% 82%, #3a0d0b, transparent), linear-gradient(#030304, #0b080b 45%, #1a0a0b 80%, #050404); }
+[data-design="finster"] .night { background: radial-gradient(ellipse 70% 45% at 50% 82%, #252a33, transparent), linear-gradient(#030304, #090a0d 45%, #12151a 80%, #040405); }
+/* Rot wird die Nacht nur, solange die Werwölfe wach sind. */
+[data-design="finster"] .night::after { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity .5s; background: radial-gradient(ellipse 70% 45% at 50% 82%, #3a0d0b, transparent), linear-gradient(#030304, #0b080b 45%, #1a0a0b 80%, #050404); }
+[data-design="finster"].redmoon .night::after { opacity: 1; }
 [data-design="finster"] :is(.clouds, .stars) { display: none; }
 [data-design="finster"] #scene { display: block; }
 #scene svg { width: 100%; height: 100%; display: block; }
@@ -29,13 +32,13 @@
 #scene .windows { fill: #e08a2c; opacity: .25; }
 #scene .mist { animation: drift 40s ease-in-out infinite alternate; }
 #scene .mist.slow { animation-duration: 65s; animation-direction: alternate-reverse; }
-#scene .embers { fill: #ff6a2b; opacity: 0; }
+#scene .embers { fill: #ff6a2b; opacity: 0; transition: opacity .5s; }
 #scene .embers circle { animation: rise 12s linear infinite; }
-[data-phase="night"] #scene .far { fill: #0e090b; }
-[data-phase="night"] #scene .mid { fill: #080607; }
+[data-phase="night"] #scene .far { fill: #0a0b0e; }
+[data-phase="night"] #scene .mid { fill: #060708; }
 [data-phase="night"] #scene .near { fill: #020202; color: #020202; }
 [data-phase="night"] #scene .mist { opacity: .45; }
-[data-phase="night"] #scene :is(.windows, .embers) { opacity: .9; }
+[data-phase="night"] #scene .windows, .redmoon #scene .embers { opacity: .9; }
 @keyframes drift { from { transform: translateX(-90px); } to { transform: translateX(90px); } }
 @keyframes rise { from { transform: translate(0, 0); opacity: 0; } 12% { opacity: .9; } to { transform: translate(60px, -760px); opacity: 0; } }
 

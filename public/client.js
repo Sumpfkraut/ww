@@ -595,6 +595,9 @@ function hiddenFromMe(p) {
 // ---------- Sitzordnung ----------
 
 const RATIO = 16 / 9;
+// Abstand zwischen zwei Kacheln in Kachelbreiten. Der Rahmenschmuck ragt seitlich bis 8 %, oben bis 11 %
+// und unten bis 5 % hinaus. Dazwischen bleibt etwa eine halbe Rahmenbreite frei.
+const GAP_X = 0.18, GAP_Y = 0.165;
 
 // Tagesplätze als [Spalte, Zeile]. Der Erzähler sitzt immer in der Mitte.
 function daySeats(others) {
@@ -630,9 +633,10 @@ function arrange() {
   const { cols, mid, spots } = daySeats(total);
   const pad = 16;
   let H = view - 2 * pad;
-  const w = Math.min((W - 60 - (cols - 1) * gap) / cols, ((H - 2 * gap) / 3) * RATIO);
-  const h = w / RATIO;
-  const place = ([c, r]) => [(W - cols * w - (cols - 1) * gap) / 2 + c * (w + gap), pad + (H - 3 * h - 2 * gap) / 2 + r * (h + gap)];
+  // Seitlich je 9 % Rand, damit auch aussen kein Schmuck abgeschnitten wird
+  const w = Math.min((W - 12) / (cols + (cols - 1) * GAP_X + 0.18), H / (3 / RATIO + 2 * GAP_Y));
+  const h = w / RATIO, gx = w * GAP_X, gy = w * GAP_Y;
+  const place = ([c, r]) => [(W - cols * w - (cols - 1) * gx) / 2 + c * (w + gx), pad + (H - 3 * h - 2 * gy) / 2 + r * (h + gy)];
 
   if (room.phase === 'night') {
     grid.style.height = '';
@@ -640,10 +644,10 @@ function arrange() {
     return;
   }
   if (phone) { // Hochformat: Erzähler oben, darunter immer zwei nebeneinander
-    const pw = (W - 28 - gap) / 2, ph = pw / RATIO;
+    const pw = (W - 28) / (2 + GAP_X), ph = pw / RATIO, gx = pw * GAP_X, gy = pw * GAP_Y;
     if (narrator) put(narrator, (W - pw) / 2, pad, pw);
-    others.forEach((p, i) => put(seats.get(p.id).el, 14 + (i % 2) * (pw + gap), pad + (1 + Math.floor(i / 2)) * (ph + gap), pw));
-    grid.style.height = `${pad * 2 + (1 + Math.ceil(others.length / 2)) * (ph + gap)}px`;
+    others.forEach((p, i) => put(seats.get(p.id).el, 14 + (i % 2) * (pw + gx), pad + (1 + Math.floor(i / 2)) * (ph + gy), pw));
+    grid.style.height = `${pad * 2 + (1 + Math.ceil(others.length / 2)) * (ph + gy)}px`;
     return;
   }
   grid.style.height = '';
@@ -659,15 +663,15 @@ function nightSeats({ W, H, pad, gap, others, narrator, mid, spots, dayWidth, ph
   for (const s of byRow) if (s.c !== mid[0]) sides[s.c < mid[0] ? 0 : 1].push(s);
   for (const s of byRow) if (s.c === mid[0]) sides[sides[0].length <= sides[1].length ? 0 : 1].push(s);
   const rows = Math.max(sides[0].length, sides[1].length, 1);
-  const edge = phone ? 8 : 26;
-  const ew = Math.min(W * (phone ? 0.27 : 0.18), ((H - (rows - 1) * gap) / rows) * RATIO), eh = ew / RATIO;
+  const ew = Math.min(W * (phone ? 0.27 : 0.18), H / (rows / RATIO + (rows - 1) * GAP_Y)), eh = ew / RATIO, ey = ew * GAP_Y;
+  const edge = Math.max(phone ? 8 : 26, ew * 0.085);
   sides.forEach((list, side) => {
     list.sort((a, b) => a.r - b.r);
-    const y0 = pad + (H - list.length * eh - (list.length - 1) * gap) / 2;
+    const y0 = pad + (H - list.length * eh - (list.length - 1) * ey) / 2;
     // Der Platz einer wachen Person bleibt frei, damit sich niemand sonst bewegt.
     // Auswahlknöpfe stehen immer zur Spielfeldmitte hin.
     list.forEach((s) => seats.get(s.p.id).el.classList.toggle('right', side === 1 && !s.p.awake));
-    list.forEach((s, i) => { if (!s.p.awake) put(seats.get(s.p.id).el, side ? W - edge - ew : edge, y0 + i * (eh + gap), ew); });
+    list.forEach((s, i) => { if (!s.p.awake) put(seats.get(s.p.id).el, side ? W - edge - ew : edge, y0 + i * (eh + ey), ew); });
   });
 
   const awake = others.filter((p) => p.awake);
@@ -683,16 +687,16 @@ function nightSeats({ W, H, pad, gap, others, narrator, mid, spots, dayWidth, ph
   let best = { w: 0 };
   for (let cols = 1; cols <= awake.length; cols++) {
     const lines = Math.ceil(awake.length / cols);
-    const w = Math.min((room4 - (cols - 1) * gap) / cols, ((free - (lines - 1) * gap) / lines) * RATIO, phone ? W : dayWidth * 1.35);
+    const w = Math.min(room4 / (cols + (cols - 1) * GAP_X), free / (lines / RATIO + (lines - 1) * GAP_Y), phone ? W : dayWidth * 1.35);
     if (w > best.w) best = { w, cols, lines };
   }
-  const { w, cols, lines } = best, h = w / RATIO;
+  const { w, cols, lines } = best, h = w / RATIO, gx = w * GAP_X, gy = w * GAP_Y;
   awake.forEach((p, i) => {
     const line = Math.floor(i / cols);
     const inLine = line === lines - 1 ? awake.length - line * cols : cols;
     put(seats.get(p.id).el,
-      (W - inLine * w - (inLine - 1) * gap) / 2 + (i % cols) * (w + gap),
-      pad + (free - lines * h - (lines - 1) * gap) / 2 + line * (h + gap), w);
+      (W - inLine * w - (inLine - 1) * gx) / 2 + (i % cols) * (w + gx),
+      pad + (free - lines * h - (lines - 1) * gy) / 2 + line * (h + gy), w);
   });
 }
 

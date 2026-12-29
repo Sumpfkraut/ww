@@ -68,7 +68,7 @@ h1 svg { fill: #fff; }
 .sun circle { stroke: #ffb800; stroke-width: 3; }
 .moon { fill: #fbfaf4; filter: drop-shadow(0 0 18px #dfe6ff); opacity: 0; transform: translateY(80%); }
 .moon g { fill: #d9d9d3; }
-#orb :is(.moon, .moon g) { transition: transform 1.6s cubic-bezier(.3, 1.3, .6, 1), opacity 1.2s, fill 1.2s, filter 1.2s; }
+#orb :is(.moon, .moon g) { transition: transform 1.6s cubic-bezier(.3, 1.3, .6, 1), opacity 1.2s, fill .5s, filter .5s; }
 /* Blutmond, solange die Werwölfe wach sind */
 .redmoon #orb .moon { fill: #b3201a; filter: drop-shadow(0 0 24px #d02a1c); }
 .redmoon #orb .moon g { fill: #7f1512; }
@@ -136,7 +136,7 @@ button:disabled { opacity: .5; cursor: default; }
 .items { position: absolute; left: 0; top: 9cqw; translate: -38% 0; display: grid; gap: 1.4cqw; justify-items: center; }
 .items:empty { display: none; }
 /* Treffer der Taube, bleibt bis zum Ende der Partie */
-.splat { position: absolute; right: 2cqw; top: 3cqw; width: 19cqw; pointer-events: none; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .5)); }
+.splat { position: absolute; right: 4.4cqw; top: 5cqw; width: 14.2cqw; pointer-events: none; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .5)); }
 .splat svg { display: block; width: 100%; }
 .splat.fresh { animation: splat .3s ease-out; }
 @keyframes splat { from { transform: scale(.2); } 60% { transform: scale(1.25); } }
