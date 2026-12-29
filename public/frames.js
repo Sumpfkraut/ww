@@ -5,7 +5,7 @@ import { jester, pigeon, poet } from './figures.js';
 
 export const ROLE_NAMES = {
   narrator: 'Erzähler', villager: 'Dorfbewohner', werewolf: 'Werwolf',
-  seer: 'Seherin', witch: 'Hexe', hunter: 'Jäger', cupid: 'Amor', doctor: 'Arzt', fool: 'Narr', dove: 'Taube', goethe: 'Göthe',
+  seer: 'Seherin', witch: 'Hexe', hunter: 'Jäger', cupid: 'Amor', doctor: 'Arzt', fool: 'Narr', dove: 'Taube', goethe: 'Göthe', mayor: 'Bürgermeister', croc: 'Krokodil',
 };
 
 // Verbrauchsgegenstände, je einmal einsetzbar
@@ -55,6 +55,11 @@ const goethe = poet({ edge: '#3f2f1f', trim: '#c9973a', hat: '#efe3c4', coat: '#
 const dove = pigeon({ edge: '#3c5a72', body: '#fdfdff', wing: '#d9e8f3', neck: '#bfe0f2', beak: '#f29b3f', eye: '#2d3b4a' });
 const star = '<path d="M0 -24L6 -8L23 -7L10 4L14 21L0 12L-14 21L-10 4L-23 -7L-6 -8z" fill="#ffd45e" stroke="#7a3d12" stroke-width="3" stroke-linejoin="round"/>';
 const arrow = '<path d="M-44 0H40" stroke="#d99a3c" stroke-width="4"/><path d="M36 -9L54 0L36 9z" fill="#e2467c"/><path d="M-50 -8l12 8l-12 8M-41 -8l12 8l-12 8" fill="none" stroke="#fff" stroke-width="4"/>';
+const topHat = '<path d="M-14 4L-17 -30H17L14 4z" fill="#2f2a45"/><path d="M-15 -5h30l-1 9h-28z" fill="#d83a5a"/><ellipse cy="6" rx="28" ry="6" fill="#3d3759"/>';
+const medal = `<path d="M-15 -32L0 -4L15 -32" fill="none" stroke="#c4473a" stroke-width="8"/><circle cy="8" r="17" fill="#ffd45e" stroke="#9a6b00" stroke-width="3"/><g transform="translate(0 8)">${starSign}</g>`;
+const crocHead = '<path d="M-34 14Q-36 -14 -8 -16Q4 -14 44 -4Q54 0 46 8L-6 10L46 15Q48 25 34 25H-14Q-32 27 -34 14z" fill="#6fb354" stroke="#2f5d2c" stroke-width="3" stroke-linejoin="round"/><path d="M4 9l4 7l4 -7zM18 9l4 7l4 -7zM32 8l4 7l4 -7z" fill="#fff"/><circle cx="-10" cy="-16" r="8" fill="#fff" stroke="#2f5d2c" stroke-width="3"/><circle cx="-8" cy="-16" r="3" fill="#26321f"/>';
+const reeds = '<path d="M-12 40Q-10 0 -16 -24M0 40V-34M12 40Q10 6 18 -16" fill="none" stroke="#4c7a37" stroke-width="4" stroke-linecap="round"/><path d="M-16 -26v-14M0 -36v-14M18 -18v-14" stroke="#8a5320" stroke-width="8" stroke-linecap="round"/>';
+const teeth = (y, d) => `<path d="${Array.from({ length: 14 }, (_, i) => `M${108 + i * 19} ${y}l7 ${d}l7 ${-d}z`).join('')}" fill="#fff" stroke="#2f5d2c" stroke-width="1.5"/>`;
 
 // Zotteliges Fell: gezackte Aussenkante, gerade Innenkante. Fester Startwert, damit alle gleich aussehen.
 function fur(out, color) {
@@ -106,6 +111,10 @@ const FRAMES = {
     + at(2, 190, dove.feather, -14, 0.8) + at(48, -14, dove.perched, 0, 1.05) + at(W - 2, 120, dove.feather, 18) + at(W - 32, H - 4, dove.nest),
   goethe: () => border('#3f5f3f', 13) + border('#efe3c4', 8) + border('#c9973a', 2, -4) + flip(at(120, H, goethe.laurel, 0, 0.9)) + at(0, 165, goethe.laurel, -90, 0.8)
     + at(24, 10, goethe.head, -5, 0.95) + at(W - 2, 125, goethe.scroll, 6, 0.95) + at(W - 32, H - 8, goethe.quill, 0, 0.85),
+  mayor: () => border('#7d1a2c', 14) + border('#f0b93a', 9) + border('#fff3cf', 2, -4) + [110, 370].map((x) => at(x, H, starSign, 0, 0.9)).join('')
+    + at(24, 10, topHat, -10, 1.1) + at(W - 2, 130, medal) + at(2, 175, lozenge('#d83a5a'), 0, 1.4) + at(W - 14, H - 10, starSign, 0, 1.3),
+  croc: () => border('#2f5d2c', 14) + border('#6fb354', 9) + border('#cfe88a', 2, -4) + teeth(4, 11) + teeth(H - 4, -11)
+    + at(32, 6, crocHead, -4, 1.1) + at(W - 4, 140, reeds) + at(2, 185, reeds, 0, 0.75),
   narrator: () => border('#7f3140', 10) + border('#e8c07d', 3, -1)
     + [110, W - 110].map((x) => at(x, 0, diamond) + at(x, H, diamond)).join('')
     + flip(at(2, 120, banner)) + flip(at(24, H - 8, books)),

@@ -17,17 +17,19 @@ const iron = (glow) => `<image href="${ART}rahmen.webp" x="-33.500" y="-36.700" 
 export const FRAMES = {
   unknown: () => iron('#3b352b'),
   villager: () => iron('#7a5a2a') + pic('laterne', 6, 120, 92) + pic('gabel', W, 146, 150, -28) + pic('knochen', W - 40, H - 2, 54, 40),
-  werewolf: () => iron('#b01a14') + pic('krallen', W - 6, 165, 92) + pic('krallen', 2, 170, 70, 0, true) + pair('wolf', 20, 16, 104, -8)
-    + pic('knochen', 42, H, 52, 45) + pic('knochen', W - 42, H, 52, -45, true),
-  seer: () => iron('#5a66e6') + pic('auge', W - 2, 108, 78, 5) + pic('rune', 0, 118, 62, -6) + pic('kerzen', 22, H - 22, 74) + pic('kerzen', W - 20, H - 18, 62, 0, true),
-  witch: () => iron('#5c8f2a') + pic('ranke', W + 2, 118, 175, 4) + pic('hut', 22, 2, 104, -10) + pic('giftschaedel', W - 18, H - 18, 66),
-  hunter: () => iron('#4a6a35') + pair('geweih', 20, 6, 88, 0) + pic('bolzen', W - 2, 140, 92) + pic('schaedel', W - 18, H - 16, 60) + pic('eiche', 330, H + 2, 46, 10),
-  cupid: () => iron('#a13350') + pair('fluegel', 14, 24, 88, -6) + pic('herz', W - 2, 145, 84, 6) + pic('ranke', W - 34, H + 2, 84, 74),
+  werewolf: () => iron('#b01a14') + pic('krallen', 2, 170, 70, 0, true) + pair('wolf', 20, 16, 104, -8)
+    + pic('knochen', 42, H, 52, 45) + pic('knochenhaufen', W - 34, H - 14, 98),
+  seer: () => iron('#5a66e6') + pic('auge', W - 2, 108, 78, 5) + pic('rune', 0, 118, 62, -6) + pic('kerzen', 22, H - 22, 74) + pic('kugel', W - 24, H - 26, 88),
+  witch: () => iron('#5c8f2a') + pic('ranke', W + 2, 118, 175, 4) + pic('hut', 22, 2, 104, -10) + pic('kessel', W - 26, H - 26, 98),
+  hunter: () => iron('#7d5f30') + pair('geweih', 20, 6, 88, 0) + pic('bolzen', W - 2, 140, 92) + pic('eberschaedel', W - 24, H - 18, 84) + pic('eiche', 330, H + 2, 46, 10),
+  cupid: () => iron('#ff8cbd') + pair('rosafluegel', 14, 24, 92, -6) + pic('rosaherz', W - 2, 145, 88, 6) + pic('ranke', W - 34, H + 2, 84, 74),
   custom1: () => iron('#c56a18') + pair('fratze', 14, 14, 78, -5) + pic('siegel', 0, 145, 62) + pic('siegel', W, 145, 62),
   doctor: () => iron('#23918d') + pic('pestmaske', 24, 18, 106, -4) + pic('saege', W - 4, 140, 92, -30) + pic('schaedel', W - 20, H - 16, 60) + pic('knochen', 2, 180, 62, -30),
   fool: () => iron('#7c3398') + pic('maske', 24, 14, 104, -8) + pic('karte', W - 2, 130, 84, 7) + pic('baelle', W - 28, H - 14, 66),
   dove: () => iron('#7f99aa') + pic('daune', 0, 190, 66, -20) + pic('daune', W, 118, 82, 10) + pic('taube', 40, -8, 86) + pic('nest', W - 34, H - 12, 84),
   goethe: () => iron('#b5a878') + pic('lorbeer', 0, 188, 66, -30) + pic('dichter', 26, 16, 108) + pic('schrift', W - 2, 125, 84, 8) + pic('feder', W - 24, H - 30, 82),
+  mayor: () => iron('#e3b93c') + pic('dreispitz', 24, 4, 108, -8) + pic('hammer', 0, 178, 78) + pic('kette', W, 118, 92) + pic('urkunde', W - 30, H - 16, 88),
+  croc: () => iron('#3f8a5e') + pic('schilf', 0, 165, 104, -4) + pic('krokodil', 34, 10, 122, -4) + pic('schilf', W, 125, 128, 5, true) + pic('pranke', W - 32, H - 16, 92),
   narrator: () => iron('#a6803a') + `<image href="${ART}netz.webp" x="${W - 108}" y="9" width="98" height="98"/>` + pic('halter', 0, 128, 118) + pic('halter', W, 128, 118, 0, true)
     + pic('bibel', 34, H - 22, 80) + pic('buecher', W - 34, H - 26, 90),
 };

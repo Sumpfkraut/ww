@@ -17,10 +17,27 @@ const ROLE_HELP = {
   goethe: 'Jede Nacht verzauberst du eine Person. Sie soll am folgenden Tag in Reimen sprechen.',
   dove: 'Jede Nacht bekackst du eine Person. Sind alle anderen Lebenden getroffen, gewinnst du allein. Sonst zählst du als gewöhnlicher Dorfbewohner.',
   doctor: 'Jede Nacht schützt du eine Person vor den Werwölfen, aber nie zweimal nacheinander dieselbe.',
+  mayor: 'Du bist ein gewöhnlicher Dorfbewohner, bis du tagsüber deine Rolle öffentlich machst. Danach zählt deine Stimme doppelt.',
+  croc: 'Du bist ein gewöhnlicher Dorfbewohner. Fressen dich die Werwölfe, stirbt einer von ihnen, und du wirst selbst zum Werwolf.',
+};
+// Erklärungen für die Rollenübersicht
+const GUIDE = {
+  villager: 'Hat nachts nichts zu tun. Findet tagsüber heraus, wer die Werwölfe sind, und stimmt mit ab.',
+  werewolf: 'Wählt nachts mit dem Rudel ein Opfer. Die Mehrheit zählt, bei Gleichstand stirbt niemand.',
+  seer: 'Erfährt jede Nacht von einer Person, ob sie gut, böse oder neutral ist.',
+  witch: 'Hat einen Heiltrank, der das Opfer der Nacht rettet, und einen Gifttrank, der eine Person tötet. Jeder reicht nur einmal.',
+  hunter: 'Reisst beim Ausscheiden noch eine Person mit.',
+  cupid: 'Verkuppelt in der ersten Nacht zwei Personen. Stirbt eine davon, stirbt auch die andere.',
+  doctor: 'Schützt jede Nacht eine Person vor den Werwölfen, aber nie zweimal nacheinander dieselbe.',
+  fool: 'Gewinnt allein, wenn ihn das Dorf in der ersten Abstimmung verbannt. Danach zählt er als gewöhnlicher Dorfbewohner.',
+  dove: 'Bekackt jede Nacht eine Person. Sind alle anderen Lebenden getroffen, gewinnt sie allein.',
+  goethe: 'Verzaubert jede Nacht eine Person, die am folgenden Tag in Reimen sprechen soll.',
+  mayor: 'Ist ein gewöhnlicher Dorfbewohner, bis er tagsüber seine Rolle öffentlich macht. Danach zählt seine Stimme doppelt.',
+  croc: 'Ist ein gewöhnlicher Dorfbewohner. Fressen ihn die Werwölfe, stirbt zufällig einer von ihnen, und das Krokodil wird selbst zum Werwolf.',
 };
 const SIDES = { good: 'Gut', evil: 'Böse', neutral: 'Neutral' };
 const CUSTOM = ['custom1', 'custom2'];
-const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor', 'fool', 'dove', 'goethe', ...CUSTOM];
+const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor', 'fool', 'dove', 'goethe', 'mayor', 'croc', ...CUSTOM];
 // Eigene Rollen haben einen Namen vom Erzähler. Spieler kennen bis zum Aufdecken nur den der eigenen Rolle.
 const roleName = (role) => (CUSTOM.includes(role) ? room?.settings?.custom[role].name || room?.customNames?.[role] || room?.custom?.name : ROLE_NAMES[role]);
 const PICK = { werewolf: 'Opfer', seer: 'Prüfen', witch: 'Vergiften', doctor: 'Schützen', cupid: 'Verlieben', dove: 'Bekacken', goethe: 'Verzaubern', drag: 'Mitreissen', vote: 'Verbannen', banish: 'Verbannen' };
@@ -277,6 +294,7 @@ const player = (id) => room?.players.find((p) => p.id === id);
 function updateRoom(msg) {
   const oldRole = player(myId)?.role;
   const oldSeen = room?.task?.seen;
+  const oldMayor = room ? room.mayor : msg.mayor;
   const oldWon = room?.won;
   const oldRhymer = room ? room.rhymer : msg.rhymer;
   // Neue Treffer: Der Fleck erscheint erst, wenn die Taube darüber geflogen ist.
@@ -332,7 +350,9 @@ function updateRoom(msg) {
     $('dealBtn').textContent = msg.dealt ? 'Neu mischen' : 'Zufällig verteilen';
     $('dealBtn').classList.toggle('primary', !msg.dealt);
     $('startBtn').hidden = !msg.dealt;
-  } else if ($('settings').open) $('settings').close();
+  } else for (const id of ['rules', 'settings']) if ($(id).open) $(id).close();
+  $('publicBtn').hidden = !msg.canGoPublic;
+  drawGuide();
   $('phaseBtn').hidden = !inGame;
   $('endBtn').hidden = !inGame || !isNarrator;
   $('phaseBtn').textContent = night ? 'Tag anbrechen' : 'Nacht einläuten';
@@ -384,7 +404,10 @@ function updateRoom(msg) {
 
   const seen = msg.task?.seen;
   if (!inGame || (isNarrator && cardKind !== 'won') || (cardKind === 'seen' && !seen) || (cardKind === 'rhyme' && msg.rhymer !== myId)) hideCard();
-  if (inGame && !isNarrator && me?.role !== oldRole && ROLE_HELP[me?.role]) showRole();
+  if (oldRole === 'croc' && me?.role === 'werewolf' && inGame && !msg.won) {
+    if (me.alive) showCard('role', 'Die Werwölfe wollten dich fressen. Jetzt bist du', 'Werwolf', 'Einer von ihnen hat das nicht überlebt. Ab der nächsten Nacht jagst du mit dem Rudel.');
+  } else if (inGame && !isNarrator && me?.role !== oldRole && ROLE_HELP[me?.role]) showRole();
+  if (msg.mayor && !oldMayor && msg.mayor !== myId && !isNarrator && !WATCH && !cardKind) showCard('mayor', `${player(msg.mayor)?.name} ist`, 'Bürgermeister', 'Diese Stimme zählt ab jetzt doppelt.');
   if (seen && !oldSeen) showCard('seen', `${player(seen.id)?.name} ist`, SIDES[seen.side], '');
   if (msg.rhymer === myId && oldRhymer !== myId) showCard('rhyme', 'Göthe hat dich verzaubert', 'Sprich in Reimen', 'So gut du kannst, bis zur nächsten Nacht.');
   if (msg.won && !oldWon && !WATCH) { // Zuschauer lesen es in der Zeile oben
@@ -476,12 +499,13 @@ function showTask(msg, isNarrator, me) {
   } else if (isNarrator && poll?.stage === 'open') {
     text = poll.missing.length ? `Noch keine Stimme: ${poll.missing.map(nameOf).join(', ')}` : 'Alle haben abgestimmt.';
   } else if (isNarrator && poll?.stage === 'count') {
-    const n = poll.now.filter(([, to]) => to === poll.leaders[0]).length;
+    const n = tally(poll, poll.now.filter(([, to]) => to === poll.leaders[0]));
     text = poll.leaders.length > 1
       ? `Gleichstand mit je ${n === 1 ? '1 Stimme' : `${n} Stimmen`}: ${poll.leaders.map(nameOf).join(', ')}`
       : `Verbannt wird ${nameOf(poll.leaders[0])} mit ${n === 1 ? '1 Stimme' : `${n} Stimmen`}. Das siehst erst du.`;
   } else if (isNarrator && msg.phase === 'night') {
-    text = report.doomed.length ? `Stirbt nach jetzigem Stand: ${report.doomed.map(nameOf).join(' und ')}` : 'Nach jetzigem Stand stirbt niemand.';
+    text = report.doomed.length ? `Stirbt nach jetzigem Stand: ${report.doomed.map(nameOf).join(' und ')}` : report.bitten ? '' : 'Nach jetzigem Stand stirbt niemand.';
+    if (report.bitten) text += `${text && '. '}${nameOf(report.bitten)} ist das Krokodil und wird zum Werwolf, dafür stirbt ein zufälliger Werwolf.`;
   }
   $('taskText').textContent = text;
   $('task').hidden = !text;
@@ -500,19 +524,24 @@ $('goonBtn').onclick = () => act('goon');
 $('voteBtn').onclick = () => act(!room.poll ? 'vote' : room.poll.stage === 'open' ? 'count' : 'reveal');
 $('recountBtn').onclick = () => act('count');
 
+// Die Stimme des öffentlichen Bürgermeisters zählt doppelt.
+const tally = (poll, ballots) => ballots.length + ballots.filter(([from]) => from === poll.double).length;
+
 // Kleiner Hinweis auf der Kachel: Stimmen des Rudels, für den Erzähler auch alles andere.
 function markOf(id) {
   const { task, report } = room;
   const marks = [];
   if (room.rhymer === id) marks.push('in Reimen');
+  if (room.mayor === id && room.phase === 'day' && player(id)?.alive) marks.push('Stimme zählt doppelt');
+  if (report?.turned === id) marks.push('war Krokodil');
   const votes = (report ?? task)?.votes?.filter(([, to]) => to === id).map(([from]) => player(from)?.name) ?? [];
   if (votes.length) marks.push(`Opfer von ${votes.join(', ')}`);
   const { poll } = room;
   if (poll) {
-    const ballots = (poll.now ?? poll.votes).filter(([, to]) => to === id).map(([from]) => player(from)?.name);
+    const ballots = (poll.now ?? poll.votes).filter(([, to]) => to === id), n = tally(poll, ballots);
     // In der Stichwahl zeigt die Kachel den anderen noch die Stimmen der ersten Runde.
     const label = !poll.now && poll.stage !== 'done' ? '1. Runde: ' : '';
-    if (ballots.length) marks.push(`${label}${ballots.length === 1 ? '1 Stimme' : `${ballots.length} Stimmen`} (${ballots.join(', ')})`);
+    if (n) marks.push(`${label}${n === 1 ? '1 Stimme' : `${n} Stimmen`} (${ballots.map(([from]) => player(from)?.name + (from === poll.double ? ' ×2' : '')).join(', ')})`);
   }
   if (report) {
     if (room.phase === 'day') return marks.concat(report.lovers.includes(id) ? 'verliebt' : []).join(' · ');
@@ -534,9 +563,14 @@ for (const role of ['werewolf', ...SPECIALS, 'villager']) {
   const th = make('th', '', tr);
   th.scope = 'row';
   const own = CUSTOM.includes(role);
-  let nameField = null;
-  if (own) { // freier Name
-    nameField = make('input', '', th);
+  let nameField = null, rulesBtn = null;
+  if (own) { // freier Name, daneben die Regeln
+    const cell = make('div', 'own', th);
+    nameField = make('input', '', cell);
+    rulesBtn = make('button', '', cell);
+    rulesBtn.type = 'button';
+    rulesBtn.textContent = 'Regeln';
+    rulesBtn.onclick = () => openRules(role);
     nameField.maxLength = 16;
     nameField.placeholder = `Eigene Rolle ${role.at(-1)}`;
     nameField.ariaLabel = `Name der eigenen Rolle ${role.at(-1)}`;
@@ -568,7 +602,7 @@ for (const role of ['werewolf', ...SPECIALS, 'villager']) {
   }
   const sideCell = make('td', '', tr);
   setRows.set(role, { field });
-  if (['werewolf', 'doctor', 'fool', 'goethe', 'villager'].includes(role)) { // fest, nicht wählbar
+  if (['werewolf', 'doctor', 'fool', 'goethe', 'mayor', 'croc', 'villager'].includes(role)) { // fest, nicht wählbar
     sideCell.textContent = SIDES[role === 'werewolf' ? 'evil' : 'good'];
     continue;
   }
@@ -590,7 +624,7 @@ for (const role of ['werewolf', ...SPECIALS, 'villager']) {
   const wakes = make('input');
   wakes.type = 'checkbox';
   const number = () => { const el = make('select'); for (const n of [0, 1, 2, 3]) el.add(new Option(n, n)); return el; };
-  setRows.set(role, { field, side, nameField, sub,
+  setRows.set(role, { field, side, nameField, rulesBtn, sub,
     wakes: option('Erwacht nachts', wakes, 'wakes', (el) => el.checked),
     voted: option('Reisst mit, wenn verbannt', number(), 'voted', (el) => Number(el.value)),
     other: option('Reisst mit bei anderem Tod', number(), 'other', (el) => Number(el.value)) });
@@ -604,13 +638,16 @@ function drawSettings({ settings: s, players, ready, dealt }) {
   $('setDesign').value = s.design;
   $('setReveal').checked = s.reveal;
   $('setWatch').value = s.watch;
+  drawPresets(s);
   const village = players.length - 1;
   const chosen = s.wolves + SPECIALS.filter((r) => s.on[r]).length;
   const extra = chosen - village;
-  for (const [role, { field, side, nameField, sub, wakes, voted, other }] of setRows) {
+  for (const [role, { field, side, nameField, rulesBtn, sub, wakes, voted, other }] of setRows) {
     if (sub) {
       const c = s.custom[role];
       if (document.activeElement !== nameField) nameField.value = c.name; // nicht beim Tippen stören
+      rulesBtn.classList.toggle('filled', !!c.rules);
+      rulesBtn.title = c.rules ? 'Regeln ändern' : 'Regeln eingeben';
       sub.hidden = !s.on[role];
       wakes.checked = c.wakes;
       voted.value = c.voted;
@@ -634,7 +671,101 @@ function drawSettings({ settings: s, players, ready, dealt }) {
   return { extra };
 }
 $('setBtn').onclick = () => $('settings').showModal();
-$('setClose').onclick = () => $('settings').close();
+for (const btn of document.querySelectorAll('[data-close]')) btn.onclick = () => btn.closest('dialog').close();
+
+// Regeln einer eigenen Rolle
+let rulesFor = null;
+function openRules(role) {
+  rulesFor = role;
+  const { name, rules } = room.settings.custom[role];
+  $('rulesTitle').textContent = `Regeln: ${setRows.get(role).nameField.value.trim() || name || `Eigene Rolle ${role.at(-1)}`}`;
+  $('rulesText').value = rules;
+  $('rules').showModal();
+  $('rulesText').focus();
+}
+$('rulesSave').onclick = () => { act('config', { role: rulesFor, rules: $('rulesText').value }); $('rules').close(); };
+
+// ---------- Voreinstellungen ----------
+
+// Sie liegen im Browser des Erzählers, der Server vergisst Räume nach dem Spiel.
+const STANDARD = '*';
+let preset = { value: '', json: null }; // zuletzt geladen oder gesichert, gilt bis zur nächsten Änderung
+let presetKeys = null;
+function savedPresets() {
+  try { return new Map(Object.entries(JSON.parse(localStorage.getItem('presets')) ?? {})); } catch { return new Map(); }
+}
+function storePresets(map) {
+  try { localStorage.setItem('presets', JSON.stringify(Object.fromEntries(map))); return true; } catch { return false; }
+}
+function drawPresets(s) {
+  const json = JSON.stringify(s), names = [...savedPresets().keys()].sort((a, b) => a.localeCompare(b, 'de'));
+  if (preset.wait) preset = { value: preset.value, json };
+  const keys = JSON.stringify(names), pick = $('presetPick');
+  if (keys !== presetKeys) {
+    presetKeys = keys;
+    pick.replaceChildren(new Option('Auswählen', ''), new Option('Standard', STANDARD), ...names.map((n) => new Option(n, `=${n}`)));
+  }
+  pick.value = preset.json === json ? preset.value : '';
+  $('presetDel').hidden = !pick.value.startsWith('=');
+}
+$('presetPick').onchange = () => {
+  const { value } = $('presetPick');
+  if (!value) { drawPresets(room.settings); return; }
+  $('presetNote').textContent = '';
+  preset = { value, wait: true };
+  act('config', { preset: value === STANDARD ? null : savedPresets().get(value.slice(1)) });
+};
+$('presetForm').onsubmit = (e) => {
+  e.preventDefault();
+  const name = $('presetName').value.trim(), map = savedPresets(), old = map.has(name);
+  if (!name) { $('presetNote').textContent = 'Gib einen Namen ein.'; $('presetName').focus(); return; }
+  map.set(name, room.settings);
+  const done = storePresets(map);
+  $('presetNote').textContent = !done ? 'Dieser Browser lässt das Sichern nicht zu.' : `«${name}» ist ${old ? 'überschrieben' : 'gesichert'}.`;
+  if (!done) return;
+  $('presetName').value = '';
+  preset = { value: `=${name}`, json: JSON.stringify(room.settings) };
+  drawPresets(room.settings);
+};
+sure($('presetDel'), 'Wirklich?', () => {
+  const name = $('presetPick').value.slice(1), map = savedPresets();
+  map.delete(name);
+  storePresets(map);
+  $('presetNote').textContent = `«${name}» ist gelöscht.`;
+  drawPresets(room.settings);
+});
+
+// ---------- Rollenübersicht ----------
+
+const people = (n) => (n === 1 ? '1 Person' : `bis zu ${n} Personen`);
+function drawGuide() {
+  if (!$('guide').open) return;
+  const { roles, wolves, custom } = room.guide;
+  $('guideList').replaceChildren(...roles.map((role) => {
+    const el = make('section'), c = custom[role];
+    make('h3', '', el).textContent = (c?.name || ROLE_NAMES[role]) + (role === 'werewolf' && wolves > 1 ? ` (${wolves})` : '');
+    const drag = c && [c.voted && `Reisst ${people(c.voted)} mit, wenn verbannt.`, c.other && `Reisst bei anderem Tod ${people(c.other)} mit.`];
+    make('p', '', el).textContent = c ? [c.rules || 'Die Regeln erklärt der Erzähler.', ...drag].filter(Boolean).join('\n') : GUIDE[role];
+    return el;
+  }));
+}
+$('guideBtn').onclick = () => { $('guide').showModal(); drawGuide(); };
+
+// Knopf, den ein zweiter Klick bestätigt
+function sure(btn, question, run) {
+  let timer = 0, label = '';
+  const off = () => { btn.classList.remove('sure'); btn.textContent = label; };
+  btn.onclick = () => {
+    clearTimeout(timer);
+    if (btn.classList.contains('sure')) { off(); run(); return; }
+    label = btn.textContent;
+    btn.classList.add('sure');
+    btn.textContent = question;
+    timer = setTimeout(off, 3000);
+  };
+}
+sure($('publicBtn'), 'Wirklich? Alle sehen es', () => act('public'));
+
 $('setDeal').onclick = () => { act('deal'); $('settings').close(); };
 $('dealBtn').onclick = () => act('deal');
 
@@ -779,10 +910,9 @@ function showCard(kind, before, big, after) {
 function hideCard() { cardKind = null; $('card').hidden = true; }
 function showRole() {
   const { role } = player(myId);
-  const { voted = 0, other = 0 } = room.custom ?? {};
-  const people = (n) => (n === 1 ? '1 Person' : `bis zu ${n} Personen`);
+  const { voted = 0, other = 0, rules } = room.custom ?? {};
   const drag = [voted && `Wirst du verbannt, darfst du ${people(voted)} mitreissen.`, other && `Stirbst du anders, darfst du ${people(other)} mitreissen.`].filter(Boolean);
-  showCard('role', 'Du bist', roleName(role), [ROLE_HELP[role], ...drag].join(' '));
+  showCard('role', 'Du bist', roleName(role), [rules || ROLE_HELP[role], ...drag].join(rules ? '\n' : ' '));
 }
 
 // ---------- Plätze ----------

@@ -76,16 +76,16 @@
 [data-design="finster"] #wakeBar button[aria-pressed="true"] { color: #1a0f04; background: none; border-image-source: url(finster/gold.webp); text-shadow: none; }
 [data-design="finster"] #task button[aria-pressed="true"] { color: #eaffd6; background: none; border-image-source: url(finster/gruen.webp); }
 
-[data-design="finster"] :is(#card, #settings) {
+[data-design="finster"] :is(#card, .sheet) {
   color: var(--ink);
   background: linear-gradient(rgb(16 17 19 / .8), rgb(12 12 13 / .92)), #15161a url(finster/nacht.webp) 78% 60% / 260%;
   border: 0 solid transparent; border-radius: 3px; box-shadow: 0 24px 70px #000;
   border-image: url(finster/rahmen.webp) 19.5% 13.500% / 56px / 24px;
 }
-[data-design="finster"] :is(#card b, #settings h2) { font-family: var(--serif); font-weight: 700; color: #e9ddbf; text-shadow: 0 0 18px rgb(200 40 25 / .6); }
-[data-design="finster"] #settings::backdrop, [data-design="finster"] #lost { background: rgb(3 2 3 / .82); }
-[data-design="finster"] #settings :is(th, td) { border-color: #3b3224; }
-[data-design="finster"] #settings :is(select, input:not([type="checkbox"])) { color: var(--ink); background: rgb(5 6 7 / .8); border: 2px solid #594928; border-radius: 3px; }
+[data-design="finster"] :is(#card b, .sheet h2, #guideList h3) { font-family: var(--serif); font-weight: 700; color: #e9ddbf; text-shadow: 0 0 18px rgb(200 40 25 / .6); }
+[data-design="finster"] .sheet::backdrop, [data-design="finster"] #lost { background: rgb(3 2 3 / .82); }
+[data-design="finster"] :is(#settings th, #settings td, #guideList section) { border-color: #3b3224; }
+[data-design="finster"] :is(#settings, #rules) :is(select, textarea, input:not([type="checkbox"])) { color: var(--ink); background: rgb(5 6 7 / .8); border: 2px solid #594928; border-radius: 3px; }
 [data-design="finster"] #settings input::placeholder { color: #94866a; }
 [data-design="finster"] #setNote.bad { color: #ff8d78; }
 
@@ -100,10 +100,12 @@
 [data-design="finster"] [data-role="werewolf"] .frame svg { filter: drop-shadow(0 0 9px #9d1713); }
 [data-design="finster"] [data-role="seer"] .frame svg { filter: drop-shadow(0 0 9px #3d49c9); }
 [data-design="finster"] [data-role="witch"] .frame svg { filter: drop-shadow(0 0 9px #4e7d20); }
-[data-design="finster"] [data-role="hunter"] .frame svg { filter: drop-shadow(0 0 7px #35502a); }
-[data-design="finster"] [data-role="cupid"] .frame svg { filter: drop-shadow(0 0 9px #8f2543); }
+[data-design="finster"] [data-role="hunter"] .frame svg { filter: drop-shadow(0 0 8px #6b4a20); }
+[data-design="finster"] [data-role="cupid"] .frame svg { filter: drop-shadow(0 0 9px #ff6fae); }
 [data-design="finster"] [data-role="doctor"] .frame svg { filter: drop-shadow(0 0 9px #1c7f7b); }
 [data-design="finster"] [data-role^="custom"] .frame svg { filter: drop-shadow(0 0 9px #a95512); }
+[data-design="finster"] [data-role="mayor"] .frame svg { filter: drop-shadow(0 0 9px #b98f22); }
+[data-design="finster"] [data-role="croc"] .frame svg { filter: drop-shadow(0 0 9px #2b6e4a); }
 [data-design="finster"] [data-role="narrator"] .frame svg { filter: drop-shadow(0 0 9px #7d5c1f); }
 
 [data-design="finster"] :is(.role, .name) {
@@ -136,7 +138,16 @@
 [data-design="finster"] #joinForm input { color: var(--ink); background: rgb(5 6 7 / .8); border-color: #594928; border-radius: 3px; }
 [data-design="finster"] #joinForm { background: rgb(12 13 15 / .88); border: 0 solid transparent; border-radius: 3px; border-image: url(finster/rahmen.webp) 19.5% 13.500% / 56px / 24px; margin-top: 18px; box-shadow: 0 14px 40px #000; }
 
-@media (max-width: 700px) { [data-design="finster"] footer { background: rgb(9 8 8 / .95); box-shadow: 0 -1px 0 var(--line); } }
+@media (max-width: 700px) { [data-design="finster"] .bar { column-gap: 14px; } [data-design="finster"] footer { background: rgb(9 8 8 / .95); box-shadow: 0 -1px 0 var(--line); } }
 [data-design="finster"] .drift svg > * { display: none; }
 /* Der Rahmen gehört hier zur Kante, damit der Inhalt beim Blättern dahinter verschwindet. */
-[data-design="finster"] #settings { width: min(590px, 98vw); max-height: 98dvh; padding: 4px 10px; border-width: 41px 36px; border-image-outset: 0; background-clip: padding-box; box-shadow: none; }
+[data-design="finster"] :is(#settings, #guide, #rules) { width: min(620px, 98vw); max-height: 97dvh; padding: 0; border-width: 41px 36px; border-image-outset: 0; background-clip: padding-box; box-shadow: none; }
+[data-design="finster"] .sheet > * { padding-inline: 10px; }
+/* Die Knöpfe sitzen oben rechts auf dem Rahmen. */
+[data-design="finster"] .acts { position: absolute; right: -6px; top: -39px; gap: 16px; }
+[data-design="finster"] .acts button { min-height: 36px; }
+[data-design="finster"] .sheet .top { padding-top: 6px; }
+@media (max-width: 700px) {
+  [data-design="finster"] :is(#settings, #guide, #rules) { border-width: 38px 24px 30px; border-image-width: 42px; }
+  [data-design="finster"] .sheet > * { padding-inline: 6px; }
+}

@@ -67,6 +67,8 @@
       <button type="button" id="micBtn" aria-pressed="false">Mikrofon</button>
       <button type="button" id="camBtn" aria-pressed="false">Kamera</button>
       <button type="button" id="linkBtn">Einladen</button>
+      <button type="button" id="guideBtn">Rollen</button>
+      <button type="button" class="primary" id="publicBtn" hidden>Rolle öffentlich machen</button>
       <span id="narratorBar" hidden>
         <span id="wakeBar" role="group" aria-label="Wecken" hidden>Wecken:</span>
         <button type="button" id="watchBtn">Zuschauer 0</button>
@@ -83,8 +85,18 @@
   </footer>
 </main>
 
-<dialog id="settings" aria-labelledby="setTitle">
-  <h2 id="setTitle">Einstellungen</h2>
+<dialog id="settings" class="sheet" aria-labelledby="setTitle">
+  <div class="top">
+    <h2 id="setTitle">Einstellungen</h2>
+    <div class="acts"><button type="button" class="primary" id="setDeal">Zufällig verteilen</button><button type="button" class="x" data-close aria-label="Schliessen" title="Schliessen">✕</button></div>
+  </div>
+  <p id="setNote" class="note" role="status"></p>
+  <div class="body">
+  <div class="more presets">
+    <label>Voreinstellung laden <span><select id="presetPick"></select><button type="button" id="presetDel">Löschen</button></span></label>
+    <form id="presetForm"><label>Aktuelle sichern als <span><input id="presetName" maxlength="30" placeholder="Name" autocomplete="off"><button type="submit">Sichern</button></span></label></form>
+    <p id="presetNote" class="note" role="status"></p>
+  </div>
   <table>
     <thead><tr><th scope="col">Rolle</th><th scope="col">Anzahl</th><th scope="col">Gesinnung</th></tr></thead>
     <tbody id="setRows"></tbody>
@@ -95,11 +107,26 @@
     <label>Rollen am Ende aufdecken <input type="checkbox" id="setReveal"></label>
     <label>Zuschauer sehen <select id="setWatch"><option value="all">alles wie der Erzähler</option><option value="sleep">wie schlafende Spieler</option></select></label>
   </div>
-  <p id="setNote" class="note" role="status"></p>
-  <div class="bar">
-    <button type="button" id="setClose">Schliessen</button>
-    <button type="button" class="primary" id="setDeal">Zufällig verteilen</button>
   </div>
+</dialog>
+
+<dialog id="rules" class="sheet" aria-labelledby="rulesTitle">
+  <div class="top">
+    <h2 id="rulesTitle">Regeln</h2>
+    <div class="acts"><button type="button" class="primary" id="rulesSave">Übernehmen</button><button type="button" class="x" data-close aria-label="Schliessen ohne Übernehmen" title="Schliessen ohne Übernehmen">✕</button></div>
+  </div>
+  <div class="body">
+    <label for="rulesText">Was kann diese Rolle? Der Text steht auf der Rollenkarte und für alle in der Rollenübersicht.</label>
+    <textarea id="rulesText" rows="8" maxlength="600"></textarea>
+  </div>
+</dialog>
+
+<dialog id="guide" class="sheet" aria-labelledby="guideTitle">
+  <div class="top">
+    <h2 id="guideTitle">Rollen im Spiel</h2>
+    <div class="acts"><button type="button" class="x" data-close aria-label="Schliessen" title="Schliessen">✕</button></div>
+  </div>
+  <div class="body" id="guideList"></div>
 </dialog>
 
 <div id="lost" role="alertdialog" aria-labelledby="lostText" hidden>
