@@ -14,6 +14,7 @@ const game = (...roles) => {
   const tell = (what, extra) => room.act(n.id, { do: what, ...extra });
   tell('ready'); tell('deal'); tell('start');
   players.slice(1).forEach((p, i) => { p.role = roles[i]; });
+  room.cast = room.dealtRoles();
   // Weckt der Reihe nach bis zur gewünschten Rolle.
   const wake = (role) => {
     while (room.nextStep() && room.nextStep() !== role) tell('wake', { role: room.nextStep() });
@@ -350,7 +351,9 @@ test('Eigene Rollen: Name nötig, Mitreissen je nach Todesart, früher aufhören
   tell('start');
   ['custom1', 'hunter', 'werewolf', 'werewolf', 'villager', 'villager', 'villager', 'villager'].forEach((r, i) => { p[i].role = r; });
   assert.equal(room.view(p[0]).custom.name, 'Goethe');
-  assert.ok(!JSON.stringify(room.view(p[1])).includes('Goethe'));
+  const { guide, ...rest } = room.view(p[1]); // dass die Rolle dabei ist, wissen alle, wer sie hat, niemand
+  assert.equal(guide.custom.custom1.name, 'Goethe');
+  assert.ok(!JSON.stringify(rest).includes('Goethe'));
   tell('phase');
   assert.deepEqual(room.steps(), ['custom1', 'werewolf']);
   tell('phase'); tell('vote'); pick(p[4], p[0]); tell('count'); tell('reveal');
@@ -388,7 +391,8 @@ test('Sieg: Dorf, Werwölfe und niemand, erst nach Bestätigung für alle sichtb
   assert.equal(room.view(n).report.win, null);
   out(g, 0);
   assert.equal(room.view(n).report.win, 'village');
-  assert.ok(!JSON.stringify(room.view(p[1])).includes('village'));
+  const { guide, ...rest } = room.view(p[1]);
+  assert.ok(!JSON.stringify(rest).includes('village'));
   assert.equal(room.act(p[1].id, { do: 'win' }), false);
   assert.equal(tell('win'), true);
   assert.equal(room.view(p[1]).won, 'village');
@@ -627,4 +631,130 @@ test('Mond: rot nur, solange die Werwölfe wach sind', () => {
   assert.deepEqual(red(), [false, false, false]);
   tell('phase');
   assert.deepEqual(red(), [false, false, false]);
+});
+
+test('Bürgermeister: aus und fest gut, zählt erst nach dem Aufdecken doppelt', () => {
+  const { room, n, p, tell, skip, pick } = game('mayor', 'werewolf', 'villager', 'villager', 'villager', 'villager', 'villager');
+  assert.deepEqual([room.settings.on.mayor, room.settings.side.mayor], [false, 'good']);
+  const [m, w, a, b] = p, open = (x) => room.act(x.id, { do: 'public' });
+  assert.equal(open(a), false);
+  assert.equal(open(n), false);
+  tell('phase');
+  assert.equal(open(m), false); // nachts nicht
+  tell('phase'); tell('vote');
+  pick(m, w); pick(a, b); pick(b, a);
+  assert.equal(room.leaders().length, 3);
+  assert.equal(roleSeen(room, a, m), null);
+  assert.equal(room.view(m).canGoPublic, true);
+  tell('count');
+  assert.equal(open(m), false); // nicht während der Auszählung
+  tell('count');
+  assert.equal(open(m), true);
+  assert.equal(open(m), false);
+  assert.equal(roleSeen(room, a, m), 'mayor');
+  assert.equal(roleSeen(room, a, w), null);
+  assert.deepEqual([room.view(a).mayor, room.view(m).canGoPublic], [m.id, false]);
+  assert.deepEqual(room.leaders(), [w.key]);
+  tell('count'); tell('reveal');
+  assert.equal(w.alive, false);
+  assert.equal(room.view(a).poll.double, m.id);
+  tell('end');
+  assert.equal(room.view(a).mayor, null);
+});
+
+test('Bürgermeister: Aufdecken nach der ersten Runde ändert deren Stimmen nicht', () => {
+  const { room, p: [m, w, a, b], tell, pick } = game('mayor', 'werewolf', 'villager', 'villager', 'villager', 'villager', 'villager');
+  tell('phase'); tell('phase'); tell('vote');
+  pick(m, w); pick(w, m); tell('count'); tell('reveal');
+  assert.equal(room.vote.round, 2);
+  room.act(m.id, { do: 'public' });
+  assert.equal(room.view(a).poll.double, null);
+  assert.equal(room.view(room.byKey(room.players[0].key)).poll.double, m.id);
+  pick(m, w); pick(w, m); pick(a, m); // 2 zu 2
+  assert.equal(room.leaders().length, 2);
+  pick(b, w); tell('count'); tell('reveal');
+  assert.equal(room.vote.out, w.key);
+});
+
+test('Krokodil: gefressen wird es zum Werwolf, ein zufälliger Werwolf stirbt', () => {
+  const hit = new Set();
+  for (let i = 0; i < 60; i++) {
+    const { room, n, p, tell, wake, pick } = game('croc', 'werewolf', 'werewolf', 'villager', 'villager', 'villager', 'villager');
+    const [c, w1, w2, a] = p;
+    tell('phase'); wake('werewolf'); pick(w1, c); pick(w2, c);
+    assert.deepEqual([room.view(n).report.bitten, room.view(n).report.doomed], [c.id, []]);
+    tell('phase');
+    assert.deepEqual([c.alive, c.role, [w1, w2].filter((w) => w.alive).length], [true, 'werewolf', 1]);
+    hit.add(w1.alive);
+    assert.equal(room.view(n).report.turned, c.id);
+    assert.ok(room.view(a).guide.roles.includes('croc')); // die Übersicht verrät nichts
+    assert.equal(room.view(a).guide.wolves, 2);
+    assert.equal(roleSeen(room, a, c), null);
+    assert.equal(roleSeen(room, c, c), 'werewolf');
+  }
+  assert.equal(hit.size, 2);
+});
+
+test('Krokodil: Arzt und Heiltrank verhindern es, Gift tötet, letzter Werwolf wird ersetzt', () => {
+  const night = (after) => {
+    const g = game('croc', 'werewolf', 'doctor', 'witch', 'villager', 'villager', 'villager'), [c, w, d, h] = g.p;
+    g.tell('phase');
+    if (after === 'guard') { g.wake('doctor'); g.pick(d, c); }
+    g.wake('werewolf'); g.pick(w, c); g.wake('witch');
+    if (after === 'heal') assert.equal(g.room.act(h.id, { do: 'heal' }), true);
+    if (after === 'poison') g.pick(h, c);
+    if (after === 'both') g.pick(h, w);
+    g.tell('phase');
+    return [c.role, c.alive, w.alive, g.room.winner()];
+  };
+  assert.deepEqual(night('guard'), ['croc', true, true, null]);
+  assert.deepEqual(night('heal'), ['croc', true, true, null]);
+  assert.deepEqual(night(), ['werewolf', true, false, null]);
+  assert.deepEqual(night('poison'), ['werewolf', false, false, 'village']);
+  assert.deepEqual(night('both'), ['werewolf', true, false, null]);
+});
+
+test('Rollenübersicht: vor dem Verteilen nach Einstellung, danach nach den vergebenen Rollen', () => {
+  const { room, players: [n, a] } = fill(7);
+  const tell = (what, extra) => room.act(n.id, { do: what, ...extra });
+  assert.deepEqual(room.view(a).guide, { roles: ['villager', 'werewolf', 'seer', 'witch', 'hunter', 'cupid'], wolves: 2, custom: {} });
+  tell('ready'); tell('deal');
+  assert.ok(!room.view(a).guide.roles.includes('villager'));
+  tell('start'); tell('alive', { id: a.id });
+  assert.equal(room.view(a).guide.roles.length, 5);
+});
+
+test('Eigene Regeln: nur der Erzähler, begrenzte Länge', () => {
+  const { room, players: [n, a] } = fill(7);
+  const set = (p, rules, role = 'custom1') => room.act(p.id, { do: 'config', role, rules });
+  assert.equal(set(a, 'x'), false);
+  assert.equal(set(n, 5), false);
+  assert.equal(set(n, 'x', 'seer'), false);
+  assert.equal(set(n, `  Zeile 1\r\n\n\n\nZeile 2 ${'x'.repeat(900)}`), true);
+  assert.ok(room.settings.custom.custom1.rules.startsWith('Zeile 1\n\nZeile 2'));
+  assert.equal(room.settings.custom.custom1.rules.length, 600);
+});
+
+test('Voreinstellung: lädt alles, prüft jeden Wert, null stellt den Standard her', () => {
+  const { room, players: [n, a] } = fill(7);
+  const load = (p, preset) => room.act(p.id, { do: 'config', preset });
+  const standard = structuredClone(room.settings);
+  const mine = structuredClone(standard);
+  Object.assign(mine, { design: 'maerchen', reveal: false, watch: 'sleep', wolves: 3 });
+  mine.on.mayor = mine.on.custom1 = true; mine.on.seer = false; mine.side.dove = 'neutral';
+  mine.custom.custom1 = { name: 'Wirt', rules: 'Schenkt aus.', wakes: true, voted: 1, other: 2 };
+  assert.equal(load(a, mine), false);
+  assert.equal(load(n, JSON.parse(JSON.stringify(mine))), true);
+  assert.deepEqual(room.settings, mine);
+  assert.equal(load(n, { wolves: 99, design: 'x', on: { seer: 'ja', mayor: true, custom2: true, unsinn: true }, side: { mayor: 'evil' }, custom: { custom1: { name: 7, voted: 9 } } }), true);
+  standard.on.mayor = true;
+  assert.deepEqual(room.settings, standard);
+  assert.equal(load(n, [1]), false);
+  assert.equal(load(n, 'x'), false);
+  room.act(n.id, { do: 'ready' }); room.act(n.id, { do: 'deal' });
+  assert.equal(load(n, null), true);
+  standard.on.mayor = false;
+  assert.deepEqual([room.settings, room.dealt, a.role], [standard, false, null]);
+  room.act(n.id, { do: 'deal' }); room.act(n.id, { do: 'start' });
+  assert.equal(load(n, null), false);
 });
