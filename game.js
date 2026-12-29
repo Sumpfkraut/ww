@@ -4,7 +4,7 @@ export const MAX_PLAYERS = 11; // mit Erzähler, der Erzähler kann weniger zula
 export const MIN_PLAYERS = 7; // mit Erzähler
 export const MAX_WATCHERS = 2; // jeder Zuschauer kostet alle Spieler Upload
 export const MAX_WOLVES = 4;
-export const MAX_DRAG = 3; // so viele darf eine eigene Rolle höchstens mitreissen
+export const MAX_DRAG = 3; // so viele darf eine eigene Rolle höchstens mitreissen oder nachts wählen
 export const CUSTOM = ['custom1', 'custom2']; // vom Erzähler benannt
 export const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor', 'fool', 'dove', 'goethe', 'mayor', 'croc', ...CUSTOM]; // je höchstens einmal
 // In dieser Reihenfolge weckt der Erzähler.
@@ -27,7 +27,8 @@ const defaults = () => ({
   // Gesinnung: nur das erfährt die Seherin.
   side: { villager: 'good', werewolf: 'evil', seer: 'good', witch: 'good', hunter: 'good', cupid: 'neutral', doctor: 'good', fool: 'good', dove: 'evil', goethe: 'good', mayor: 'good', croc: 'good', custom1: 'neutral', custom2: 'neutral' },
   // voted / other: wie viele die Rolle mitreissen darf, wenn sie verbannt wird bzw. anders stirbt
-  custom: Object.fromEntries(CUSTOM.map((r) => [r, { name: '', rules: '', wakes: false, voted: 0, other: 0 }])),
+  // picks: wie viele sie wählen darf, wenn sie nachts erwacht. Was das bewirkt, entscheidet der Erzähler.
+  custom: Object.fromEntries(CUSTOM.map((r) => [r, { name: '', rules: '', wakes: false, picks: 0, voted: 0, other: 0 }])),
 });
 
 function shuffle(list) {
@@ -161,7 +162,7 @@ export class Room {
     for (const p of this.players) { p.role = null; p.alive = true; p.awake = null; }
   }
 
-  emptyNight() { return { votes: new Map(), seen: null, guard: null, heal: false, poison: null, dropped: null, spell: null }; }
+  emptyNight() { return { votes: new Map(), seen: null, guard: null, heal: false, poison: null, dropped: null, spell: null, marks: new Map() }; }
 
   act(id, msg) {
     if (this.won && msg.do !== 'end') return false;
@@ -287,7 +288,7 @@ export class Room {
     return false;
   }
 
-  configure({ wolves, role, on, side, name, rules, wakes, voted, other, design, reveal, watch, seats, preset }) {
+  configure({ wolves, role, on, side, name, rules, wakes, picks, voted, other, design, reveal, watch, seats, preset }) {
     const s = this.settings;
     if (preset !== undefined) return this.load(preset);
     if (seats !== undefined) { // nur bei offenem Raum, Bots machen Platz, Leute nicht
@@ -328,7 +329,7 @@ export class Room {
       own.wakes = wakes;
       return true;
     }
-    for (const [key, n] of Object.entries({ voted, other })) {
+    for (const [key, n] of Object.entries({ picks, voted, other })) {
       if (n === undefined) continue;
       if (!own || !Number.isInteger(n) || n < 0 || n > MAX_DRAG) return false;
       own[key] = n;
@@ -371,7 +372,7 @@ export class Room {
     if (Number.isInteger(from.seats)) this.configure({ seats: Math.max(from.seats, this.people) });
     const { design, reveal, watch, wolves } = from;
     for (const one of [{ design }, { reveal }, { watch }, { wolves }]) this.configure(one);
-    for (const role of CUSTOM) for (const key of ['name', 'rules', 'wakes', 'voted', 'other']) this.configure({ role, [key]: from.custom?.[role]?.[key] });
+    for (const role of CUSTOM) for (const key of ['name', 'rules', 'wakes', 'picks', 'voted', 'other']) this.configure({ role, [key]: from.custom?.[role]?.[key] });
     for (const role of SPECIALS) {
       this.configure({ role, side: from.side?.[role] });
       this.configure({ role, on: from.on?.[role] });
@@ -660,8 +661,13 @@ export class Room {
     }
     if (this.phase !== 'night' || !p.alive || p.awake !== 'role') return null;
     if (p.role === 'cupid') return this.round === 1 && !this.loveTold ? 'cupid' : null;
+    if (CUSTOM.includes(p.role)) return this.picksOf(p) ? 'custom' : null;
     return ['werewolf', 'seer', 'witch', 'doctor', 'dove', 'goethe'].includes(p.role) ? p.role : null;
   }
+
+  // Eigene Rollen: wie viele sie nachts wählen darf und wen sie gewählt hat
+  picksOf(p) { const own = this.settings.custom[p.role]; return own?.wakes ? own.picks : 0; }
+  marksOf(p) { return this.night.marks.get(p.key) ?? []; }
 
   canPick(p, duty, t) {
     if (!t?.alive || t.id === this.narratorId) return false;
@@ -672,6 +678,7 @@ export class Room {
       case 'doctor': return t.key !== this.lastGuard;
       case 'cupid': return this.lovers.includes(t.key) || this.lovers.length < 2;
       case 'goethe': return t !== p;
+      case 'custom': return t !== p && (this.picksOf(p) === 1 || this.marksOf(p).includes(t.key) || this.marksOf(p).length < this.picksOf(p));
       case 'dove': return t !== p && this.night.dropped === null && !this.hit.has(t.key);
       case 'drag': return true;
       case 'vote': return t !== p && this.candidates.includes(t);
@@ -691,6 +698,11 @@ export class Room {
         break;
       case 'seer': n.seen = t.key; break;
       case 'goethe': n.spell = n.spell === t.key ? null : t.key; break;
+      case 'custom': {
+        const mine = this.marksOf(p), rest = mine.filter((k) => k !== t.key);
+        n.marks.set(p.key, rest.length < mine.length ? rest : this.picksOf(p) === 1 ? [t.key] : [...mine, t.key]);
+        break;
+      }
       case 'dove': n.dropped = t.key; this.hit.add(t.key); break; // gilt sofort
       case 'witch': n.poison = n.poison === t.key ? null : t.key; break;
       case 'doctor': n.guard = n.guard === t.key ? null : t.key; break;
@@ -731,7 +743,7 @@ export class Room {
         const wish = this.packWish();
         return wish ? (wish.length ? !wish.includes(n.votes.get(p.key)) : n.votes.has(p.key)) : !n.votes.has(p.key);
       }
-      case 'witch': return !this.botDone.has(p.key);
+      case 'witch': case 'custom': return !this.botDone.has(p.key);
       case 'drag': return true;
       case 'vote': return !this.vote.votes.has(p.key);
       case 'seer': return n.seen === null;
@@ -768,6 +780,11 @@ export class Room {
       const prey = this.victim();
       if (prey && (prey === p || chance(0.5))) this.heal(p);
       if (chance(0.3)) this.pick(p, any(targets.filter((t) => t !== prey)));
+      return true;
+    }
+    if (duty === 'custom') {
+      this.botDone.add(p.key);
+      shuffle(targets).slice(0, 1 + Math.floor(Math.random() * this.picksOf(p))).forEach((t) => this.pick(p, t));
       return true;
     }
     if (duty === 'drag' && p.role !== 'hunter' && chance(0.3)) return this.endDrag(p);
@@ -824,6 +841,7 @@ export class Room {
     if (duty === 'seer') task.seen = this.seen();
     if (duty === 'doctor') task.picked = [n.guard];
     if (duty === 'goethe') task.picked = [n.spell];
+    if (duty === 'custom') { task.picked = this.marksOf(p); task.max = this.picksOf(p); }
     if (duty === 'dove') { task.picked = [n.dropped]; task.left = this.unhit().length; }
     if (duty === 'cupid') task.picked = this.lovers;
     if (duty === 'witch') {
@@ -843,6 +861,7 @@ export class Room {
     return {
       votes: this.phase === 'night' ? this.votes() : [], victim: this.victim()?.id ?? null, seen: this.seen(),
       guard: this.idOf(n.guard), heal: n.heal, poison: this.idOf(n.poison), spell: this.idOf(n.spell),
+      marks: [...n.marks].map(([from, to]) => [this.idOf(from), this.ids(to)]).filter(([from, to]) => from && to.length), // bleibt bis zur nächsten Nacht
       lovers: this.ids(this.lovers), steps: this.phase === 'night' ? this.steps() : [], next: this.nextStep(), current: this.current,
       win: this.winner(), drags: this.ids(this.drags.map((x) => x.key)), canDusk: this.canDusk, doomed: this.doomed().map((p) => p.id),
       thinking: this.busyBots().map((p) => p.id),
