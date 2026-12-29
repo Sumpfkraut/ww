@@ -311,7 +311,14 @@ test('Abstimmung: nicht vor Nacht 1, danach Pflicht, geheim bis zur Bestätigung
   assert.equal(p[7].alive, false);
   assert.deepEqual([room.view(p[3]).poll.out, room.view(p[3]).poll.votes.length], [p[7].id, 3]);
   assert.equal(tell('vote'), false);
+  // Der Erzähler kann die Stimmen für alle aus- und wieder einblenden.
+  assert.equal(room.act(p[3].id, { do: 'results' }), false);
+  assert.equal(tell('results'), true);
+  assert.deepEqual([room.view(p[3]).poll.votes, room.view(n).poll.votes, room.view(n).poll.hidden, room.view(p[3]).poll.out], [[], [], true, p[7].id]);
+  tell('results');
+  assert.deepEqual([room.view(p[3]).poll.votes.length, room.view(n).poll.hidden, room.view(p[3]).poll.hidden], [3, false, undefined]);
   assert.equal(tell('phase'), true);
+  assert.equal(tell('results'), false);
   assert.equal(room.vote, null);
 });
 
@@ -331,7 +338,9 @@ test('Abstimmung: Gleichstand gibt Stichwahl, danach oder ohne Stimmen entscheid
   assert.deepEqual([p[6].alive, p[7].alive], [false, true]);
   tell('phase'); tell('phase'); tell('vote'); tell('count');
   assert.equal(tell('reveal'), false);
+  assert.equal(tell('results'), false);
   pick(n, p[7]); tell('reveal');
+  assert.equal(tell('results'), false); // ohne Stimmen gibt es nichts auszublenden
   assert.equal(p[7].alive, false);
 });
 
