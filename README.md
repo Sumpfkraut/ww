@@ -37,6 +37,8 @@ Zum Testen füllt «Mit Bots füllen» alle freien Plätze. Bots spielen ihre Ro
 | Bürgermeister (anfangs aus) | wie ein Dorfbewohner, bis er tagsüber seine Rolle öffentlich macht (nicht während der Auszählung). Danach zählt seine Stimme doppelt | gut |
 | Krokodil (anfangs aus) | wie ein Dorfbewohner. Fressen es die Werwölfe, stirbt zufällig einer von ihnen, und das Krokodil wird zum Werwolf. Arzt und Heiltrank verhindern das | gut |
 
+Die **Katze** (anfangs aus) ist ein Extra und wird niemandem zugeteilt. Ab dem ersten Morgen sitzt sie bei einer zufälligen lebenden Person und zieht jeden Morgen weiter, nie zweimal nacheinander zur selben. Alle sehen sie: Sie läuft vor deren Kamera herum und legt sich hin. Wer sie hat, kann bis zum nächsten Morgen weder abstimmen noch sprechen (stattdessen miaut die Katze) noch eine Fähigkeit einsetzen, auch nicht beim Ausscheiden. Die Rolle dahinter bleibt geheim, der Erzähler ruft sie nachts zum Schein auf. Die Seherin erfährt die echte Gesinnung. Scheidet die Person aus, egal wie, ist auch die Katze weg. Die Fähigkeit der Person wirkt dabei nicht: Jäger und eigene Rollen reissen niemanden mit, das Krokodil wird nicht zum Werwolf, der Narr gewinnt nicht. Nur beim Liebespaar stirbt die andere Person trotzdem mit. Arzt und Heiltrank können auch jemanden mit Katze retten.
+
 Dazu kommen zwei eigene Rollen mit freiem Namen, eigenen Regeln, Gesinnung und der Wahl, ob sie nachts erwachen. Je nach Todesart (verbannt oder anders gestorben) dürfen sie 0 bis 3 Personen mitreissen.
 
 Das Liebespaar erfährt voneinander, wenn der Erzähler es weckt. Mit «Tag anbrechen» scheiden die Opfer der Nacht aus.
@@ -48,7 +50,7 @@ Beim Wechsel geht die Sonne unter und der Mond auf. Er scheint weiss und färbt 
 
 Nachts rücken alle an den Rand. Wer geweckt wird, kommt in die Mitte, und der Erzähler rückt kleiner nach unten. Schlafende sehen und hören nur den Erzähler und erfahren nicht, wer wach ist. Bild und Ton blendet dabei der Browser aus, technisch kommen die Datenströme weiter an.
 
-Wen die Werwölfe wählen, bei dem schieben sich Zähne ins Bild: ein wenig bei jeder Wahl, weiter, sobald alle gewählt haben. Das sehen Erzähler, Zuschauer, die wachen Werwölfe und die wache Hexe. Das Schild des Arztes sehen nur er, der Erzähler und die Zuschauer. Am Morgen sehen alle, wer gestorben ist, aber nur Erzähler und Zuschauer, ob durch Biss oder Gift und wen Arzt oder Krokodil betreffen. Eine Rettung durch den Heiltrank sieht auch die Hexe.
+Wen die Werwölfe wählen, bei dem schieben sich Zähne ins Bild: ein wenig bei jeder Wahl, weiter, sobald alle gewählt haben. Das sehen Erzähler, Zuschauer, die wachen Werwölfe und die wache Hexe. Das Schild des Arztes sehen nur er, der Erzähler und die Zuschauer. Am Morgen sehen alle, wer gestorben ist, aber niemand, wodurch. Eine Rettung sehen Erzähler und Zuschauer, die durch den Heiltrank auch die Hexe.
 
 Jeder sieht nur die eigene Rolle, der Erzähler sieht alle. Auch Ausgeschiedene werden vor dem Ende nicht aufgedeckt. Der Server verschickt geheime Rollen gar nicht erst an andere.
 
