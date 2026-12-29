@@ -208,9 +208,16 @@ wss.on('connection', (ws, req) => {
       case 'sig': // WebRTC-Verbindungsaufbau zwischen zwei Personen weiterreichen
         (room.get(msg.to) ?? room.watchers.find((w) => w.id === msg.to))?.send?.(JSON.stringify({ t: 'sig', from: me.id, data: msg.data }));
         break;
-      case 'act':
-        if (room.act(me.id, msg)) show(room);
+      case 'act': {
+        const out = msg.do === 'kick' && room.get(msg.id);
+        if (!room.act(me.id, msg)) break;
+        if (out) { // Bots haben keine Verbindung
+          out.send(JSON.stringify({ t: 'kicked' }));
+          out.close?.();
+        }
+        show(room);
         break;
+      }
     }
   });
 

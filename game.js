@@ -1,6 +1,6 @@
 // Raum- und Rollenverwaltung. Kennt kein Netzwerk: Spieler bekommen nur eine send()-Funktion.
 
-export const MAX_PLAYERS = 11; // mit Erzähler
+export const MAX_PLAYERS = 11; // mit Erzähler, der Erzähler kann weniger zulassen (settings.seats)
 export const MIN_PLAYERS = 7; // mit Erzähler
 export const MAX_WATCHERS = 2; // jeder Zuschauer kostet alle Spieler Upload
 export const MAX_WOLVES = 4;
@@ -21,6 +21,7 @@ const defaults = () => ({
   design: 'finster', // Aussehen für alle im Raum
   reveal: true, // nach bestätigtem Sieg sehen alle alle Rollen
   watch: 'all', // Zuschauer sehen alles wie der Erzähler (all) oder so viel wie Schlafende (sleep)
+  seats: MAX_PLAYERS - 1, // so viele Spieler haben Platz, ohne Erzähler
   wolves: 2,
   on: { seer: true, witch: true, hunter: true, cupid: true, doctor: false, fool: false, dove: false, goethe: false, mayor: false, croc: false, custom1: false, custom2: false, cat: false },
   // Gesinnung: nur das erfährt die Seherin.
@@ -67,11 +68,13 @@ export class Room {
   get online() { return this.players.filter((p) => p.online && !p.bot); }
   get village() { return this.players.filter((p) => p.id !== this.narratorId); }
 
+  get places() { return this.settings.seats + 1; } // mit Erzähler
+
   // Liefert den Spieler oder den Grund, warum er nicht hereinkommt.
   add({ name, token, send = () => {} }) {
     const seat = token ? this.players.findIndex((p) => p.token === token) : -1;
     if (seat < 0 && this.ready) return 'locked';
-    if (seat < 0 && this.players.length >= MAX_PLAYERS) {
+    if (seat < 0 && this.players.length >= this.places) {
       const bot = this.players.findLast((p) => p.bot); // Bots machen Platz für echte Leute
       if (!bot) return 'full';
       this.players.splice(this.players.indexOf(bot), 1);
@@ -108,7 +111,7 @@ export class Room {
 
   // Bots füllen freie Plätze und spielen ihre Rolle selbst, siehe unten bei «Bots».
   fillBots() {
-    for (let n = 1; this.players.length < MAX_PLAYERS; n++) {
+    for (let n = 1; this.players.length < this.places; n++) {
       const name = `Bot ${n}`;
       if (!this.players.some((p) => p.name === name)) this.add({ name }).bot = true;
     }
@@ -185,8 +188,12 @@ export class Room {
       case 'bots':
         if (inGame || this.ready) return false;
         if (this.players.some((p) => p.bot)) this.players = this.players.filter((p) => !p.bot);
-        else if (this.players.length < MAX_PLAYERS) this.fillBots();
+        else if (this.players.length < this.places) this.fillBots();
         else return false;
+        return true;
+      case 'kick': // Zu wenige übrig: remove() öffnet den Raum wieder.
+        if (inGame || !this.ready || !target || target.id === id) return false;
+        this.remove(target.id);
         return true;
       case 'config': return !inGame && this.configure(msg);
       case 'deal': {
@@ -280,9 +287,15 @@ export class Room {
     return false;
   }
 
-  configure({ wolves, role, on, side, name, rules, wakes, voted, other, design, reveal, watch, preset }) {
+  configure({ wolves, role, on, side, name, rules, wakes, voted, other, design, reveal, watch, seats, preset }) {
     const s = this.settings;
     if (preset !== undefined) return this.load(preset);
+    if (seats !== undefined) { // nur bei offenem Raum, Bots machen Platz, Leute nicht
+      if (this.ready || !Number.isInteger(seats) || seats < Math.max(MIN_PLAYERS - 1, this.people) || seats >= MAX_PLAYERS) return false;
+      s.seats = seats;
+      while (this.players.length > this.places) this.players.splice(this.players.findLastIndex((p) => p.bot), 1);
+      return true;
+    }
     if (design !== undefined) {
       if (!DESIGNS.includes(design)) return false;
       s.design = design;
@@ -339,6 +352,8 @@ export class Room {
     return true;
   }
 
+  get people() { return this.players.filter((p) => !p.bot).length - 1; } // Menschen ohne Erzähler
+
   undeal() {
     this.dealt = false;
     for (const p of this.players) p.role = null;
@@ -348,9 +363,12 @@ export class Room {
   // darum läuft jeder Wert durch dieselbe Prüfung wie eine Änderung von Hand. Ungültiges bleibt auf Standard.
   load(from) {
     if (typeof from !== 'object' || Array.isArray(from)) return false;
+    const { seats } = this.settings;
     this.settings = defaults();
+    if (this.ready) this.settings.seats = seats;
     this.undeal();
     if (!from) return true;
+    if (Number.isInteger(from.seats)) this.configure({ seats: Math.max(from.seats, this.people) });
     const { design, reveal, watch, wolves } = from;
     for (const one of [{ design }, { reveal }, { watch }, { wolves }]) this.configure(one);
     for (const role of CUSTOM) for (const key of ['name', 'rules', 'wakes', 'voted', 'other']) this.configure({ role, [key]: from.custom?.[role]?.[key] });
@@ -886,7 +904,7 @@ export class Room {
     const sees = all || !!viewer.awake;
     const inLove = this.loveTold && this.lovers.includes(viewer.key);
     return {
-      t: 'room', min: MIN_PLAYERS, max: MAX_PLAYERS, ready: this.ready, phase: this.phase, round: this.round, narrator: this.narratorId,
+      t: 'room', min: MIN_PLAYERS, max: this.places, ready: this.ready, phase: this.phase, round: this.round, narrator: this.narratorId,
       died: this.ids(this.died),
       dragLog: this.dragLog.map((x) => ({ from: this.idOf(x.from), to: this.idOf(x.to), also: this.ids(x.also) })).filter((x) => x.from && x.to),
       poll: this.poll(all),

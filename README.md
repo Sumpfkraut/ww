@@ -5,7 +5,7 @@ Werwolf im Browser für bis zu 11 Personen (10 Spieler und Erzähler) mit Webcam
 ## Ablauf
 
 1. Wer den Raum zuerst betritt, ist Erzähler und sitzt in der Mitte. In der Lobby lässt sich das Amt weitergeben (Maus auf eine Person, «Erzählen lassen»).
-2. Ab 7 Personen (mit Erzähler) meldet der Erzähler den Raum bereit. Dann kommt niemand Neues mehr herein, bis er ihn wieder öffnet.
+2. Ab 7 Personen (mit Erzähler) meldet der Erzähler den Raum bereit. Dann kommt niemand Neues mehr herein, bis er ihn wieder öffnet. Bis zum Start kann er noch jemanden hinauswerfen (Maus auf die Person, «Entfernen», zweimal klicken). Die Rollen sind dann neu zu verteilen, und die Plätze ordnen sich neu. Bleiben weniger als 6 Spieler, öffnet sich der Raum von selbst wieder. Wie viele Spieler höchstens Platz haben, wählt er bei offenem Raum in den Einstellungen: 6 bis 10 ohne Erzähler, Standard 10.
 3. In den Einstellungen wählt er 1 bis 4 Werwölfe (Standard 2), welche Sonderrollen dabei sind und die Gesinnung von Seherin, Hexe, Jäger, Amor und Taube (bei allen anderen festen Rollen ist sie vorgegeben). Alle übrigen Spieler sind Dorfbewohner.
 4. «Zufällig verteilen» mischt die Rollen. Nur der Erzähler sieht sie und kann sie per Klick auf ein Rollenschild ändern. Ist eine Sonderrolle schon vergeben, tauschen die beiden. Bis zum Start wählt er dort auch das Design für alle: «Finsterwald» (Standard) oder «Märchendorf». Ganz oben in den Einstellungen lassen sich die aktuellen Einstellungen unter einem Namen sichern und später wieder laden. Sie liegen im Browser des Erzählers, nicht auf dem Server.
 5. «Spiel starten» zeigt jedem die eigene Rolle. Es bleibt Tag, bis der Erzähler die Nacht einläutet. Nachts weckt er eine Rolle nach der anderen. Klickbar ist immer nur der Knopf, der an der Reihe ist: Amor, Liebespaar, Seherin, Arzt, Göthe, eigene Rollen, Werwölfe, Hexe, Taube. Wer nicht im Spiel oder ausgeschieden ist, wird übersprungen.
@@ -44,7 +44,7 @@ Dazu kommen zwei eigene Rollen mit freiem Namen, eigenen Regeln, Gesinnung und d
 Das Liebespaar erfährt voneinander, wenn der Erzähler es weckt. Mit «Tag anbrechen» scheiden die Opfer der Nacht aus.
 
 ## Ansicht
-Sitzordnung am Tag: Der offene Raum zeigt 4 Plätze oben, 4 unten, je einen links und rechts und den Erzähler in der Mitte. Bereit gemeldet, bleiben nur besetzte Plätze: 10 Personen sitzen mit 3 statt 4 unten, 9 im Raster 3 × 3, bei 8 fehlt unten Mitte, bei 7 auch oben Mitte.
+Sitzordnung am Tag: Der offene Raum zeigt alle Plätze der gewählten Höchstzahl, bei 10 Spielern 4 oben, 4 unten, je einen links und rechts und den Erzähler in der Mitte. Bereit gemeldet, bleiben nur besetzte Plätze: 10 Personen sitzen mit 3 statt 4 unten, 9 im Raster 3 × 3, bei 8 fehlt unten Mitte, bei 7 auch oben Mitte.
 
 Beim Wechsel geht die Sonne unter und der Mond auf. Er scheint weiss und färbt sich rot, solange die Werwölfe wach sind.
 
