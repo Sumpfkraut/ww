@@ -780,10 +780,14 @@ test('Zähne: 20 bei jedem Gewählten, 50 sobald alle Werwölfe gewählt haben, 
   assert.deepEqual(signOf(room, z, a), NOTHING);
 });
 
-test('Zähne: Bots und Getrennte halten niemanden auf, ein einzelner Werwolf genügt', () => {
+test('Zähne: Getrennte halten niemanden auf, Bots schliessen sich an', () => {
   const { room, n, p: [w1, w2, a], tell, wake, pick } = game('werewolf', 'werewolf', 'villager', 'villager', 'villager', 'villager', 'villager');
   w2.bot = true;
-  tell('phase'); wake('werewolf'); pick(w1, a);
+  tell('phase'); wake('werewolf');
+  assert.equal(room.botMove(), false); // wartet auf den Menschen
+  pick(w1, a);
+  assert.equal(signOf(room, n, a)[0], 20);
+  assert.equal(room.botMove(), true);
   assert.equal(signOf(room, n, a)[0], 50);
 });
 
@@ -824,4 +828,90 @@ test('Effekte: Das Krokodil verrät sich niemandem', () => {
   tell('phase'); wake('werewolf'); pick(w1, c); pick(w2, c); tell('phase');
   assert.equal(signOf(room, n, c)[3], 'croc');
   for (const v of [c, w1, w2, a]) assert.deepEqual(signOf(room, v, c), NOTHING);
+});
+
+test('Zähne: Ist ein Werwolf getrennt, genügt die Wahl der anderen', () => {
+  const { room, n, p: [w1, w2, a], tell, wake, pick } = game('werewolf', 'werewolf', 'villager', 'villager', 'villager', 'villager', 'villager');
+  w2.online = false;
+  tell('phase'); wake('werewolf'); pick(w1, a);
+  assert.equal(signOf(room, n, a)[0], 50);
+});
+
+// Ein Erzähler, sonst nur Bots oder wie angegeben
+const botGame = (...roles) => { const g = game(...roles); g.p.forEach((p) => { p.bot = true; }); return g; };
+
+test('Bots: jede Rolle nutzt nachts ihre Fähigkeit', () => {
+  const { room, p, tell } = botGame('cupid', 'seer', 'doctor', 'goethe', 'werewolf', 'werewolf', 'dove', 'villager', 'villager');
+  tell('phase');
+  const run = (role) => { assert.equal(room.nextStep(), role); tell('wake', { role }); while (room.botMove()); assert.deepEqual(room.busyBots(), []); };
+  run('cupid'); assert.equal(room.lovers.length, 2);
+  run('lovers'); run('seer'); assert.ok(room.night.seen);
+  run('doctor'); assert.ok(room.night.guard);
+  run('goethe'); assert.ok(room.night.spell);
+  run('werewolf'); assert.equal(room.night.votes.size, 2);
+  assert.ok(room.victim() && room.victim().role !== 'werewolf');
+  run('dove'); assert.ok(room.night.dropped);
+});
+
+test('Bots: Geht der Erzähler zu früh weiter, holen sie die Wahl nach', () => {
+  const { room, n, tell } = botGame('cupid', 'seer', 'werewolf', 'werewolf', 'villager', 'villager', 'villager');
+  tell('phase'); tell('wake', { role: 'cupid' });
+  assert.equal(room.view(n).report.thinking.length, 1);
+  assert.equal(tell('wake', { role: 'seer' }), true); // Amor wählt erst jetzt, darum kommt zuerst das Paar
+  assert.deepEqual([room.lovers.length, room.nextStep(), room.current], [2, 'lovers', 'cupid']);
+  tell('wake', { role: 'lovers' }); tell('wake', { role: 'seer' }); tell('wake', { role: 'werewolf' });
+  assert.ok(room.night.seen);
+  tell('phase');
+  assert.ok(room.died.length > 0);
+  if (room.winner()) return;
+  room.drags = []; tell('vote'); tell('count');
+  assert.equal(room.vote.votes.size, room.village.filter((x) => x.alive).length);
+});
+
+test('Bots: folgen den Menschen im Rudel, auch wenn die sich umentscheiden', () => {
+  const { room, p: [w1, w2, a, b], tell, wake, pick } = game('werewolf', 'werewolf', 'villager', 'villager', 'villager', 'villager', 'villager');
+  w2.bot = true;
+  tell('phase'); wake('werewolf');
+  pick(w1, a); while (room.botMove()); assert.equal(room.victim(), a);
+  pick(w1, b); while (room.botMove()); assert.equal(room.victim(), b);
+  pick(w1, b); while (room.botMove()); assert.equal(room.night.votes.size, 0);
+  w1.online = false; while (room.botMove()); assert.ok(room.victim());
+});
+
+test('Bots: ausgeschaltet tun sie nichts', () => {
+  const { room, tell } = botGame('seer', 'werewolf', 'werewolf', 'villager', 'villager', 'villager', 'villager');
+  room.botsPlay = false;
+  tell('phase'); tell('wake', { role: 'seer' }); tell('wake', { role: 'werewolf' }); tell('phase');
+  assert.deepEqual([room.died, room.night.seen], [[], null]);
+});
+
+test('Bots: 1500 zufällige Partien lassen sich bis zum Sieg durchspielen', () => {
+  const pickOne = (list) => list[Math.floor(Math.random() * list.length)], wins = new Set();
+  for (let g = 0; g < 1500; g++) {
+    const room = new Room('B'), n = room.add({ name: 'N', token: 'n' }), tell = (what, x) => room.act(n.id, { do: what, ...x });
+    const people = Array.from({ length: g % 3 }, (_, i) => room.add({ name: 'M' + i, token: 'm' + i })); // Menschen, die nie etwas tun
+    tell('bots');
+    while (room.players.length > 7 + (g % 5)) room.players.pop();
+    tell('config', { wolves: 1 + (g % 3) });
+    for (const r of ['custom1', 'custom2']) { tell('config', { role: r, name: r }); tell('config', { role: r, wakes: true }); tell('config', { role: r, voted: g % 4 }); tell('config', { role: r, other: (g + 1) % 4 }); }
+    for (const role of ['seer', 'witch', 'hunter', 'cupid', 'doctor', 'fool', 'dove', 'goethe', 'mayor', 'croc', 'custom1', 'custom2']) tell('config', { role, on: Math.random() < 0.45 });
+    tell('ready');
+    while (!tell('deal')) tell('config', { role: pickOne(['seer', 'witch', 'hunter', 'cupid', 'doctor', 'fool', 'dove', 'goethe', 'mayor', 'croc', 'custom1', 'custom2']), on: false });
+    tell('start');
+    const maybe = () => { if (g % 2) while (room.botMove()); }; // mal warten, mal sofort weiterklicken
+    for (let i = 0; !room.won; i++) {
+      assert.ok(i < 400, 'steckt fest: ' + room.phase + ' ' + JSON.stringify([room.vote?.stage, room.drags, room.living()]));
+      maybe();
+      if (room.phase === 'night') { const next = room.nextStep(); assert.ok(next ? tell('wake', { role: next }) : tell('phase')); continue; }
+      if (room.drags.length) { while (room.botMove()); if (room.drags.length) tell('done'); continue; } // ein Mensch müsste mitreissen
+      if (room.winner()) { tell('win'); break; }
+      if (room.canDusk) assert.ok(tell('phase'));
+      else if (!room.vote) assert.ok(tell('vote'));
+      else if (room.vote.stage === 'open') assert.ok(tell('count'));
+      else { const open = room.open(); if (open.length) room.act(n.id, { do: 'pick', id: room.idOf(pickOne(open)) }); assert.ok(tell('reveal')); }
+    }
+    wins.add(room.won);
+    assert.equal(people.length, g % 3);
+  }
+  for (const who of ['village', 'wolves']) assert.ok(wins.has(who), who);
 });
