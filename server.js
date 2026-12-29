@@ -22,6 +22,7 @@ const MIME = {
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.woff2': 'font/woff2',
+  '.webp': 'image/webp',
 };
 
 const lanIp = Object.values(os.networkInterfaces()).flat()
@@ -57,7 +58,7 @@ function serve(req, res) {
   }
   fs.readFile(file, (err, data) => {
     if (err) res.writeHead(404).end('Nicht gefunden');
-    else res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' }).end(data);
+    else res.writeHead(200, { 'Content-Type': type, 'Cache-Control': type.startsWith('image/') ? 'public, max-age=86400' : 'no-cache' }).end(data);
   });
 }
 
