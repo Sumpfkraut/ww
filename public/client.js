@@ -376,7 +376,7 @@ function updateRoom(msg) {
   else if (inGame && msg.round === 0) text = 'Das Spiel beginnt. ' + (isNarrator ? 'Läute die Nacht ein, sobald alle ihre Rolle kennen.' : WATCH ? '' : 'Merk dir deine Rolle.');
   else if (inGame) text = dayText(msg, names);
   else if (msg.dealt) text = 'Rollen verteilt, nur du siehst sie. Klicke auf ein Rollenschild, um es zu ändern.';
-  else if (msg.ready) text = `Raum bereit mit ${count} Personen. ` + (isNarrator ? 'Du kannst die Rollen verteilen.' : `${boss} verteilt die Rollen.`);
+  else if (msg.ready) text = `Raum bereit mit ${count - 1} Bewohnern. Die Rollen werden verteilt.`;
   else if (!isNarrator) text = `${count} von ${msg.max} im Raum. ${boss} erzählt.`;
   else if (missing > 0) text = `Du erzählst. ${missing === 1 ? 'Es fehlt noch 1 Person' : `Es fehlen noch ${missing} Personen`}.`;
   else text = `${count} von ${msg.max} im Raum. Melde den Raum bereit, sobald alle da sind.`;
@@ -647,6 +647,7 @@ function hiddenFromMe(p) {
 // ---------- Sitzordnung ----------
 
 const RATIO = 16 / 9;
+const EDGE = 39; // Rand zum Fenster, seitlich und, wo keine Fussleiste steht, auch unten
 // Abstand zwischen zwei Kacheln in Kachelbreiten. Der Rahmenschmuck ragt seitlich bis 8 %, oben bis 11 %
 // und unten bis 5 % hinaus. Dazwischen bleibt etwa eine halbe Rahmenbreite frei.
 const GAP_X = 0.18, GAP_Y = 0.165;
@@ -673,7 +674,8 @@ function arrange() {
   const phone = innerWidth <= 700;
   // Am Handy liegt die Fussleiste über der Seite, darunter muss Platz bleiben.
   $('game').style.paddingBottom = phone ? `${$('foot').offsetHeight}px` : '';
-  const W = grid.clientWidth, view = grid.parentElement.clientHeight - $('foot').offsetHeight;
+  const pad = 16, foot = $('foot').offsetHeight;
+  const W = grid.clientWidth, view = grid.parentElement.clientHeight - foot - (foot || phone ? 0 : EDGE - pad);
   const gap = phone ? 22 : Math.min(38, Math.max(20, innerHeight * 0.036));
   const others = room.players.filter((p) => p.id !== room.narrator);
   const narrator = seats.get(room.narrator)?.el;
@@ -683,10 +685,9 @@ function arrange() {
   empties.forEach((el, i) => { el.hidden = phone || i >= total - others.length; });
 
   const { cols, mid, spots } = daySeats(total);
-  const pad = 16;
   let H = view - 2 * pad;
   // Seitlich je 9 % Rand, damit auch aussen kein Schmuck abgeschnitten wird
-  const w = Math.min((W - 12) / (cols + (cols - 1) * GAP_X + 0.18), H / (3 / RATIO + 2 * GAP_Y));
+  const w = Math.min((W - 12) / (cols + (cols - 1) * GAP_X + 0.18), (W - 2 * EDGE) / (cols + (cols - 1) * GAP_X), H / (3 / RATIO + 2 * GAP_Y));
   const h = w / RATIO, gx = w * GAP_X, gy = w * GAP_Y;
   const place = ([c, r]) => [(W - cols * w - (cols - 1) * gx) / 2 + c * (w + gx), pad + (H - 3 * h - 2 * gy) / 2 + r * (h + gy)];
 
@@ -716,7 +717,7 @@ function nightSeats({ W, H, pad, gap, others, narrator, mid, spots, dayWidth, ph
   for (const s of byRow) if (s.c === mid[0]) sides[sides[0].length <= sides[1].length ? 0 : 1].push(s);
   const rows = Math.max(sides[0].length, sides[1].length, 1);
   const ew = Math.min(W * (phone ? 0.27 : 0.18), H / (rows / RATIO + (rows - 1) * GAP_Y)), eh = ew / RATIO, ey = ew * GAP_Y;
-  const edge = Math.max(phone ? 8 : 26, ew * 0.085);
+  const edge = Math.max(phone ? 8 : EDGE, ew * 0.085);
   sides.forEach((list, side) => {
     list.sort((a, b) => a.r - b.r);
     const y0 = pad + (H - list.length * eh - (list.length - 1) * ey) / 2;
