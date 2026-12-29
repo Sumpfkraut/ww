@@ -442,12 +442,13 @@ test('Aufdecken und Design: nur vor dem Start, Verteilung bleibt', () => {
   room.act(n.id, { do: 'ready' }); room.act(n.id, { do: 'deal' });
   for (const bad of [{ design: 'x' }, { reveal: 1 }]) assert.equal(set(bad), false);
   assert.equal(room.settings.reveal, true);
-  assert.equal(set({ design: 'finster' }), true);
+  assert.equal(room.settings.design, 'finster');
+  assert.equal(set({ design: 'maerchen' }), true);
   assert.equal(set({ reveal: false }), true);
   assert.equal(room.dealt, true);
-  assert.equal(room.view(a).design, 'finster');
+  assert.equal(room.view(a).design, 'maerchen');
   room.act(n.id, { do: 'start' });
-  assert.equal(set({ design: 'maerchen' }), false);
+  assert.equal(set({ design: 'finster' }), false);
   room.village.forEach((p) => { p.role = 'villager'; });
   room.act(n.id, { do: 'alive', id: a.id }); room.act(n.id, { do: 'win' });
   const v = room.view(a);
@@ -472,4 +473,72 @@ test('Gegenstände: nur für die Person selbst und den Erzähler, leer nach dem 
   assert.deepEqual(items(p[4], 4), { shot: true });
   pick(p[4], p[0]);
   assert.deepEqual(items(p[4], 4), { shot: false });
+});
+
+const banish = (g, i) => { g.tell('vote'); g.p.filter((x) => x.alive && x !== g.p[i]).forEach((x) => g.pick(x, g.p[i])); g.tell('count'); g.tell('reveal'); };
+
+test('Narr: gewinnt nur, wenn ihn die erste Abstimmung verbannt', () => {
+  const roles = ['werewolf', 'fool', 'seer', 'villager', 'villager', 'villager', 'villager'];
+  const g = game(...roles);
+  g.tell('phase'); g.tell('phase'); banish(g, 1);
+  assert.equal(g.room.winner(), 'fool');
+  assert.equal(g.tell('goon'), true);
+  assert.equal(g.room.winner(), null);
+  out(g, 0);
+  assert.equal(g.room.winner(), 'village'); // danach zählen wieder die üblichen Regeln
+
+  const later = game(...roles);
+  later.tell('phase'); later.tell('phase'); banish(later, 3); later.tell('phase'); later.tell('phase'); banish(later, 1);
+  assert.equal(later.room.winner(), null);
+
+  const killed = game(...roles);
+  killed.tell('phase'); killed.tell('phase'); out(killed, 1);
+  assert.equal(killed.room.winner(), null);
+});
+
+test('Narr: standardmässig aus, höchstens einmal, Gesinnung fest gut', () => {
+  const { room, players: [n] } = fill(9);
+  const set = (x) => room.act(n.id, { do: 'config', role: 'fool', ...x });
+  assert.deepEqual([room.settings.on.fool, room.settings.side.fool], [false, 'good']);
+  assert.equal(set({ side: 'evil' }), false);
+  assert.equal(set({ on: true }), true);
+  assert.equal(count(deck(room.settings, 8), 'fool'), 1);
+});
+
+test('Zuschauer: nur mit Link, höchstens 2, ohne Rollen und ohne Aktionen', () => {
+  const g = game(...ALL);
+  const { room, n, p, tell, wake } = g;
+  const code = room.watchCode;
+  assert.equal(room.watch({ code: 'falsch', token: 'z' }), 'watchlink');
+  const z = room.watch({ code, token: 'z1' }); // auch bei laufender Partie
+  room.watch({ code, token: 'z2' });
+  assert.equal(room.watch({ code, token: 'z3' }), 'watchfull');
+  assert.equal(room.watchers.length, 2);
+  assert.notEqual(room.watch({ code, token: 'z2' }).id, z.id); // neu geladen
+  assert.deepEqual([room.watchers.length, room.view(n).watchers, room.view(n).watchCode], [2, 2, code]);
+  assert.ok(!JSON.stringify(room.view(p[0])).includes(code));
+  tell('phase'); wake('werewolf');
+  let v = room.view(z);
+  assert.deepEqual(v.players.filter((x) => x.role).map((x) => x.role), ['narrator']);
+  assert.ok(v.players.every((x) => !x.awake && !x.items));
+  assert.deepEqual([v.report, v.settings, v.task, v.watchCode], [undefined, undefined, null, undefined]);
+  for (const what of ['pick', 'heal', 'done', 'phase', 'end']) assert.equal(room.act(z.id, { do: what, id: p[7].id }), false);
+  room.unwatch(z.id);
+  assert.equal(room.view(n).watchers, 1);
+});
+
+test('Zuschauer: sehen auf Wunsch alles, nur vor dem Start umstellbar', () => {
+  const { room, players: [n] } = fill(9);
+  const set = (watch) => room.act(n.id, { do: 'config', watch });
+  assert.equal(room.settings.watch, 'sleep');
+  assert.equal(set('x'), false);
+  assert.equal(set('all'), true);
+  const z = room.watch({ code: room.watchCode, token: 'z' });
+  room.act(n.id, { do: 'ready' }); room.act(n.id, { do: 'deal' }); room.act(n.id, { do: 'start' });
+  assert.equal(set('sleep'), false);
+  room.act(n.id, { do: 'phase' }); room.act(n.id, { do: 'wake', role: room.nextStep() });
+  const v = room.view(z);
+  assert.ok(v.players.every((x) => x.role));
+  assert.ok(v.players.some((x) => x.awake));
+  assert.ok(v.report && !v.settings && !v.watchCode && !v.task);
 });
