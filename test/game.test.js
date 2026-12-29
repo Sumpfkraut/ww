@@ -356,7 +356,7 @@ test('Icon der eigenen Rolle: nur bekannte, Standard Stern, in beiden Designs ge
   assert.deepEqual(['custom1', 'custom2'].map((r) => room.settings.custom[r].icon), ['mug', 'star']);
   set({ name: 'Wirt' }); set({ on: true });
   assert.equal(room.view(other).guide.custom.custom1.icon, 'mug');
-  for (const design of ['finster', 'maerchen']) {
+  for (const design of ['finster', 'raben', 'maerchen']) {
     const looks = ICONS.map((i) => frameSvg('custom2', design, true, i));
     assert.equal(new Set(looks).size, ICONS.length);
     assert.ok(looks.every((s) => !/undefined|NaN/.test(s)));
@@ -573,6 +573,7 @@ test('Aufdecken und Design: nur vor dem Start, Verteilung bleibt', () => {
   assert.equal(set({ reveal: false }), true);
   assert.equal(room.dealt, true);
   assert.equal(room.view(a).design, 'maerchen');
+  assert.deepEqual([set({ design: 'raben' }), room.view(a).design, set({ design: 'maerchen' })], [true, 'raben', true]);
   room.act(n.id, { do: 'start' });
   assert.equal(set({ design: 'finster' }), false);
   room.village.forEach((p) => { p.role = 'villager'; });
