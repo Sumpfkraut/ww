@@ -16,7 +16,7 @@ Zum Testen füllt «Mit Bots füllen» alle freien Plätze. Bots tun nichts, wei
 
 ## Zuschauer
 
-«Zuschauer» in der Leiste des Erzählers kopiert einen eigenen, geheimen Link und zeigt, wie viele gerade zuschauen (höchstens 2). Zuschauer brauchen keinen Namen und keine Kamera, sehen keine Knöpfe und können jederzeit dazukommen. Vor dem Start legt der Erzähler fest, ob sie alles sehen wie er selbst (Standard) oder so viel wie schlafende Spieler, also ohne Rollen.
+«Zuschauer» beim Erzähler (vor dem Start unten in der Leiste, danach oben rechts neben «Partie beenden») kopiert einen eigenen, geheimen Link und zeigt, wie viele gerade zuschauen (höchstens 2). Zuschauer brauchen keinen Namen und keine Kamera, sehen weder Knöpfe noch Hinweise und können jederzeit dazukommen. Vor dem Start legt der Erzähler fest, ob sie alles sehen wie er selbst (Standard) oder so viel wie schlafende Spieler, also ohne Rollen.
 
 ## Rollen
 
@@ -40,7 +40,7 @@ Das Liebespaar erfährt voneinander, wenn der Erzähler es weckt. Mit «Tag anbr
 ## Ansicht
 Sitzordnung am Tag: Der offene Raum zeigt 4 Plätze oben, 4 unten, je einen links und rechts und den Erzähler in der Mitte. Bereit gemeldet, bleiben nur besetzte Plätze: 10 Personen sitzen mit 3 statt 4 unten, 9 im Raster 3 × 3, bei 8 fehlt unten Mitte, bei 7 auch oben Mitte.
 
-Der Mond scheint weiss und färbt sich rot, solange die Werwölfe wach sind.
+Beim Wechsel geht die Sonne unter und der Mond auf. Er scheint weiss und färbt sich rot, solange die Werwölfe wach sind.
 
 Nachts rücken alle an den Rand. Wer geweckt wird, kommt in die Mitte, und der Erzähler rückt kleiner nach unten. Schlafende sehen und hören nur den Erzähler und erfahren nicht, wer wach ist. Bild und Ton blendet dabei der Browser aus, technisch kommen die Datenströme weiter an.
 
