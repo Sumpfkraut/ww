@@ -6,22 +6,22 @@ export const MAX_WATCHERS = 2; // jeder Zuschauer kostet alle Spieler Upload
 export const MAX_WOLVES = 4;
 export const MAX_DRAG = 3; // so viele darf eine eigene Rolle höchstens mitreissen
 export const CUSTOM = ['custom1', 'custom2']; // vom Erzähler benannt
-export const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor', 'fool', ...CUSTOM]; // je höchstens einmal
+export const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor', 'fool', 'dove', ...CUSTOM]; // je höchstens einmal
 // In dieser Reihenfolge weckt der Erzähler.
-const WAKE_ORDER = ['cupid', 'lovers', 'seer', 'doctor', ...CUSTOM, 'werewolf', 'witch'];
+const WAKE_ORDER = ['cupid', 'lovers', 'seer', 'doctor', ...CUSTOM, 'werewolf', 'witch', 'dove'];
 export const ROLES = ['villager', 'werewolf', ...SPECIALS];
 export const DESIGNS = ['maerchen', 'finster'];
 const SIDES = ['good', 'evil', 'neutral'];
-const FIXED_SIDES = ['werewolf', 'doctor', 'fool', 'villager']; // Gesinnung nicht wählbar
+const FIXED_SIDES = ['werewolf', 'doctor', 'fool', 'dove', 'villager']; // Gesinnung nicht wählbar
 
 const defaults = () => ({
   design: 'finster', // Aussehen für alle im Raum
   reveal: true, // nach bestätigtem Sieg sehen alle alle Rollen
-  watch: 'sleep', // Zuschauer sehen so viel wie Schlafende (sleep) oder wie der Erzähler (all)
+  watch: 'all', // Zuschauer sehen alles wie der Erzähler (all) oder so viel wie Schlafende (sleep)
   wolves: 2,
-  on: { seer: true, witch: true, hunter: true, cupid: true, doctor: false, fool: false, custom1: false, custom2: false },
+  on: { seer: true, witch: true, hunter: true, cupid: true, doctor: false, fool: false, dove: false, custom1: false, custom2: false },
   // Gesinnung: nur das erfährt die Seherin.
-  side: { villager: 'good', werewolf: 'evil', seer: 'good', witch: 'good', hunter: 'good', cupid: 'neutral', doctor: 'good', fool: 'good', custom1: 'neutral', custom2: 'neutral' },
+  side: { villager: 'good', werewolf: 'evil', seer: 'good', witch: 'good', hunter: 'good', cupid: 'neutral', doctor: 'good', fool: 'good', dove: 'good', custom1: 'neutral', custom2: 'neutral' },
   // voted / other: wie viele die Rolle mitreissen darf, wenn sie verbannt wird bzw. anders stirbt
   custom: Object.fromEntries(CUSTOM.map((r) => [r, { name: '', wakes: false, voted: 0, other: 0 }])),
 });
@@ -139,13 +139,15 @@ export class Room {
     this.current = null; // Rolle, die gerade über ihren Knopf wach ist
     this.died = []; // in der letzten Nacht gestorben
     this.size = 0; // so viele Spieler waren beim Start dabei
-    this.won = null; // bestätigter Sieger: village | wolves | lovers | none
+    this.won = null; // bestätigter Sieger: village | wolves | lovers | fool | dove | none
+    this.hit = new Set(); // von der Taube getroffen, bleibt bis zum Ende der Partie
+    this.dovePassed = false; // trotz Sieg der Taube weitergespielt
     this.foolPassed = false; // trotz Sieg des Narren weitergespielt
     this.passed = null; // Stand, bei dem der Erzähler trotz Sieg weiterspielen wollte
     for (const p of this.players) { p.role = null; p.alive = true; p.awake = null; }
   }
 
-  emptyNight() { return { votes: new Map(), seen: null, guard: null, heal: false, poison: null }; }
+  emptyNight() { return { votes: new Map(), seen: null, guard: null, heal: false, poison: null, dropped: null }; }
 
   act(id, msg) {
     if (this.won && msg.do !== 'end') return false;
@@ -214,7 +216,7 @@ export class Room {
       case 'goon': {
         const who = this.winner();
         if (!who) return false;
-        if (who === 'fool') this.foolPassed = true; else this.passed = this.living();
+        if (who === 'fool') this.foolPassed = true; else if (who === 'dove') this.dovePassed = true; else this.passed = this.living();
         return true;
       }
       case 'wake': // eine Rolle oder das Liebespaar (weckt nur diese), eine einzelne Person oder niemand
@@ -335,9 +337,13 @@ export class Room {
       if (role === 'cupid') return this.round === 1 && lives(role);
       if (role === 'lovers') return this.current === role || (!this.loveTold && ((this.round === 1 && lives('cupid')) || this.pairReady));
       if (CUSTOM.includes(role)) return this.settings.custom[role].wakes && lives(role);
+      if (role === 'dove') return lives(role) && (this.current === role || this.unhit().length > 0);
       return lives(role);
     });
   }
+
+  // Lebende, die die Taube noch nicht getroffen hat
+  unhit() { return this.village.filter((p) => p.alive && p.role !== 'dove' && !this.hit.has(p.key)); }
 
   get pairReady() { return this.lovers.length === 2 && this.lovers.some((k) => this.byKey(k)?.alive); }
 
@@ -462,6 +468,8 @@ export class Room {
     const out = this.round === 1 && this.vote?.stage === 'done' && this.byKey(this.vote.out);
     if (out && out.role === 'fool' && !out.alive && !this.foolPassed) return 'fool';
     const alive = this.village.filter((p) => p.alive);
+    // Die Taube gewinnt allein, sobald alle anderen Lebenden getroffen sind.
+    if (!this.dovePassed && alive.length > 1 && alive.some((p) => p.role === 'dove') && !this.unhit().length) return 'dove';
     if (alive.length >= this.size || this.passed === this.living()) return null;
     if (!alive.length) return 'none';
     // Eigene Rollen zählen nach ihrer Gesinnung, bei allen anderen ist nur der Werwolf böse.
@@ -512,7 +520,7 @@ export class Room {
     }
     if (this.phase !== 'night' || !p.alive || p.awake !== 'role') return null;
     if (p.role === 'cupid') return this.round === 1 && !this.loveTold ? 'cupid' : null;
-    return ['werewolf', 'seer', 'witch', 'doctor'].includes(p.role) ? p.role : null;
+    return ['werewolf', 'seer', 'witch', 'doctor', 'dove'].includes(p.role) ? p.role : null;
   }
 
   canPick(p, duty, t) {
@@ -523,6 +531,7 @@ export class Room {
       case 'witch': return t !== p && !this.poisonUsed;
       case 'doctor': return t.key !== this.lastGuard;
       case 'cupid': return this.lovers.includes(t.key) || this.lovers.length < 2;
+      case 'dove': return t !== p && this.night.dropped === null && !this.hit.has(t.key);
       case 'drag': return true;
       case 'vote': return t !== p && this.candidates.includes(t);
       case 'banish': return this.open().includes(t.key);
@@ -540,6 +549,7 @@ export class Room {
         n.heal = false; // die Hexe entscheidet für ein neues Opfer neu
         break;
       case 'seer': n.seen = t.key; break;
+      case 'dove': n.dropped = t.key; this.hit.add(t.key); break; // gilt sofort
       case 'witch': n.poison = n.poison === t.key ? null : t.key; break;
       case 'doctor': n.guard = n.guard === t.key ? null : t.key; break;
       case 'cupid':
@@ -604,6 +614,7 @@ export class Room {
     }
     if (duty === 'seer') task.seen = this.seen();
     if (duty === 'doctor') task.picked = [n.guard];
+    if (duty === 'dove') { task.picked = [n.dropped]; task.left = this.unhit().length; }
     if (duty === 'cupid') task.picked = this.lovers;
     if (duty === 'witch') {
       task.picked = [n.poison];
@@ -644,6 +655,11 @@ export class Room {
     return poll;
   }
 
+  // Einen Treffer dieser Nacht sehen bis zum Morgen nur die Taube und wer alles sieht.
+  splat(viewer, p) {
+    return this.hit.has(p.key) && (this.phase === 'day' || this.night.dropped !== p.key || viewer.role === 'dove' || this.omniscient(viewer));
+  }
+
   view(viewer) {
     const boss = viewer.id === this.narratorId;
     // Wer schläft, erfährt nicht, wer wach ist. Sonst verriete die Nacht die Rollen.
@@ -667,7 +683,7 @@ export class Room {
       players: this.players.map((p) => ({
         items: this.roleFor(viewer, p) ? this.itemsOf(p) : null,
         id: p.id, name: p.name, bot: !!p.bot, online: p.online, mic: p.mic, cam: p.cam,
-        alive: p.alive, awake: sees && !!p.awake, role: this.roleFor(viewer, p),
+        alive: p.alive, awake: sees && !!p.awake, role: this.roleFor(viewer, p), splat: this.splat(viewer, p),
       })),
     };
   }
