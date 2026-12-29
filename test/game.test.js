@@ -1024,7 +1024,7 @@ test('Bots: 1500 zufällige Partien lassen sich bis zum Sieg durchspielen', () =
       assert.ok(i < 400, 'steckt fest: ' + room.phase + ' ' + JSON.stringify([room.vote?.stage, room.drags, room.living()]));
       maybe();
       if (room.phase === 'night') { const next = room.nextStep(); assert.ok(next ? tell('wake', { role: next }) : tell('phase')); continue; }
-      if (room.drags.length) { while (room.botMove()); if (room.drags.length) tell('done'); continue; } // ein Mensch müsste mitreissen
+      if (room.pending) { while (room.botMove()); if (room.pending) tell('done'); continue; } // ein Mensch müsste mitreissen
       if (room.winner()) { tell('win'); break; }
       if (room.canDusk) assert.ok(tell('phase'));
       else if (!room.vote) assert.ok(tell('vote'));
@@ -1114,12 +1114,49 @@ test('Katze: geht mit, wenn ihre Person nachts stirbt oder verbannt wird, und ni
   assert.equal(room.catKey, p[1].key);
 
   const f = catGame('werewolf', 'hunter', 'fool', 'croc', 'villager', 'villager', 'villager');
-  f.tell('phase'); f.tell('phase'); giveCat(f, 2); banish(f, 2);
+  f.tell('phase'); f.tell('phase'); giveCat(f, 2); banish(f, 2); f.room.act(f.p[2].id, { do: 'done' });
   assert.deepEqual([f.p[2].alive, f.room.winner(), f.room.catKey], [false, null, null]);
 
   const c = catGame('werewolf', 'hunter', 'fool', 'croc', 'villager', 'villager', 'villager');
   c.tell('phase'); giveCat(c, 3); c.wake('werewolf'); c.pick(c.p[0], c.p[3]); c.tell('phase');
   assert.deepEqual([c.p[3].alive, c.p[3].role, c.p[0].alive], [false, 'croc', true]);
+});
+
+test('Katze: Wer mit ihr verbannt wird, übergibt sie jemandem oder nimmt sie mit', () => {
+  const start = (...roles) => { const g = catGame(...roles); g.tell('phase'); g.tell('phase'); return g; };
+  const g = start('werewolf', 'hunter', 'fool', 'croc', 'villager', 'villager', 'villager'), { room, n, p, tell, wake, pick } = g;
+  giveCat(g, 2); banish(g, 2); // der Narr
+  for (const x of [n, ...p]) assert.deepEqual([room.view(x).catGift, room.view(x).cat], [p[2].id, p[2].id]);
+  assert.deepEqual([room.view(p[2]).task.duty, room.view(p[2]).task.mayStop, room.view(p[2]).task.can.length], ['cat', true, 6]);
+  assert.deepEqual([tell('phase'), room.winner(), room.act(p[4].id, { do: 'done' }), pick(p[4], p[5]), pick(p[2], n)], [false, null, false, false, false]);
+  assert.equal(pick(p[2], p[0]), true);
+  assert.deepEqual([room.catKey, room.catGift, room.view(p[5]).catGiven, room.view(n).catLeft], [p[0].key, null, [p[2].id, p[0].id], false]);
+  assert.deepEqual([pick(p[2], p[4]), room.act(p[2].id, { do: 'done' }), room.winner()], [false, false, null]); // der Narr gewinnt trotzdem nicht
+  tell('phase'); wake('werewolf');
+  assert.deepEqual([p[0].awake, room.view(n).catGiven], [null, null]); // gilt sofort, der Werwolf schläft weiter
+  tell('phase');
+  assert.ok(room.catKey !== p[0].key && room.byKey(room.catKey).alive);
+
+  const h = start('werewolf', 'hunter', 'villager', 'villager', 'villager', 'villager', 'villager');
+  giveCat(h, 1); banish(h, 1);
+  assert.equal(h.room.drags.length, 0); // der Jäger reisst niemanden mit
+  assert.equal(h.tell('done'), true); // der Erzähler kürzt ab
+  assert.deepEqual([h.room.catKey, h.room.view(h.n).catLeft, h.room.canDusk], [null, true, true]);
+
+  const back = start('werewolf', 'seer', 'villager', 'villager', 'villager', 'villager', 'villager');
+  giveCat(back, 1); banish(back, 1); back.tell('alive', { id: back.p[1].id });
+  assert.deepEqual([back.room.catKey, back.room.catGift, back.room.view(back.p[1]).task], [back.p[1].key, null, null]);
+
+  // Mit der Katze verbannt, der verliebte Jäger stirbt mit: Zuerst reisst er mit, dann geht es um die Katze.
+  const l = start('werewolf', 'hunter', 'villager', 'villager', 'villager', 'villager', 'villager');
+  l.room.lovers = [l.p[1].key, l.p[2].key]; giveCat(l, 2); banish(l, 2);
+  assert.deepEqual([l.p[1].alive, l.room.drags.length, l.room.catGift], [false, 1, l.p[2].key]);
+  l.pick(l.p[2], l.p[3]); l.pick(l.p[1], l.p[3]); // trifft die Person, die sie eben bekommen hat
+  assert.deepEqual([l.room.catKey, l.room.pending, l.room.view(l.n).catLeft], [null, false, true]);
+  const m = start('werewolf', 'hunter', 'villager', 'villager', 'villager', 'villager', 'villager');
+  m.room.lovers = [m.p[1].key, m.p[2].key]; giveCat(m, 2); banish(m, 2);
+  m.tell('done'); assert.deepEqual([m.room.drags.length, m.room.catGift], [0, m.p[2].key]);
+  m.room.remove(m.p[2].id); assert.deepEqual([m.room.catKey, m.room.pending], [null, false]);
 });
 
 test('Katze: Das Liebespaar stirbt trotzdem gemeinsam, der Arzt kann jemanden mit Katze retten', () => {
