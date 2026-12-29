@@ -1,5 +1,5 @@
 import { Mesh } from './rtc.js';
-import { frameSvg, itemSvg, ITEMS, ROLE_NAMES, SIGNS } from './frames.js';
+import { frameSvg, itemSvg, ITEMS, ROLE_NAMES, SIGNS, fxArt } from './frames.js';
 import { SCENE, title } from './finster.js';
 import { SPLAT, FLYING } from './figures.js';
 
@@ -300,6 +300,8 @@ function updateRoom(msg) {
   // Neue Treffer: Der Fleck erscheint erst, wenn die Taube darüber geflogen ist.
   const hits = room && room.phase !== 'lobby' && !calm.matches ? msg.players.filter((p) => p.splat && !player(p.id)?.splat && player(p.id)).map((p) => p.id) : [];
   hits.forEach((id) => flying.add(id));
+  const scenes = room && msg.phase !== 'lobby' && !calm.matches ? msg.players.map((p) => [p.id, sceneOf(player(p.id), p, room.phase === 'night' && msg.phase === 'day')]).filter(([, kind]) => kind) : [];
+  for (const [id] of scenes) getSeat(id).busy = true; // die Zähne gehören bis zum Schluss dem Effekt
   const joined = !room, wasNight = room?.phase === 'night';
   room = msg;
   const me = player(myId);
@@ -417,6 +419,47 @@ function updateRoom(msg) {
   if (!WATCH) showTask(msg, isNarrator, me);
   arrange(); // zuletzt, weil die Höhe der Fussleiste zählt
   hits.forEach(fly);
+  // Am Morgen gleiten die Kacheln zuerst an ihren Platz.
+  if (scenes.length) setTimeout(() => scenes.forEach(([id, kind]) => playScene(id, kind)), wasNight && !night ? 1000 : 0);
+}
+
+// ---------- Biss, Rettung und Tod ----------
+
+// Was seit dem letzten Stand geschah. Wodurch jemand gestorben ist, schickt der Server nur Erzähler und Zuschauern.
+function sceneOf(old, now, morning) {
+  if (!old) return null;
+  if (old.alive && !now.alive) return ['bite', 'poison'].includes(now.fate) ? now.fate : 'dead';
+  if (morning) return ['healed', 'guarded', 'croc'].includes(now.fate) && now.alive ? now.fate : null;
+  return now.aura && now.aura !== old.aura ? now.aura === 'heal' ? 'heal' : 'potion' : null;
+}
+
+// Stellung der Eckzähne in Prozent der Kachelbreite, ganz zu treffen sich die Reihen in der Mitte.
+const JAWS = { 0: 0, 20: 15, 50: 23 }, SHUT = 40;
+const setJaws = (seat, to) => seat.jaws.style.setProperty('--b', to);
+
+function burst(seat, kind, after = 0) {
+  setTimeout(() => {
+    const el = make('div', 'burst', seat.fx), art = fxArt(room.design);
+    el.dataset.kind = kind;
+    el.innerHTML = kind === 'heal' ? Array.from({ length: 12 }, (_, i) => `<b style="left:${6 + ((i * 37) % 88)}%;animation-delay:${(i % 6) * 0.13}s"></b>`).join('') : art[kind];
+    setTimeout(() => el.remove(), 2400);
+  }, after);
+}
+
+function playScene(id, kind) {
+  const seat = seats.get(id);
+  if (!seat) return;
+  const jaws = (...steps) => { for (const [ms, to] of steps) setTimeout(() => setJaws(seat, to), ms); };
+  let time = 0;
+  if (kind === 'bite') { jaws([0, 8], [380, SHUT], [1700, 0]); burst(seat, 'skull', 800); time = 1900; }
+  if (kind === 'croc') { jaws([0, 8], [380, SHUT], [1300, 0]); time = 1500; }
+  if (kind === 'guarded') { jaws([0, 8], [380, 25], [640, 0]); burst(seat, 'ward', 260); time = 1000; }
+  if (kind === 'healed') { jaws([0, 28], [500, 0]); burst(seat, 'heal', 250); time = 900; }
+  if (kind === 'heal') { jaws([0, 0]); burst(seat, 'heal'); }
+  if (kind === 'potion') burst(seat, 'poison');
+  if (kind === 'poison') { burst(seat, 'poison'); burst(seat, 'skull', 1000); }
+  if (kind === 'dead') burst(seat, 'skull');
+  setTimeout(() => { seat.busy = false; setJaws(seat, JAWS[player(id)?.bite ?? 0]); }, time);
 }
 
 // ---------- Taube ----------
@@ -480,7 +523,7 @@ function showTask(msg, isNarrator, me) {
     text = {
       werewolf: () => (task.victim ? `Euer Opfer: ${nameOf(task.victim)}` : task.votes.length ? 'Ihr seid euch noch nicht einig.' : 'Wählt gemeinsam ein Opfer.'),
       seer: () => (task.seen ? `${nameOf(task.seen.id)} ist ${SIDES[task.seen.side].toLowerCase()}.` : 'Wen möchtest du prüfen? Du hast eine Wahl pro Nacht.'),
-      witch: () => (task.healUsed ? 'Dein Heiltrank ist verbraucht.' : task.victim ? `Opfer der Werwölfe: ${nameOf(task.victim)}.` : 'Diese Nacht gibt es kein Opfer zu retten.')
+      witch: () => (task.victim ? `Opfer der Werwölfe: ${nameOf(task.victim)}.` : 'Die Werwölfe haben diese Nacht kein Opfer.') + (task.healUsed ? ' Dein Heiltrank ist verbraucht.' : '')
         + (task.poisonUsed ? ' Dein Gifttrank ist verbraucht.' : ' Vergiften kannst du, musst aber nicht.'),
       doctor: () => (task.picked.length ? `Du schützt ${nameOf(task.picked[0])}.` : 'Wen möchtest du heute Nacht schützen?'),
       cupid: () => (task.picked.length === 2 ? `Verliebt: ${task.picked.map(nameOf).join(' und ')}` : `Wähle ${task.picked.length ? 'noch eine Person' : 'zwei Personen'}, die sich verlieben.`),
@@ -509,7 +552,7 @@ function showTask(msg, isNarrator, me) {
   }
   $('taskText').textContent = text;
   $('task').hidden = !text;
-  $('healBtn').hidden = !(task?.duty === 'witch' && task.victim);
+  $('healBtn').hidden = !(task?.duty === 'witch' && task.victim && !task.healUsed);
   face($('healBtn'), 'heal', task?.heal ? 'Heiltrank gegeben' : 'Heiltrank geben');
   $('healBtn').setAttribute('aria-pressed', !!task?.heal);
   const stop = isNarrator && msg.phase === 'day' && report?.drags.length > 0;
@@ -942,7 +985,10 @@ function getSeat(id) {
   Object.assign(video, { muted: true, autoplay: true, playsInline: true });
   const audio = make('audio', '', el);
   audio.autoplay = true;
+  const aura = make('div', 'aura', el);
+  const jaws = make('div', 'jaws', el);
   const frame = make('div', 'frame', el);
+  const fx = make('div', 'fx', el);
   const items = make('div', 'items', el);
   const splat = make('div', 'splat', el);
   splat.innerHTML = SPLAT;
@@ -961,6 +1007,9 @@ function getSeat(id) {
   const name = make('span', '', nameplate);
   const muteIcons = make('i', 'mutes', nameplate); // Mikrofon aus, Ton für mich aus
   const state = make('div', 'state', el);
+  const ward = make('div', 'ward', el);
+  ward.role = 'img';
+  ward.ariaLabel = ward.title = 'vom Arzt geschützt';
   const mark = make('div', 'mark', el);
   const pickBtn = make('button', 'pick', right);
   const pick = () => { if (!pickBtn.hidden) act('pick', { id }); };
@@ -986,7 +1035,7 @@ function getSeat(id) {
   };
   for (const b of [role, pickBtn, wakeBtn, aliveBtn, narratorBtn, muteBtn]) b.type = 'button';
 
-  seat = { el, initial, video, audio, frame, right, splat, items, itemsKey: '', role, name, muteIcons, state, drop, roleSelect, mark, pickBtn, wakeBtn, aliveBtn, narratorBtn, muteBtn, link: '', muted: false, hidden: false, shown: null, analyser: null, source: null, talkUntil: 0 };
+  seat = { el, aura, jaws, fx, ward, busy: false, initial, video, audio, frame, right, splat, items, itemsKey: '', role, name, muteIcons, state, drop, roleSelect, mark, pickBtn, wakeBtn, aliveBtn, narratorBtn, muteBtn, link: '', muted: false, hidden: false, shown: null, analyser: null, source: null, talkUntil: 0 };
   seats.set(id, seat);
   return seat;
 }
@@ -1018,6 +1067,14 @@ function updateSeat(p, isNarrator, inGame) {
     seat.shown = look;
     seat.frame.innerHTML = frameSvg(el.dataset.role, room.design);
   }
+  if (seat.fxLook !== room.design) {
+    const art = fxArt(seat.fxLook = room.design);
+    seat.jaws.innerHTML = `<i>${art.up}</i><i>${art.down}</i>`;
+    seat.ward.innerHTML = art.ward;
+  }
+  if (!seat.busy) setJaws(seat, JAWS[p.bite ?? 0]);
+  seat.aura.dataset.kind = p.aura ?? '';
+  seat.ward.hidden = !p.ward;
   drawItems(seat, p);
   seat.splat.hidden = !p.splat || flying.has(p.id);
   seat.role.textContent = roleName(p.role) ?? (inGame ? 'Unbekannt' : '');

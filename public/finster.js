@@ -24,7 +24,7 @@ export const FRAMES = {
   witch: () => iron('#5c8f2a') + pic('ranke', W + 2, 118, 175, 4) + pic('hut', 22, 2, 104, -10) + pic('kessel', W - 26, H - 26, 98),
   hunter: () => iron('#7d5f30') + pair('geweih', 20, 6, 88, 0) + pic('bolzen', W - 2, 140, 92) + pic('eberschaedel', W - 24, H - 18, 84) + pic('eiche', 330, H + 2, 46, 10),
   cupid: () => iron('#ff8cbd') + pair('rosafluegel', 14, 24, 92, -6) + pic('rosaherz', W - 2, 145, 88, 6) + pic('ranke', W - 34, H + 2, 84, 74),
-  custom1: () => iron('#c56a18') + pair('fratze', 14, 14, 78, -5) + pic('siegel', 0, 145, 62) + pic('siegel', W, 145, 62),
+  custom1: () => iron('#c56a18') + pair('stern', 14, 14, 84, 0) + pic('siegel', 0, 145, 62) + pic('siegel', W, 145, 62),
   doctor: () => iron('#23918d') + pic('pestmaske', 24, 18, 106, -4) + pic('saege', W - 4, 140, 92, -30) + pic('schaedel', W - 20, H - 16, 60) + pic('knochen', 2, 180, 62, -30),
   fool: () => iron('#7c3398') + pic('maske', 24, 14, 104, -8) + pic('karte', W - 2, 130, 84, 7) + pic('baelle', W - 28, H - 14, 66),
   dove: () => iron('#7f99aa') + pic('daune', 0, 190, 66, -20) + pic('daune', W, 118, 82, 10) + pic('taube', 40, -8, 86) + pic('nest', W - 34, H - 12, 84),
@@ -47,6 +47,11 @@ export const ITEM_ART = {
   shot: (full) => thing([38, 38], 'schuss', full),
   arrow: (full) => thing([22, 110], 'pfeil', full),
 };
+
+// ---------- Effekte auf der Kachel ----------
+
+const img = (name) => `<img src="${ART}${name}.webp" alt="">`;
+export const FX = { up: img('gebissoben'), down: img('gebissunten'), ward: img('arztschild'), skull: img('totengeist'), poison: img('giftblasen') };
 
 // ---------- Titel und Hintergrund ----------
 

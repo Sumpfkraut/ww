@@ -1,4 +1,4 @@
-import { FRAMES as DARK, ITEM_ART as DARK_ART } from './finster.js';
+import { FRAMES as DARK, ITEM_ART as DARK_ART, FX as DARK_FX } from './finster.js';
 import { jester, pigeon, poet } from './figures.js';
 
 // Gezeichnete Rahmen pro Rolle. Alle liegen in einem Feld von 480 x 270 über dem Webcam-Bild.
@@ -145,6 +145,16 @@ export const SIGNS = {
   sun: sign('M12 8a4 4 0 1 0 .01 0zM12 2V4M12 20V22M2 12H4M20 12H22M5 5L6.500 6.500M17.500 17.500L19 19M19 5L17.500 6.500M6.500 17.500L5 19'),
   moon: sign('M15 3A9.500 9.500 0 1 0 21 16A8 8 0 0 1 15 3z'),
 };
+// Gebiss, Schild und Todeszeichen. Der dunkle Teil des Gebisses liegt aussen, die Zähne zeigen zur Mitte.
+const fang = (x, w, h) => `<path d="M${x - w} 40H${x + w}Q${x + w * 0.5} ${40 + h * 0.6} ${x} ${40 + h}Q${x - w * 0.5} ${40 + h * 0.6} ${x - w} 40z"/>`;
+const jaw = svg('0 0 480 122', `<path d="M0 0H480V44Q440 58 400 46T320 46T240 46T160 46T80 46T0 46z" fill="#8f1f33"/><g fill="#fffdf2" stroke="#4a1420" stroke-width="3" stroke-linejoin="round">${[[25, 18, 34], [68, 18, 40], [110, 18, 48], [155, 20, 80], [198, 15, 46], [240, 18, 36], [282, 15, 46], [325, 20, 80], [370, 18, 48], [412, 18, 40], [455, 18, 34]].map((f) => fang(...f)).join('')}</g>`);
+const LIGHT_FX = {
+  up: jaw, down: jaw,
+  ward: svg('-26 -30 52 62', '<path d="M0 -27L23 -19V2Q23 20 0 29Q-23 20 -23 2V-19z" fill="#1fa58f" stroke="#fff" stroke-width="4"/><path d="M0 -27L23 -19V2Q23 20 0 29Q-23 20 -23 2V-19z" fill="none" stroke="#0d5f56" stroke-width="1.500"/><path d="M-4.500 -14h9v9h9v9h-9v9h-9v-9h-9v-9h9z" fill="#fff"/>'),
+  skull: svg('-30 -32 60 64', '<path d="M0 -28Q25 -28 25 -4Q25 8 15 13V26H-15V13Q-25 8 -25 -4Q-25 -28 0 -28z" fill="#fff" stroke="#2f2a49" stroke-width="3"/><g fill="#2f2a49"><circle cx="-10" cy="-3" r="6.500"/><circle cx="10" cy="-3" r="6.500"/><path d="M0 4l4 8h-8z"/></g><path d="M-6 17V26M0 17V26M6 17V26" stroke="#2f2a49" stroke-width="2.500"/>'),
+  poison: svg('-34 -30 68 60', '<g fill="#7bd13f" stroke="#2c6b17" stroke-width="2.500"><circle cx="-14" cy="6" r="15"/><circle cx="13" cy="9" r="13"/><circle cx="2" cy="-10" r="14"/><circle cx="24" cy="-14" r="6"/><circle cx="-24" cy="-16" r="5"/></g><g fill="#fff" fill-opacity=".8"><circle cx="-19" cy="0" r="3.500"/><circle cx="-3" cy="-15" r="3.500"/><circle cx="9" cy="4" r="3"/></g>'),
+};
+export const fxArt = (design) => (design === 'finster' ? DARK_FX : LIGHT_FX);
 export const itemSvg = (item, full, design) => (design === 'finster' ? DARK_ART : ITEM_ART)[item](full);
 
 export function frameSvg(role, design) {
