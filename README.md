@@ -83,5 +83,5 @@ Bild und Ton laufen direkt zwischen den Browsern. Mitspieler können dadurch geg
 
 - `game.js`: Raum, Rollen, wer was sehen darf
 - `server.js`: Webserver und Nachrichten
-- `public/client.js`: Oberfläche, `public/frames.js`: Rahmen und Gegenstände pro Rolle, `public/finster.js`, `finster.css` und die gemalten Bilder in `public/finster/`: Designs «Finsterwald» und «Rabennacht» (gleiche Rahmen, fast schwarze Kulisse, nachts Bodennebel), `public/rtc.js`: Webcam und Sprachchat
+- `public/client.js`: Oberfläche, `public/frames.js`: Rahmen und Gegenstände pro Rolle, `public/finster.js`, `finster.css` und die gemalten Bilder in `public/finster/`: Designs «Finsterwald» und «Rabennacht» (gleiche Rahmen, fast schwarze Kulisse, nachts Bodennebel), `public/verdict.js`: Feuer und Strick beim Todesurteil, `public/rtc.js`: Webcam und Sprachchat
 - `public/fonts`: Lilita One und Fredoka (SIL Open Font License, Lizenztexte liegen bei)
