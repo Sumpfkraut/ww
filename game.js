@@ -14,6 +14,7 @@ const WAKE_ORDER = ['cupid', 'lovers', 'seer', 'doctor', 'goethe', ...CUSTOM, 'w
 export const ROLES = ['villager', 'werewolf', ...SPECIALS];
 // Die Katze (settings.on.cat) wird niemandem zugeteilt, sie besucht jeden Morgen jemand anderen, siehe unten bei «Katze».
 export const DESIGNS = ['maerchen', 'finster', 'raben'];
+const SENTENCES = ['burn', 'hang']; // Verbrennen, Hängen
 const SIDES = ['good', 'evil', 'neutral'];
 const FIXED_SIDES = ['werewolf', 'doctor', 'fool', 'goethe', 'mayor', 'croc', 'villager']; // Gesinnung nicht wählbar
 
@@ -21,6 +22,7 @@ const MAX_RULES = 600; // Zeichen für die Regeln einer eigenen Rolle
 
 const defaults = () => ({
   design: 'finster', // Aussehen für alle im Raum
+  sentence: 'burn', // Todesurteil, bestimmt nur die Animation
   reveal: true, // nach bestätigtem Sieg sehen alle alle Rollen
   watch: 'all', // Zuschauer sehen alles wie der Erzähler (all) oder so viel wie Schlafende (sleep)
   seats: MAX_PLAYERS - 1, // so viele Spieler haben Platz, ohne Erzähler
@@ -28,7 +30,7 @@ const defaults = () => ({
   on: { seer: true, witch: true, hunter: true, cupid: true, doctor: false, fool: false, dove: false, goethe: false, mayor: false, croc: false, custom1: false, custom2: false, cat: false },
   // Gesinnung: nur das erfährt die Seherin.
   side: { villager: 'good', werewolf: 'evil', seer: 'good', witch: 'good', hunter: 'good', cupid: 'neutral', doctor: 'good', fool: 'good', dove: 'evil', goethe: 'good', mayor: 'good', croc: 'good', custom1: 'neutral', custom2: 'neutral' },
-  // voted / other: wie viele die Rolle mitreissen darf, wenn sie verbannt wird bzw. anders stirbt
+  // voted / other: wie viele die Rolle mitreissen darf, wenn sie hingerichtet wird bzw. anders stirbt
   // picks: wie viele sie wählen darf, wenn sie nachts erwacht. Was das bewirkt, entscheidet der Erzähler.
   custom: Object.fromEntries(CUSTOM.map((r) => [r, { name: '', rules: '', icon: ICONS[0], wakes: false, picks: 0, voted: 0, other: 0 }])),
 });
@@ -159,9 +161,9 @@ export class Room {
     this.turned = null; // Krokodil, das zum Werwolf geworden ist
     this.catKey = null; // bei wem die Katze gerade sitzt
     this.catGone = null; // mit wem sie ausgeschieden ist: { key, round }
-    this.catGift = null; // Verbannte Person, die noch entscheidet, wer die Katze bekommt
+    this.catGift = null; // Hingerichtete Person, die noch entscheidet, wer die Katze bekommt
     this.catGiven = null; // heute übergeben: { from, to }
-    this.catHeld = null; // mit der Katze verbannt, die eigene Fähigkeit wirkt darum nicht
+    this.catHeld = null; // mit der Katze hingerichtet, die eigene Fähigkeit wirkt darum nicht
     this.cast = null; // Rollen beim Start, für die Rollenübersicht
     this.botDone = new Set(); // was Bots seit dem letzten Einnachten schon entschieden haben
     this.passed = null; // Stand, bei dem der Erzähler trotz Sieg weiterspielen wollte
@@ -296,7 +298,7 @@ export class Room {
     return false;
   }
 
-  configure({ wolves, role, on, side, name, rules, icon, wakes, picks, voted, other, design, reveal, watch, seats, preset }) {
+  configure({ wolves, role, on, side, name, rules, icon, wakes, picks, voted, other, design, sentence, reveal, watch, seats, preset }) {
     const s = this.settings;
     if (preset !== undefined) return this.load(preset);
     if (seats !== undefined) { // nur bei offenem Raum, Bots machen Platz, Leute nicht
@@ -308,6 +310,11 @@ export class Room {
     if (design !== undefined) {
       if (!DESIGNS.includes(design)) return false;
       s.design = design;
+      return true;
+    }
+    if (sentence !== undefined) {
+      if (!SENTENCES.includes(sentence)) return false;
+      s.sentence = sentence;
       return true;
     }
     if (watch !== undefined) {
@@ -383,8 +390,8 @@ export class Room {
     this.undeal();
     if (!from) return true;
     if (Number.isInteger(from.seats)) this.configure({ seats: Math.max(from.seats, this.people) });
-    const { design, reveal, watch, wolves } = from;
-    for (const one of [{ design }, { reveal }, { watch }, { wolves }]) this.configure(one);
+    const { design, sentence, reveal, watch, wolves } = from;
+    for (const one of [{ design }, { sentence }, { reveal }, { watch }, { wolves }]) this.configure(one);
     for (const role of CUSTOM) for (const key of ['name', 'rules', 'icon', 'wakes', 'picks', 'voted', 'other']) this.configure({ role, [key]: from.custom?.[role]?.[key] });
     for (const role of SPECIALS) {
       this.configure({ role, side: from.side?.[role] });
@@ -542,7 +549,7 @@ export class Room {
   isCat(p) { return this.catKey !== null && p?.key === this.catKey; }
 
   // Jeden Morgen zieht sie weiter, nie zweimal nacheinander zur selben Person. Scheidet ihre Person aus, geht sie mit.
-  // Nur wer verbannt wird, darf sie vorher noch jemandem übergeben.
+  // Nur wer hingerichtet wird, darf sie vorher noch jemandem übergeben.
   moveCat() {
     if (!this.settings.on.cat || this.catGone) return;
     const others = this.village.filter((p) => p.alive && !this.isCat(p));
@@ -556,7 +563,7 @@ export class Room {
   }
 
   // Ausscheiden: Das Liebespaar geht gemeinsam, Jäger und eigene Rollen dürfen noch jemanden mitreissen.
-  // how: 'voted' = verbannt, 'other' = alles andere
+  // how: 'voted' = hingerichtet, 'other' = alles andere
   kill(p, how = 'other') {
     if (!p?.alive) return;
     p.alive = false;
@@ -601,7 +608,7 @@ export class Room {
   // Wer nach heutigem Stand gewonnen hat. Geprüft wird tagsüber, sobald jemand fehlt und niemand mehr mitreissen darf.
   winner() {
     if (this.won || this.phase !== 'day' || this.pending) return null;
-    // Der Narr gewinnt allein, wenn ihn die erste Abstimmung verbannt.
+    // Der Narr gewinnt allein, wenn er nach der ersten Abstimmung hingerichtet wird.
     const out = this.round === 1 && this.vote?.stage === 'done' && this.byKey(this.vote.out);
     if (out && out.role === 'fool' && this.catHeld !== out.key && !out.alive && !this.foolPassed) return 'fool';
     const alive = this.village.filter((p) => p.alive);
@@ -966,7 +973,7 @@ export class Room {
       dragLog: this.dragLog.map((x) => ({ from: this.idOf(x.from), to: this.idOf(x.to), also: this.ids(x.also) })).filter((x) => x.from && x.to),
       poll: this.poll(all),
       custom: this.phase !== 'lobby' ? this.settings.custom[viewer.role] ?? null : null, // eigene Rolle mit freiem Namen
-      design: this.settings.design,
+      design: this.settings.design, sentence: this.settings.sentence,
       won: this.won,
       rhymer: this.rhymer,
       redMoon: this.redMoon,
