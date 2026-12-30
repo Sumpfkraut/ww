@@ -469,8 +469,13 @@ test('Abstimmung: Gleichstand gibt Stichwahl, danach oder ohne Stimmen entscheid
   tell('phase'); tell('phase'); tell('vote');
   pick(p[0], p[7]); pick(p[1], p[6]); tell('count');
   assert.equal(room.view(p[2]).poll.among, null);
+  const w = room.watch({ code: room.watchCode, token: 'z' }), seen = () => [p[2], w].map((x) => room.view(x).poll.votes.length);
+  assert.equal(tell('runoff'), false);
   tell('reveal');
-  assert.deepEqual([room.vote.round, room.view(p[2]).poll.among, room.view(p[2]).poll.votes.length], [2, [p[7].id, p[6].id], 2]);
+  assert.deepEqual([room.vote.round, seen(), room.view(p[2]).poll.tie, tell('execute'), tell('count')], [1, [2, 2], [p[7].id, p[6].id], false, false]);
+  assert.equal(tell('runoff'), true);
+  assert.deepEqual([room.vote.round, room.view(p[2]).poll.among, seen()], [2, [p[7].id, p[6].id], [0, 0]]);
+  pick(p[0], p[7]); tell('count'); assert.deepEqual(seen(), [0, 0]); tell('count'); assert.deepEqual(seen(), [0, 0]); pick(p[0], p[7]); // nichts von der ersten Runde bleibt stehen
   assert.equal(pick(p[0], p[5]), false);
   pick(p[0], p[7]); pick(p[1], p[6]); tell('count');
   assert.equal(tell('reveal'), false);
@@ -833,6 +838,9 @@ test('Bürgermeister: Aufdecken nach der ersten Runde ändert deren Stimmen nich
   const { room, p: [m, w, a, b], tell, pick } = game('mayor', 'werewolf', 'villager', 'villager', 'villager', 'villager', 'villager');
   tell('phase'); tell('phase'); tell('vote');
   pick(m, w); pick(w, m); tell('count'); tell('reveal');
+  assert.equal(room.act(m.id, { do: 'public' }), false); // nicht, solange die Stimmen gezeigt werden
+  assert.equal(room.view(a).poll.double, null);
+  tell('runoff');
   assert.equal(room.vote.round, 2);
   room.act(m.id, { do: 'public' });
   assert.equal(room.view(a).poll.double, null);
@@ -1075,7 +1083,7 @@ test('Bots: 1500 zufällige Partien lassen sich bis zum Sieg durchspielen', () =
       if (room.canDusk) assert.ok(tell('phase'));
       else if (!room.vote) assert.ok(tell('vote'));
       else if (room.vote.stage === 'open') assert.ok(tell('count'));
-      else if (room.vote.stage === 'shown') assert.ok(tell('execute'));
+      else if (room.vote.stage === 'shown') assert.ok(tell('execute') || tell('runoff'));
       else { const open = room.open(); if (open.length) room.act(n.id, { do: 'pick', id: room.idOf(pickOne(open)) }); assert.ok(tell('reveal')); }
     }
     wins.add(room.won);
@@ -1222,7 +1230,7 @@ test('Katze: Das Liebespaar stirbt trotzdem gemeinsam, der Arzt kann jemanden mi
 
 const seenAs = (g, who, p) => g.room.view(who).players.find((x) => x.id === p.id);
 // Stichwahl mit Gleichstand: zwei stimmen gegeneinander, zweimal hintereinander
-const tie = (g, a, b) => { g.tell('vote'); for (let i = 0; i < 2; i++) { g.pick(a, b); g.pick(b, a); g.tell('count'); if (!i) g.tell('reveal'); } };
+const tie = (g, a, b) => { g.tell('vote'); for (let i = 0; i < 2; i++) { g.pick(a, b); g.pick(b, a); g.tell('count'); if (!i) { g.tell('reveal'); g.tell('runoff'); } } };
 
 test('Neue Rollen: anfangs aus, Gesinnung fest bis auf die Möwe, alte Voreinstellungen laden weiter', () => {
   const { room, players: [n] } = fill(9), s = room.settings, act = (msg) => room.act(n.id, { do: 'config', ...msg });
@@ -1437,4 +1445,53 @@ test('Bots: spielen auch Buddler, Prostituierte, Möwe und Zombie', () => {
     assert.ok(room.night.dug && room.night.drops.gull && room.night.infects.size); visits += room.night.visit !== null;
   }
   assert.ok(visits);
+});
+
+test('Flugzeugträger: neutral, wählt beim Ausscheiden zwei Ziele und trifft sie gleichzeitig', () => {
+  const s = fill(1).room.settings;
+  assert.deepEqual([s.on.carrier, s.side.carrier, ICONS.includes('carrier'), ICONS.includes('jet')], [false, 'neutral', false, false]);
+  const { room, n, p, tell, wake, pick } = game('werewolf', 'carrier', 'villager', 'villager', 'villager', 'villager', 'villager', 'villager'), [wolf, c, a, b, d] = p;
+  const launch = (x) => room.act(x.id, { do: 'launch' }), jets = () => room.view(c).players.find((x) => x.id === c.id).items;
+  tell('phase'); assert.equal(room.steps().includes('carrier'), false); // passiv
+  assert.deepEqual([launch(c), jets()], [false, { jet1: true, jet2: true }]);
+  wake('werewolf'); pick(wolf, c); tell('phase');
+  assert.deepEqual([c.alive, room.view(c).task.duty, room.view(c).task.need, room.canDusk, tell('vote')], [false, 'strike', 2, false, false]);
+  assert.ok(pick(c, a)); assert.equal(launch(c), false); // ein Ziel genügt nicht
+  assert.ok(pick(c, b)); assert.equal(pick(c, d), false); // nicht mehr als zwei
+  assert.ok(pick(c, b)); assert.ok(pick(c, wolf)); // Wahl ändern
+  assert.deepEqual([room.view(n).report.aims, room.view(d).task, launch(a), a.alive, wolf.alive], [[a.id, wolf.id], null, false, true, true]);
+  assert.ok(launch(c));
+  assert.deepEqual([a.alive, wolf.alive, room.view(d).strike, jets(), launch(c)], [false, false, { from: c.id, to: [a.id, wolf.id], also: [] }, { jet1: false, jet2: false }, false]);
+  assert.equal(room.winner(), 'village');
+});
+
+test('Flugzeugträger: hingerichtet, verzichtet, Folgen für Liebespaar, Jäger, Katze und angesteckte Ziele', () => {
+  const start = (...roles) => { const g = game(...roles); g.tell('phase'); g.tell('phase'); return g; };
+  const hang = (g, who) => { g.tell('vote'); g.p.filter((x) => x !== who).forEach((x) => g.pick(x, who)); g.tell('count'); g.tell('reveal'); g.tell('execute'); };
+  const R = ['werewolf', 'carrier', 'hunter', 'villager', 'villager', 'villager', 'villager', 'villager'];
+  const g = start(...R), [, c, h, a, b] = g.p;
+  g.room.lovers = [a.key, b.key]; hang(g, c);
+  assert.equal(g.room.view(c).task.duty, 'strike');
+  g.pick(c, h); g.pick(c, a); assert.ok(g.room.act(c.id, { do: 'launch' }));
+  assert.deepEqual([g.room.strike.also, g.room.view(h).task.duty, g.room.canDusk], [[b.key], 'drag', false]); // die verliebte Person stirbt mit, der Jäger schiesst noch
+  const x = start(...R); hang(x, x.p[1]); assert.ok(x.room.act(x.p[1].id, { do: 'done' })); assert.deepEqual([x.room.canDusk, x.room.strike, x.room.act(x.p[1].id, { do: 'launch' })], [true, null, false]);
+  const y = start(...R); hang(y, y.p[1]); assert.ok(y.tell('done')); assert.equal(y.room.canDusk, true); // auch der Erzähler kann abbrechen
+  const k = start(...R); k.room.catKey = k.p[1].key; hang(k, k.p[1]); assert.equal(k.room.view(k.p[1]).task.duty, 'cat');
+  const z = start('zombie', ...R.slice(1)); z.room.infected.add(z.p[3].key); hang(z, z.p[1]); z.pick(z.p[1], z.p[3]); z.pick(z.p[1], z.p[4]); z.room.act(z.p[1].id, { do: 'launch' });
+  assert.deepEqual([z.p[3].alive, z.p[3].role, z.p[4].alive], [true, 'zombie', false]);
+});
+
+test('Flugzeugträger: Bots schlagen zu oder verzichten, alte Voreinstellungen mit vergebenen Icons laden trotzdem', () => {
+  let hits = 0;
+  for (let i = 0; i < 60; i++) {
+    const { room, p, tell } = game('werewolf', 'carrier', 'villager', 'villager', 'villager', 'villager', 'villager');
+    tell('phase'); tell('phase'); p[1].bot = true; room.kill(p[1]);
+    assert.ok(room.botMove()); assert.equal(room.pending, false);
+    if (room.strike) { hits++; assert.equal(p.filter((x) => !x.alive).length, 3); }
+  }
+  assert.ok(hits > 30 && hits < 60);
+  const { room, players: [n] } = fill(1), old = structuredClone(room.settings);
+  Object.assign(old.custom.custom1, { name: 'Admiral', icon: 'carrier' }); old.on.custom1 = true; delete old.on.carrier; delete old.side.carrier;
+  assert.ok(room.act(n.id, { do: 'config', preset: old }));
+  assert.deepEqual([room.settings.custom.custom1.name, room.settings.custom.custom1.icon, room.settings.on.custom1, room.settings.side.carrier], ['Admiral', 'star', true, 'neutral']);
 });
