@@ -2,9 +2,13 @@
 
 Werwolf im Browser für bis zu 11 Personen (10 Spieler und Erzähler) mit Webcam und Sprachchat. Eine Person erzählt, die anderen spielen.
 Spielbar ist es momentan hier: https://werwolf-lounge.onrender.com/
+
 Es ist ein Free-Account, der Server wird nur bei Nutzung gestartet.
 Neustarts: Render darf Gratis-Server laut eigener Doku jederzeit neu starten. Dann wäre auch eine laufende Partie verloren. Das lässt sich mit dem Lebenszeichen nicht verhindern.
 Monatslimit: Gratis sind 750 Serverstunden pro Monat, gezählt wird nur die wache Zeit. Für Spielabende reicht das gut.
+
+Es gibt 2 Plätze für Zuschauer. Diese sehen nur was der Erzähler erlaubt hat. Die Benutzeroberfläche sehen sie nie.
+Der Zuschauer ist evtl. für eine Aufnahme beim Streamen geeignet.
 
 ## Ablauf
 
