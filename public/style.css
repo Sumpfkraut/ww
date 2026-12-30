@@ -189,6 +189,9 @@ button:disabled { opacity: .5; cursor: default; }
 .burst[data-kind="hang"] { background: radial-gradient(ellipse, rgb(52 45 38 / .82), rgb(6 5 5 / .95)); }
 .burst canvas { display: block; width: 100%; height: 100%; }
 .burst[data-kind="hang"] canvas { filter: drop-shadow(1.6cqw 1.2cqw 1cqw rgb(0 0 0 / .6)); }
+/* Solange es läuft, verdecken die Stimmen nichts. */
+.mark { transition: opacity .3s; }
+.fx:has(> :is([data-kind="burn"], [data-kind="hang"])) ~ .mark { opacity: 0; }
 @keyframes verdict { 0% { opacity: 0; } 7%, 86% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes burst { 0% { opacity: 0; } 12%, 65% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes soar { from { transform: translateY(10cqw) scale(.55); } 35% { transform: none; } to { transform: translateY(-5cqw) scale(1.12); } }
