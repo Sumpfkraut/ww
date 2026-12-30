@@ -89,7 +89,7 @@
 [data-design="finster"] #setRows summary span { font-family: Fredoka, sans-serif; color: var(--ink); text-shadow: none; }
 [data-design="finster"] :is(#settings, #rules) :is(select, textarea, input:not([type="checkbox"])) { color: var(--ink); background: rgb(5 6 7 / .8); border: 2px solid #594928; border-radius: 3px; }
 [data-design="finster"] #settings .iconpick { color: var(--ink); background: rgb(5 6 7 / .8); border: 2px solid #594928; border-image: none; border-radius: 3px; filter: none; }
-[data-design="finster"] #iconList { background: #14110f; border-color: #594928; border-radius: 3px; box-shadow: 0 10px 30px #000; }
+[data-design="finster"] :is(#iconList, #roleTip) { background: #14110f; border-color: #594928; border-radius: 3px; box-shadow: 0 10px 30px #000; }
 [data-design="finster"] #iconList button { color: var(--ink); background: none; border: 2px solid transparent; border-image: none; border-radius: 3px; filter: none; }
 [data-design="finster"] #iconList button:hover { border-color: #594928; }
 [data-design="finster"] #iconList button[aria-pressed="true"] { background: #33260f; border-color: #a6803a; }

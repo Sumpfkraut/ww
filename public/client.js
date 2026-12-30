@@ -879,11 +879,51 @@ function markOf(id) {
 // Zuoberst die Dorfbewohner, darunter klappt jede Gruppe auf.
 const GROUPS = [
   ['', ['villager']],
-  ['Aktive Rollen', ['werewolf', 'seer', 'witch', 'doctor', 'cupid', 'goethe', 'digger', 'escort', 'gull', 'dove', 'zombie']], // handeln nachts
+  ['Aktive Rollen', ['werewolf', 'zombie', 'seer', 'witch', 'doctor', 'cupid', 'goethe', 'digger', 'escort', 'gull', 'dove']], // handeln nachts
   ['Passive Rollen', ['hunter', 'fool', 'mayor', 'croc', 'pawn']],
   ['Spezial-Rollen', [...CUSTOM, 'cat']],
 ];
 const ROLE_NOTE = { seer: 'Erfährt nur die Gesinnung einer Person, nie die Rolle.' };
+
+// Beschreibung der Rolle: Maus über dem Icon, antippen oder mit der Tastatur anwählen
+const roleTip = make('div', '', $('settings'));
+roleTip.id = 'roleTip';
+roleTip.role = 'tooltip';
+roleTip.popover = 'manual';
+const hideTip = () => { if (roleTip.matches(':popover-open')) roleTip.hidePopover(); };
+function showTip(art, role) {
+  const c = room.settings?.custom[role];
+  const name = c ? c.name || `Eigene Rolle ${role.at(-1)}` : ROLE_NAMES[role];
+  roleTip.replaceChildren();
+  make('div', 'roleart', roleTip).innerHTML = roleArt(role, room.design, c?.icon);
+  make('h3', '', roleTip).textContent = name;
+  make('p', '', roleTip).textContent = describe(role, c);
+  if (!roleTip.matches(':popover-open')) roleTip.showPopover();
+  // Unter dem Icon, sonst darüber, immer ganz im Bild
+  const b = art.getBoundingClientRect(), w = roleTip.offsetWidth, h = roleTip.offsetHeight;
+  const y = b.bottom + 6 + h <= innerHeight - 8 ? b.bottom + 6 : b.top - 6 - h;
+  roleTip.style.left = `${Math.max(8, Math.min(b.left, innerWidth - w - 8))}px`;
+  roleTip.style.top = `${Math.max(8, y)}px`;
+}
+function explain(art, role) {
+  art.tabIndex = 0;
+  art.role = 'button';
+  art.ariaLabel = `Beschreibung ${ROLE_NAMES[role] ?? `Eigene Rolle ${role.at(-1)}`}`;
+  art.setAttribute('aria-describedby', 'roleTip');
+  const show = () => showTip(art, role);
+  art.onpointerenter = (e) => { if (e.pointerType === 'mouse') show(); };
+  art.onpointerleave = (e) => { if (e.pointerType === 'mouse') hideTip(); };
+  art.onclick = show;
+  art.onfocus = () => { if (art.matches(':focus-visible')) show(); };
+  art.onblur = hideTip;
+}
+$('settings').addEventListener('pointerdown', (e) => { if (!e.target.closest('.roleart')) hideTip(); });
+$('settings').addEventListener('close', hideTip);
+$('settings').addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !roleTip.matches(':popover-open')) return;
+  e.preventDefault(); // schliesst nur die Beschreibung, nicht die Einstellungen
+  hideTip();
+});
 const setRows = new Map();
 const setGroups = [];
 for (const [title, roles] of GROUPS) {
@@ -901,6 +941,7 @@ function addRole(role, box) {
   const line = make('div', 'line', box);
   line.dataset.role = role;
   const art = make('div', 'roleart', line);
+  explain(art, role);
   const label = make('div', 'who', line);
   const own = CUSTOM.includes(role);
   let nameField = null, rulesBtn = null;
@@ -1003,7 +1044,7 @@ function openIcons(role, btn) {
   iconList.style.top = `${Math.max(8, Math.min(y, innerHeight - h - 8))}px`;
   iconList.querySelector('[aria-pressed="true"]')?.focus();
 }
-$('setRows').closest('.body').addEventListener('scroll', () => iconList.hidePopover(), { passive: true });
+$('setRows').closest('.body').addEventListener('scroll', () => { iconList.hidePopover(); hideTip(); }, { passive: true });
 
 for (const n of [10, 9, 8, 7, 6]) $('setSeats').add(new Option(n, n));
 $('setSeats').onchange = () => act('config', { seats: Number($('setSeats').value) });
@@ -1145,6 +1186,11 @@ sure($('presetDel'), 'Wirklich?', () => {
 // ---------- Rollenübersicht ----------
 
 const people = (n) => (n === 1 ? '1 Person' : `bis zu ${n} Personen`);
+function describe(role, c) {
+  if (!c) return (room.mode === 'zombie' && ZOMBIE_GUIDE[role]) || GUIDE[role];
+  const drag = [c.wakes && c.picks && `Wählt nachts ${people(c.picks)} aus.`, c.voted && `Reisst ${people(c.voted)} mit, wenn hingerichtet.`, c.other && `Reisst bei anderem Tod ${people(c.other)} mit.`];
+  return [c.rules || 'Die Regeln erklärt der Erzähler.', ...drag].filter(Boolean).join('\n');
+}
 function drawGuide() {
   if (!$('guide').open) return;
   const { roles, pack, custom } = room.guide;
@@ -1152,8 +1198,7 @@ function drawGuide() {
     const el = make('section'), c = custom[role];
     make('div', 'roleart', el).innerHTML = roleArt(role, room.design, c?.icon);
     make('h3', '', el).textContent = (c?.name || ROLE_NAMES[role]) + (role === PACKS[room.mode] && pack > 1 ? ` (${pack})` : '');
-    const drag = c && [c.wakes && c.picks && `Wählt nachts ${people(c.picks)} aus.`, c.voted && `Reisst ${people(c.voted)} mit, wenn hingerichtet.`, c.other && `Reisst bei anderem Tod ${people(c.other)} mit.`];
-    make('p', '', el).textContent = c ? [c.rules || 'Die Regeln erklärt der Erzähler.', ...drag].filter(Boolean).join('\n') : (room.mode === 'zombie' && ZOMBIE_GUIDE[role]) || GUIDE[role];
+    make('p', '', el).textContent = describe(role, c);
     return el;
   }));
 }

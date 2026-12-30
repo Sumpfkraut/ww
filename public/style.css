@@ -447,6 +447,12 @@ footer { position: relative; z-index: 6; flex: none; min-height: var(--foot); pa
 #iconList button:hover { border-color: #b8936f; }
 #iconList button[aria-pressed="true"] { background: #ffe9b8; border-color: #b8936f; }
 #iconList :is(img, svg) { width: 48px; height: 48px; object-fit: contain; }
+#setRows .roleart { cursor: help; }
+#roleTip { position: fixed; inset: auto; width: min(340px, calc(100vw - 16px)); margin: 0; padding: 10px 14px 12px; color: var(--ink); background: #fffaf0; border: 3px solid #a4694a; border-radius: 12px; box-shadow: 0 10px 30px rgb(10 10 40 / .5); pointer-events: none; }
+#roleTip:popover-open { display: grid; grid-template-columns: 60px 1fr; gap: 6px 12px; align-items: center; }
+#roleTip .roleart { width: 60px; height: 60px; }
+#roleTip h3 { margin: 0; font-size: 19px; overflow-wrap: anywhere; }
+#roleTip p { grid-column: 1 / -1; margin: 0; font-size: 16px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
 #setRows .sub { padding: 0 0 10px 56px; }
 #setRows .sub label { justify-content: space-between; max-width: 330px; min-height: 38px; }
 #settings .more { margin-top: 8px; }
