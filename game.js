@@ -24,7 +24,7 @@ const FIXED_SIDES = ['werewolf', 'zombie', 'digger', 'escort', 'pawn', 'doctor',
 const MAX_RULES = 600; // Zeichen für die Regeln einer eigenen Rolle
 
 const defaults = () => ({
-  mode: 'zombie', // zombie | wolf
+  mode: 'wolf', // wolf | zombie
   design: 'finster', // Aussehen für alle im Raum
   sentence: 'burn', // Todesurteil, bestimmt nur die Animation
   reveal: true, // nach bestätigtem Sieg sehen alle alle Rollen
