@@ -168,8 +168,8 @@ const FRAMES = {
     + at(26, 14, handFan, -10) + at(W - 2, 122, redLamp, 0, 1.15) + at(W - 28, H - 18, roseBloom, 8, 1.05),
   pawn: () => border('#6b3f28', 14) + border('#d79a6c', 9) + border('#c4473a', 2, -4) + [110, 370].map((x) => at(x, H, stitch)).join('')
     + at(18, 12, chessPawn, -6, 1.15) + at(W - 2, 122, goat) + at(W - 38, H - 20, stocks, 0, 0.95),
-  goethe: () => border('#3f5f3f', 13) + border('#efe3c4', 8) + border('#c9973a', 2, -4) + flip(at(120, H, goethe.laurel, 0, 0.9)) + at(0, 165, goethe.laurel, -90, 0.8)
-    + at(24, 10, goethe.head, -5, 0.95) + at(W - 2, 125, goethe.scroll, 6, 0.95) + at(W - 32, H - 8, goethe.quill, 0, 0.85),
+  goethe: (ready = true) => border('#3f5f3f', 13) + border('#efe3c4', 8) + border('#c9973a', 2, -4) + flip(at(120, H, goethe.laurel, 0, 0.9)) + at(0, 165, goethe.laurel, -90, 0.8)
+    + at(24, 10, goethe.head, -5, 0.95) + at(W - 2, 125, goethe.scroll, 6, 0.95) + at(W - 32, H - 8, (ready ? goethe.plume : '') + goethe.jar, 0, 0.85),
   mayor: () => border('#7d1a2c', 14) + border('#f0b93a', 9) + border('#fff3cf', 2, -4) + [110, 370].map((x) => at(x, H, starSign, 0, 0.9)).join('')
     + at(24, 10, topHat, -10, 1.1) + at(W - 2, 130, medal) + at(2, 175, lozenge('#d83a5a'), 0, 1.4) + at(W - 14, H - 10, starSign, 0, 1.3),
   croc: () => border('#2f5d2c', 14) + border('#6fb354', 9) + border('#cfe88a', 2, -4) + teeth(4, 11) + teeth(H - 4, -11)
@@ -219,6 +219,7 @@ const LIGHT_FX = {
   up: jaw, down: jaw,
   ward: svg('-26 -30 52 62', '<path d="M0 -27L23 -19V2Q23 20 0 29Q-23 20 -23 2V-19z" fill="#1fa58f" stroke="#fff" stroke-width="4"/><path d="M0 -27L23 -19V2Q23 20 0 29Q-23 20 -23 2V-19z" fill="none" stroke="#0d5f56" stroke-width="1.500"/><path d="M-4.500 -14h9v9h9v9h-9v9h-9v-9h-9v-9h9z" fill="#fff"/>'),
   love: svg('-20 -18 40 36', heart('#ff4f93')),
+  quill: svg('0 -74 37 78', goethe.plume),
   pills: ['#ef6a6a', '#1fb9c4', '#ffd45e'].map((c) => svg('-15 -15 30 30', at(0, 0, pill.replace('#ef6a6a', c), -45))),
   skull: svg('-30 -32 60 64', '<path d="M0 -28Q25 -28 25 -4Q25 8 15 13V26H-15V13Q-25 8 -25 -4Q-25 -28 0 -28z" fill="#fff" stroke="#2f2a49" stroke-width="3"/><g fill="#2f2a49"><circle cx="-10" cy="-3" r="6.500"/><circle cx="10" cy="-3" r="6.500"/><path d="M0 4l4 8h-8z"/></g><path d="M-6 17V26M0 17V26M6 17V26" stroke="#2f2a49" stroke-width="2.500"/>'),
   poison: svg('-34 -30 68 60', '<g fill="#7bd13f" stroke="#2c6b17" stroke-width="2.500"><circle cx="-14" cy="6" r="15"/><circle cx="13" cy="9" r="13"/><circle cx="2" cy="-10" r="14"/><circle cx="24" cy="-14" r="6"/><circle cx="-24" cy="-16" r="5"/></g><g fill="#fff" fill-opacity=".8"><circle cx="-19" cy="0" r="3.500"/><circle cx="-3" cy="-15" r="3.500"/><circle cx="9" cy="4" r="3"/></g>'),

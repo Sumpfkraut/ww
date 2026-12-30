@@ -42,7 +42,7 @@ export const FRAMES = {
   digger: () => iron('#9a6b3a') + pic('grab', 20, 14, 112) + pic('spaten', W - 4, 132, 104) + pic('knochenhaufen', W - 34, H - 14, 92),
   escort: () => iron('#c0243c') + pic('faecher', 22, 14, 112, -6) + pic('rotlaterne', W - 4, 122, 108) + pic('rose', W - 34, H - 20, 92),
   pawn: () => iron('#b3473a') + pic('bauer', 14, 12, 110) + pic('suendenbock', W - 4, 122, 100) + pic('pranger', W - 34, H - 18, 92),
-  goethe: () => iron('#b5a878') + pic('lorbeer', 0, 188, 66, -30) + pic('dichter', 26, 16, 108) + pic('schrift', W - 2, 125, 84, 8) + pic('feder', W - 24, H - 30, 82),
+  goethe: (ready = true) => iron('#b5a878') + pic('lorbeer', 0, 188, 66, -30) + pic('dichter', 26, 16, 108) + pic('schrift', W - 2, 125, 84, 8) + pic(ready ? 'feder' : 'tintenfass', W - 24, H - 30, 82),
   mayor: () => iron('#e3b93c') + pic('dreispitz', 24, 4, 108, -8) + pic('hammer', 0, 178, 78) + pic('kette', W, 118, 92) + pic('urkunde', W - 30, H - 16, 88),
   croc: () => iron('#3f8a5e') + pic('schilf', 0, 165, 104, -4) + pic('krokodil', 34, 10, 122, -4) + pic('schilf', W, 125, 128, 5, true) + pic('pranke', W - 32, H - 16, 92),
   cat: () => metal + pic('nacktkopf', 26, 12, 108),
@@ -69,7 +69,7 @@ export const ITEM_ART = {
 // ---------- Effekte auf der Kachel ----------
 
 const img = (name) => `<img src="${ART}${name}.webp" alt="">`;
-export const FX = { up: img('gebissoben'), down: img('gebissunten'), ward: img('arztschild'), love: img('liebe'), pills: ['pille1', 'pille2', 'pille3'].map(img), skull: img('totengeist'), poison: img('giftblasen') };
+export const FX = { up: img('gebissoben'), down: img('gebissunten'), ward: img('arztschild'), love: img('liebe'), quill: img('federkiel'), pills: ['pille1', 'pille2', 'pille3'].map(img), skull: img('totengeist'), poison: img('giftblasen') };
 
 // ---------- Titel und Hintergrund ----------
 

@@ -49,10 +49,10 @@ export function poet({ edge, trim, hat, coat, face, hair, cloth, paper, ink, lea
     <path d="M-46 -8Q-26 -20 0 -17T46 -20Q40 -4 10 -7Q-24 -4 -46 -8z" fill="${hat}" stroke="${edge}" stroke-width="2.500"/>`;
   const roll = (y) => `<rect x="-27" y="${y}" width="54" height="11" rx="5.500" fill="${paper}" stroke="${edge}" stroke-width="2.200"/><path d="M-20 ${y + 5.5}H20" stroke="${trim}" stroke-width="1.500"/>`;
   const scroll = `<rect x="-21" y="-36" width="42" height="72" fill="${paper}" stroke="${edge}" stroke-width="2.200"/><path d="M-14 -20q4 -4 8 0t8 0t8 0M-14 -11q4 -4 8 0t8 0M-14 2q4 -4 8 0t8 0t8 0M-14 11q4 -4 8 0t8 0M-14 21q4 -4 8 0t8 0t6 0" fill="none" stroke="${ink}" stroke-width="1.900"/>${roll(-44)}${roll(33)}`;
-  const quill = `<path d="M4 -8Q4 -44 34 -72Q38 -40 14 -16z" fill="${cloth}" stroke="${edge}" stroke-width="2"/><path d="M2 2Q8 -30 32 -68M12 -26L23 -34M16 -36L27 -47M13 -28L11 -40" fill="none" stroke="${edge}" stroke-width="1.500"/>
-    <path d="M-10 -10H12V-3Q24 2 24 16H-22Q-22 2 -10 -3z" fill="${ink}" stroke="${trim}" stroke-width="2"/><path d="M-13 -11H15" stroke="${trim}" stroke-width="4" stroke-linecap="round"/><path d="M-14 9Q-14 4 -8 2" stroke="#fff" stroke-opacity=".55" stroke-width="2.200" fill="none" stroke-linecap="round"/>`;
+  const plume = `<path d="M4 -8Q4 -44 34 -72Q38 -40 14 -16z" fill="${cloth}" stroke="${edge}" stroke-width="2"/><path d="M2 2Q8 -30 32 -68M12 -26L23 -34M16 -36L27 -47M13 -28L11 -40" fill="none" stroke="${edge}" stroke-width="1.500"/>`;
+  const jar = `<path d="M-10 -10H12V-3Q24 2 24 16H-22Q-22 2 -10 -3z" fill="${ink}" stroke="${trim}" stroke-width="2"/><path d="M-13 -11H15" stroke="${trim}" stroke-width="4" stroke-linecap="round"/><path d="M-14 9Q-14 4 -8 2" stroke="#fff" stroke-opacity=".55" stroke-width="2.200" fill="none" stroke-linecap="round"/>`;
   const laurel = `<path d="M-34 0H34" stroke="${edge}" stroke-width="4"/><path d="M-34 0H34" stroke="${leaf}" stroke-width="2"/>${[-26, -10, 6, 22].map((x) => `<path d="M${x} 0Q${x + 3} -12 ${x + 15} -12Q${x + 13} -2 ${x} 0zM${x} 0Q${x + 3} 12 ${x + 15} 12Q${x + 13} 2 ${x} 0z" fill="${leaf}" stroke="${edge}" stroke-width="1.500"/>`).join('')}`;
-  return { head, scroll, quill, laurel };
+  return { head, scroll, plume, jar, laurel };
 }
 
 // Fliegen nach rechts. Die Flügel schlagen per CSS.

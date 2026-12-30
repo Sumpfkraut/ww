@@ -354,6 +354,7 @@ function updateRoom(msg) {
   loved.forEach((id) => aimed.love.add(id));
   const dosed = room?.phase === 'night' && msg.phase === 'night' && !calm.matches ? msg.players.filter((p) => p.ward && player(p.id) && !player(p.id).ward).map((p) => p.id) : [];
   dosed.forEach((id) => aimed.ward.add(id));
+  const pen = planQuill(msg);
   const joined = !room, wasNight = room?.phase === 'night';
   room = msg;
   const me = player(myId);
@@ -425,7 +426,7 @@ function updateRoom(msg) {
   $('recountBtn').hidden = !voting || poll?.stage !== 'count';
   if (voting) {
     const tie = poll?.stage === 'count' && poll.round === 1 && poll.leaders.length > 1;
-    $('voteBtn').textContent = !poll ? 'Abstimmung starten' : poll.stage === 'open' ? 'Abstimmung beenden' : tie ? 'Stichwahl starten' : 'Resultat zeigen';
+    $('voteBtn').textContent = !poll ? 'Abstimmung starten' : poll.stage === 'open' ? 'Abstimmung beenden' : poll.stage === 'shown' ? 'Todesurteil vollstrecken' : tie ? 'Stichwahl starten' : 'Resultat zeigen';
     $('voteBtn').disabled = poll ? poll.stage === 'count' && poll.mustChoose && !poll.choice : report.drags.length > 0;
   }
   // Nach der Abstimmung: Stimmen für alle ausblenden und wieder zeigen, bis die Nacht anbricht.
@@ -488,6 +489,7 @@ function updateRoom(msg) {
   // Bei der ersten Wahl gleitet die Kachel des Amor oft noch in die Mitte.
   loved.forEach((id, i) => setTimeout(shoot, i * 350, id, 'love'));
   dosed.forEach((id) => shoot(id, 'ward'));
+  if (pen) setTimeout(flyQuill, wasNight !== night ? 1150 : 0, pen); // zuerst gleiten die Kacheln an ihren Platz
   // Am Morgen gleiten die Kacheln zuerst an ihren Platz.
   if (scenes.length) setTimeout(() => scenes.forEach(([id, kind]) => playScene(id, kind)), wasNight && !night ? 1000 : 0);
 }
@@ -613,6 +615,75 @@ function sendPills([x0, y0, w0], [x1, y1, w1]) {
   return T + 3 * GAP;
 }
 
+// ---------- Göthes Feder ----------
+
+// Sie steckt im Tintenfass rechts unten an Göthes Rahmen oder am Namensschild der verzauberten Person.
+let quillTrip = null; // solange sie unterwegs ist
+
+function planQuill(msg) {
+  if (msg.guide.roles.includes('goethe')) fetchQuill(msg.design);
+  if (!room || msg.phase === 'lobby') { quillTrip = null; return null; }
+  if (room.quill === msg.quill) return null;
+  const trip = { from: room.quill, to: msg.quill };
+  quillTrip = calm.matches ? null : trip;
+  return quillTrip;
+}
+let quillArt = false;
+function fetchQuill(design) {
+  if (quillArt || !painted(design)) return;
+  quillArt = true;
+  for (const name of ['federkiel', 'tintenfass']) new Image().src = `finster/${name}.webp`;
+}
+
+// Zuhause ist sie nur, wenn sie niemand hat und sie nicht mehr fliegt.
+function drawQuill(id) {
+  const seat = seats.get(id), p = player(id);
+  if (!seat || !p) return;
+  seat.quill.hidden = room.quill !== id || !!quillTrip;
+  drawFrame(seat, p);
+}
+function drawFrame(seat, p) {
+  const role = seat.el.dataset.role, icon = room.guide.custom[p.role]?.icon;
+  const ready = role === 'goethe' ? !room.quill && !quillTrip : !!p.items?.arrow; // Feder im Fass, Pfeil am Bogen
+  const look = `${role} ${room.design} ${ready} ${icon}`;
+  if (seat.shown === look) return;
+  seat.shown = look;
+  seat.frame.innerHTML = frameSvg(role, room.design, ready, icon);
+}
+
+// Wer nicht weiss, wer Göthe ist, sieht sie am Morgen von oben kommen und am Abend nach oben verschwinden.
+function flyQuill(trip) {
+  if (quillTrip !== trip) return;
+  const land = () => {
+    if (quillTrip !== trip) return;
+    quillTrip = null;
+    for (const id of seats.keys()) drawQuill(id);
+    if (room.quill) seats.get(room.quill)?.quill.animate([{ rotate: '-14deg' }, { rotate: '10deg' }, { rotate: '-5deg' }, { rotate: '0deg' }], 520);
+  };
+  const home = room.players.find((p) => p.role === 'goethe' && !isCat(p.id))?.id;
+  // Federspitze und Höhe der Feder am jeweiligen Platz
+  const at = (id) => {
+    if (!seats.has(id)) return null;
+    const { el, tag } = seats.get(id), s = spot(el);
+    if (id === home && id !== trip.to && id !== trip.from) return { x: s.x + s.w * 0.943, y: s.y + s.w * 0.522, h: s.w * 0.132 };
+    const box = el.getBoundingClientRect(), t = tag.getBoundingClientRect(), k = s.w / box.width;
+    return { x: s.x + (t.right - box.left) * k - s.w * 0.012, y: s.y + (t.top - box.top) * k + s.w * 0.012, h: s.w * 0.21 };
+  };
+  const a0 = at(trip.from ?? home), z0 = at(trip.to ?? home);
+  if (!a0 && !z0) { land(); return; }
+  const a = a0 ?? { ...z0, x: z0.x + z0.h, y: -z0.h }, z = z0 ?? { ...a0, x: a0.x + a0.h, y: -a0.h };
+  const T = 1500, N = 24, size = Math.max(a.h, z.h), top = [(a.x + z.x) / 2, Math.max(size, Math.min(a.y, z.y) - 70)];
+  const el = make('div', 'pen', $('grid'));
+  el.innerHTML = fxArt(room.design).quill;
+  el.style.height = `${size}px`;
+  const mix = (t, p, q, r) => (1 - t) ** 2 * p + 2 * (1 - t) * t * q + t * t * r;
+  el.animate(Array.from({ length: N + 1 }, (_, i) => {
+    const t = i / N, sway = Math.sin(t * Math.PI * 4) * 16 * Math.sin(t * Math.PI); // schwingt, als ob sie schreibt
+    return { transform: `translate(${mix(t, a.x, top[0], z.x)}px, ${mix(t, a.y, top[1], z.y) - size}px) rotate(${sway}deg) scale(${(a.h + (z.h - a.h) * t) / size})` };
+  }), { duration: T, easing: 'ease-in-out', fill: 'forwards' });
+  setTimeout(() => { el.remove(); land(); }, T);
+}
+
 // ---------- Katze ----------
 
 const showCat = () => showCard('cat', 'Heute sitzt bei dir', 'Die Katze', CAT_HELP, 'cat');
@@ -731,6 +802,7 @@ function meow() {
 function dayText({ round, died, risen, poll, dragLog, rhymer, cat, catLeft, catGift, catGiven }, names) {
   const parts = [];
   if (poll?.stage === 'count') parts.push('Die Stimmen werden ausgezählt');
+  else if (poll?.stage === 'shown') parts.push('Das Resultat steht fest. Gleich folgt das Todesurteil');
   else if (poll?.stage === 'open') parts.push(poll.round === 2 ? `Stichwahl zwischen ${names(poll.among)}` : 'Wer soll hingerichtet werden? Stimmt ab');
   else if (poll) {
     parts.push(poll.goat ? `Wieder Gleichstand. ${names([poll.out])} wird als Bauernopfer hingerichtet` : `${names([poll.out])} wird hingerichtet`);
@@ -797,6 +869,8 @@ function showTask(msg, isNarrator, me) {
       : poll.leaders.length > 1
       ? `Gleichstand mit je ${n === 1 ? '1 Stimme' : `${n} Stimmen`}: ${poll.leaders.map(nameOf).join(', ')}`
       : `Hingerichtet wird ${nameOf(poll.leaders[0])} mit ${n === 1 ? '1 Stimme' : `${n} Stimmen`}. Das siehst erst du.`;
+  } else if (isNarrator && poll?.stage === 'shown') {
+    text = `Alle sehen die Stimmen. Hingerichtet wird ${nameOf(poll.verdict)}${poll.scapegoat ? ' als Bauernopfer' : ''}, sobald du das Todesurteil vollstreckst.`;
   } else if (isNarrator && msg.phase === 'day' && !poll && report.marks.length) {
     text = `Auswahl der Nacht: ${report.marks.map(marked).join('. ')}`;
   } else if (isNarrator && msg.phase === 'night') {
@@ -833,7 +907,8 @@ $('healBtn').onclick = () => act('heal');
 $('doneBtn').onclick = () => act('done');
 $('winBtn').onclick = () => act('win');
 $('goonBtn').onclick = () => act('goon');
-$('voteBtn').onclick = () => act(!room.poll ? 'vote' : room.poll.stage === 'open' ? 'count' : 'reveal');
+$('voteBtn').onclick = (e) => e.detail < 2 && act( // ein Doppelklick auf «Resultat zeigen» soll niemanden hinrichten
+  !room.poll ? 'vote' : { open: 'count', count: 'reveal', shown: 'execute' }[room.poll.stage]);
 $('resultBtn').onclick = () => act('results');
 $('recountBtn').onclick = () => act('count');
 
@@ -844,7 +919,6 @@ const tally = (poll, ballots) => ballots.length + ballots.filter(([from]) => fro
 function markOf(id) {
   const { task, report } = room;
   const marks = [];
-  if (room.rhymer === id) marks.push('in Reimen');
   if (room.mayor === id && room.phase === 'day' && player(id)?.alive && !isCat(id)) marks.push('Stimme zählt doppelt');
   const was = report?.former.find(([who]) => who === id);
   if (was) marks.push(`war ${roleName(was[1])}`);
@@ -856,7 +930,7 @@ function markOf(id) {
   if (poll) {
     const ballots = (poll.now ?? poll.votes).filter(([, to]) => to === id), n = tally(poll, ballots);
     // In der Stichwahl zeigt die Kachel den anderen noch die Stimmen der ersten Runde.
-    const label = !poll.now && poll.stage !== 'done' ? '1. Runde: ' : '';
+    const label = !poll.now && ['open', 'count'].includes(poll.stage) ? '1. Runde: ' : '';
     if (n) marks.push(`${label}${n === 1 ? '1 Stimme' : `${n} Stimmen`} (${ballots.map(([from]) => player(from)?.name + (from === poll.double ? ' ×2' : '')).join(', ')})`);
   }
   if (report) {
@@ -867,7 +941,6 @@ function markOf(id) {
     if (report.heal && player(id)?.aura === 'heal') marks.push('geheilt');
     if (report.catching.includes(id)) marks.push('wird angesteckt');
     if (report.poison === id) marks.push('vergiftet');
-    if (report.spell === id) marks.push('verzaubert');
     if (report.visit === id) marks.push('hat Besuch');
     if (report.dug === id) marks.push('ausgegraben');
   }
@@ -1423,7 +1496,8 @@ function getSeat(id) {
   roleSelect.onchange = () => act('role', { id, role: roleSelect.value });
   const plate = make('div', 'plate', el);
   const left = make('div', 'side', plate);
-  const nameplate = make('div', 'name', plate);
+  const tag = make('div', 'tag', plate); // Namensschild mit Herzen links und Göthes Feder rechts oben
+  const nameplate = make('div', 'name', tag);
   const right = make('div', 'side', plate);
   const name = make('span', '', nameplate);
   const muteIcons = make('i', 'mutes', nameplate); // Mikrofon aus, Ton für mich aus
@@ -1431,9 +1505,13 @@ function getSeat(id) {
   const ward = make('div', 'ward', el);
   ward.role = 'img';
   ward.ariaLabel = ward.title = 'vom Arzt geschützt';
-  const love = make('div', 'love', el);
+  const love = make('div', 'love', tag);
   love.role = 'img';
   love.ariaLabel = love.title = 'verliebt';
+  const quill = make('div', 'quill', tag);
+  quill.role = 'img';
+  quill.ariaLabel = quill.title = 'von Göthe verzaubert';
+  quill.hidden = true;
   const mark = make('div', 'mark', el);
   const pickBtn = make('button', 'pick', right);
   const pick = () => { if (!pickBtn.hidden) act('pick', { id }); };
@@ -1471,7 +1549,7 @@ function getSeat(id) {
   };
   for (const b of [role, pickBtn, cureBtn, wakeBtn, aliveBtn, kickBtn, narratorBtn, muteBtn]) b.type = 'button';
 
-  seat = { el, aura, jaws, den, cat: null, stroll: null, heardAt: -1e9, mewAt: -1e9, fx, ward, love, initial, video, audio, frame, right, splat, gullSplat, miasma, items, itemsKey: '', role, name, muteIcons, state, drop, roleSelect, mark, pickBtn, cureBtn, wakeBtn, aliveBtn, kickBtn, askKick, narratorBtn, muteBtn, link: '', muted: false, hidden: false, shown: null, analyser: null, source: null, talkUntil: 0 };
+  seat = { el, aura, jaws, den, cat: null, stroll: null, heardAt: -1e9, mewAt: -1e9, fx, tag, ward, love, quill, initial, video, audio, frame, right, splat, gullSplat, miasma, items, itemsKey: '', role, name, muteIcons, state, drop, roleSelect, mark, pickBtn, cureBtn, wakeBtn, aliveBtn, kickBtn, askKick, narratorBtn, muteBtn, link: '', muted: false, hidden: false, shown: null, analyser: null, source: null, talkUntil: 0 };
   seats.set(id, seat);
   return seat;
 }
@@ -1499,17 +1577,14 @@ function updateSeat(p, isNarrator, inGame) {
   el.classList.toggle('asleep', seat.hidden);
   hush(seat, p.id);
   drawCat(seat, cat);
-  const ready = !!p.items?.arrow, icon = room.guide.custom[p.role]?.icon, look = `${el.dataset.role} ${room.design} ${ready} ${icon}`;
-  if (seat.shown !== look) {
-    seat.shown = look;
-    seat.frame.innerHTML = frameSvg(el.dataset.role, room.design, ready, icon);
-  }
   if (seat.fxLook !== room.design) {
     const art = fxArt(seat.fxLook = room.design);
     seat.jaws.innerHTML = `<i>${art.up}</i><i>${art.down}</i>`;
     seat.ward.innerHTML = art.ward;
     seat.love.innerHTML = `<i>${art.love}</i>`.repeat(3);
+    seat.quill.innerHTML = art.quill;
   }
+  drawQuill(p.id);
   setJaws(seat, JAWS[p.bite ?? 0]);
   seat.aura.dataset.kind = p.aura ?? '';
   seat.ward.hidden = !p.ward || aimed.ward.has(p.id);
