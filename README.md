@@ -80,6 +80,8 @@ Wen die Werwölfe wählen, bei dem schieben sich Zähne ins Bild: ein wenig bei 
 
 Jeder sieht nur die eigene Rolle, der Erzähler sieht alle. Auch Ausgeschiedene werden vor dem Ende nicht aufgedeckt. Der Server verschickt geheime Rollen gar nicht erst an andere.
 
+Wer im Raum ist und die Seite verlassen will, wird vorher gefragt: bei «Zurück» vom Spiel, bei Favorit, neuer Adresse, Neuladen oder Schliessen vom Browser. Den Text dieser zweiten Rückfrage bestimmt der Browser, und nicht jeder zeigt sie, vor allem am Handy.
+
 Bricht eine Verbindung während der Partie ab, bleibt der Platz eine Minute frei. Neu laden und wieder beitreten genügt.
 
 ## Sieg
