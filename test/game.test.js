@@ -562,6 +562,21 @@ test('Sieg: gemischtes Liebespaar geht vor, Jäger wählt zuerst, böse eigene R
   assert.equal(e.room.winner(), 'village');
 });
 
+test('Todesurteil: Verbrennen oder Hängen, nur vor dem Start, alle erfahren es', () => {
+  const { room, players: [n, a] } = fill(8);
+  const set = (x) => room.act(n.id, { do: 'config', ...x });
+  assert.equal(room.view(a).sentence, 'burn');
+  assert.deepEqual([set({ sentence: 'x' }), set({ sentence: true }), room.act(a.id, { do: 'config', sentence: 'hang' })], [false, false, false]);
+  assert.equal(set({ sentence: 'hang' }), true);
+  assert.equal(room.view(a).sentence, 'hang');
+  const saved = structuredClone(room.settings), { sentence, ...old } = saved;
+  set({ preset: null }); assert.equal(room.settings.sentence, 'burn');
+  set({ preset: saved }); assert.equal(room.settings.sentence, 'hang');
+  set({ preset: old }); assert.equal(room.settings.sentence, 'burn'); // früher gesichert, noch ohne Todesurteil
+  room.act(n.id, { do: 'ready' }); room.act(n.id, { do: 'deal' }); room.act(n.id, { do: 'start' });
+  assert.equal(set({ sentence: 'hang' }), false);
+});
+
 test('Aufdecken und Design: nur vor dem Start, Verteilung bleibt', () => {
   const { room, players: [n, a] } = fill(8);
   const set = (x) => room.act(n.id, { do: 'config', ...x });
@@ -604,7 +619,7 @@ test('Gegenstände: nur für die Person selbst und den Erzähler, leer nach dem 
 
 const banish = (g, i) => { g.tell('vote'); g.p.filter((x) => x.alive && x !== g.p[i]).forEach((x) => g.pick(x, g.p[i])); g.tell('count'); g.tell('reveal'); };
 
-test('Narr: gewinnt nur, wenn ihn die erste Abstimmung verbannt', () => {
+test('Narr: gewinnt nur, wenn er nach der ersten Abstimmung hingerichtet wird', () => {
   const roles = ['werewolf', 'fool', 'seer', 'villager', 'villager', 'villager', 'villager'];
   const g = game(...roles);
   g.tell('phase'); g.tell('phase'); banish(g, 1);
@@ -1105,7 +1120,7 @@ test('Katze: Die Seherin erfährt die echte Gesinnung', () => {
   assert.equal(room.view(p[1]).task.seen.side, 'evil');
 });
 
-test('Katze: geht mit, wenn ihre Person nachts stirbt oder verbannt wird, und nimmt deren Rolle mit', () => {
+test('Katze: geht mit, wenn ihre Person nachts stirbt oder hingerichtet wird, und nimmt deren Rolle mit', () => {
   const g = catGame('werewolf', 'hunter', 'fool', 'croc', 'villager', 'villager', 'villager'), { room, n, p, tell, wake, pick } = g;
   tell('phase'); giveCat(g, 1); wake('werewolf'); pick(p[0], p[1]); tell('phase');
   assert.deepEqual([p[1].alive, room.drags.length, room.catKey, room.view(n).catLeft], [false, 0, null, true]);
@@ -1123,7 +1138,7 @@ test('Katze: geht mit, wenn ihre Person nachts stirbt oder verbannt wird, und ni
   assert.deepEqual([c.p[3].alive, c.p[3].role, c.p[0].alive], [false, 'croc', true]);
 });
 
-test('Katze: Wer mit ihr verbannt wird, übergibt sie jemandem oder nimmt sie mit', () => {
+test('Katze: Wer mit ihr hingerichtet wird, übergibt sie jemandem oder nimmt sie mit', () => {
   const start = (...roles) => { const g = catGame(...roles); g.tell('phase'); g.tell('phase'); return g; };
   const g = start('werewolf', 'hunter', 'fool', 'croc', 'villager', 'villager', 'villager'), { room, n, p, tell, wake, pick } = g;
   giveCat(g, 2); banish(g, 2); // der Narr
@@ -1148,7 +1163,7 @@ test('Katze: Wer mit ihr verbannt wird, übergibt sie jemandem oder nimmt sie mi
   giveCat(back, 1); banish(back, 1); back.tell('alive', { id: back.p[1].id });
   assert.deepEqual([back.room.catKey, back.room.catGift, back.room.view(back.p[1]).task], [back.p[1].key, null, null]);
 
-  // Mit der Katze verbannt, der verliebte Jäger stirbt mit: Zuerst reisst er mit, dann geht es um die Katze.
+  // Mit der Katze hingerichtet, der verliebte Jäger stirbt mit: Zuerst reisst er mit, dann geht es um die Katze.
   const l = start('werewolf', 'hunter', 'villager', 'villager', 'villager', 'villager', 'villager');
   l.room.lovers = [l.p[1].key, l.p[2].key]; giveCat(l, 2); banish(l, 2);
   assert.deepEqual([l.p[1].alive, l.room.drags.length, l.room.catGift], [false, 1, l.p[2].key]);
