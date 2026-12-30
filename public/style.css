@@ -241,10 +241,18 @@ button:disabled { opacity: .5; cursor: default; }
 /* Verbrauchsgegenstände am linken Rand. Masse in Kachelbreiten, damit sie mitwachsen. */
 .items { position: absolute; left: 0; top: 9cqw; translate: -38% 0; display: grid; gap: 1.4cqw; justify-items: center; }
 .items:empty { display: none; }
-/* Treffer der Taube, bleibt bis zum Ende der Partie */
+/* Treffer von Möwe und Taube, bleibt bis zum Ende der Partie */
 .splat { position: absolute; right: 14.5cqw; top: -4.4cqw; width: 14.2cqw; pointer-events: none; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .5)); }
 .splat svg { display: block; width: 100%; }
 .splat.fresh { animation: splat .3s ease-out; }
+.splat.gull { right: .5cqw; top: -3.6cqw; }
+.splat.gull svg { transform: scaleX(-1) rotate(14deg); }
+/* Grüner Nebel oben rechts am Rahmen: Diese Person ist angesteckt, das sehen nur Zombies und wer alles sieht. */
+.miasma { position: absolute; right: -11cqw; top: -11cqw; width: 52cqw; aspect-ratio: 4 / 3; pointer-events: none; }
+.miasma i { position: absolute; inset: 0; background: url(finster/giftnebel1.webp) center / contain no-repeat; animation: miasma 7s ease-in-out infinite alternate; }
+.miasma i + i { background-image: url(finster/giftnebel2.webp); animation-duration: 9.5s; animation-direction: alternate-reverse; }
+@keyframes miasma { from { transform: translate(-5%, 4%) rotate(-7deg) scale(.94); opacity: .6; } to { transform: translate(5%, -4%) rotate(8deg) scale(1.08); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .miasma i { animation: none; } }
 @keyframes splat { from { transform: scale(.2); } 60% { transform: scale(1.25); } }
 .bird { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; filter: drop-shadow(0 6px 6px rgb(0 0 0 / .4)); }
 .bird.left svg { transform: scaleX(-1); }

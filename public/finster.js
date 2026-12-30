@@ -19,7 +19,7 @@ const ICON_SIZE = { crown: 88, key: 100, daggers: 90, mug: 84, purse: 86, dice: 
 export const icon = (name) => img(ICON_SIZE[name] ? `icon-${name}` : 'stern');
 
 // Icon jeder Rolle für Rollenkarte und Rollenübersicht, dasselbe wie oben links auf dem Rahmen
-const HEADS = { villager: 'laterne', werewolf: 'werwolf', seer: 'auge', witch: 'hut', hunter: 'geweih', cupid: 'rosafluegel', doctor: 'pestmaske', fool: 'maske', dove: 'taube', goethe: 'dichter', mayor: 'dreispitz', croc: 'krokodil', cat: 'nacktkopf' };
+const HEADS = { villager: 'laterne', werewolf: 'werwolf', seer: 'auge', witch: 'hut', hunter: 'geweih', cupid: 'rosafluegel', doctor: 'pestmaske', fool: 'maske', gull: 'moewe', dove: 'taube', zombie: 'zombie', digger: 'grab', escort: 'faecher', pawn: 'bauer', goethe: 'dichter', mayor: 'dreispitz', croc: 'krokodil', cat: 'nacktkopf' };
 export const head = (role) => img(HEADS[role]);
 
 // Links zwischen y = 60 und 255 bleibt bei Hexe, Jäger und Amor Platz für ihre Gegenstände.
@@ -37,6 +37,11 @@ export const FRAMES = {
   doctor: () => iron('#23918d') + pic('pestmaske', 24, 18, 106, -4) + pic('saege', W - 4, 140, 92, -30) + pic('pillen', W - 30, H - 18, 92) + pic('pille2', W - 88, H + 1, 20, 12) + pic('pille1', W - 108, H - 3, 20, 25) + pic('pille3', W - 130, H + 2, 19, -30) + pic('spritze', 0, 172, 96, -30),
   fool: () => iron('#7c3398') + pic('maske', 24, 14, 104, -8) + pic('karte', W - 2, 130, 84, 7) + pic('baelle', W - 28, H - 14, 66),
   dove: () => iron('#7f99aa') + pic('daune', 0, 190, 66, -20) + pic('daune', W, 118, 82, 10) + pic('taube', 40, -8, 86) + pic('nest', W - 34, H - 12, 84),
+  gull: () => iron('#9db4c4') + pic('daune', 0, 190, 66, -20) + pic('moewe', 20, 14, 104) + pic('graete', W - 2, 125, 92, 78) + pic('nest', W - 34, H - 12, 84),
+  zombie: () => iron('#6fae2e') + pic('schilf', 0, 172, 96, -4) + pic('zombie', 20, 20, 114, -4) + pic('zombiehand', W - 26, H - 34, 116),
+  digger: () => iron('#9a6b3a') + pic('grab', 20, 14, 112) + pic('spaten', W - 4, 132, 104) + pic('knochenhaufen', W - 34, H - 14, 92),
+  escort: () => iron('#c0243c') + pic('faecher', 22, 14, 112, -6) + pic('rotlaterne', W - 4, 122, 108) + pic('rose', W - 34, H - 20, 92),
+  pawn: () => iron('#b3473a') + pic('bauer', 14, 12, 110) + pic('suendenbock', W - 4, 122, 100) + pic('pranger', W - 34, H - 18, 92),
   goethe: () => iron('#b5a878') + pic('lorbeer', 0, 188, 66, -30) + pic('dichter', 26, 16, 108) + pic('schrift', W - 2, 125, 84, 8) + pic('feder', W - 24, H - 30, 82),
   mayor: () => iron('#e3b93c') + pic('dreispitz', 24, 4, 108, -8) + pic('hammer', 0, 178, 78) + pic('kette', W, 118, 92) + pic('urkunde', W - 30, H - 16, 88),
   croc: () => iron('#3f8a5e') + pic('schilf', 0, 165, 104, -4) + pic('krokodil', 34, 10, 122, -4) + pic('schilf', W, 125, 128, 5, true) + pic('pranke', W - 32, H - 16, 92),

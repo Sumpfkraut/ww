@@ -8,7 +8,7 @@ export const painted = (design) => design !== 'maerchen';
 
 export const ROLE_NAMES = {
   narrator: 'Erzähler', villager: 'Dorfbewohner', werewolf: 'Werwolf',
-  seer: 'Seherin', witch: 'Hexe', hunter: 'Jäger', cupid: 'Amor', doctor: 'Arzt', fool: 'Narr', dove: 'Taube', goethe: 'Göthe', mayor: 'Bürgermeister', croc: 'Krokodil', cat: 'Katze',
+  seer: 'Seherin', witch: 'Hexe', hunter: 'Jäger', cupid: 'Amor', doctor: 'Arzt', fool: 'Narr', gull: 'Möwe', dove: 'Taube', zombie: 'Zombie', digger: 'Buddler', escort: 'Prostituierte', pawn: 'Bauernopfer', goethe: 'Göthe', mayor: 'Bürgermeister', croc: 'Krokodil', cat: 'Katze',
 };
 
 // Zeichen für eigene Rollen
@@ -73,6 +73,20 @@ const bow = (wood, grip, string) => `<path d="M-8 -50V50" stroke="${string}" str
 const potato = (x, y, r) => `<ellipse cx="${x}" cy="${y}" rx="9" ry="7" transform="rotate(${r} ${x} ${y})" fill="#d9ab6b" stroke="#6b3f28" stroke-width="2"/><circle cx="${x - 2}" cy="${y - 1}" r="1" fill="#8a5a34"/><circle cx="${x + 3}" cy="${y + 2}" r="1" fill="#8a5a34"/>`;
 const basket = `<path d="M-24 -6Q-20 -42 0 -42T24 -6" fill="none" stroke="#6b3f28" stroke-width="7"/><path d="M-24 -6Q-20 -42 0 -42T24 -6" fill="none" stroke="#c08561" stroke-width="3.500"/>${potato(-14, -9, -15)}${potato(14, -9, 15)}${potato(-5, -16, 10)}${potato(7, -17, -20)}${potato(0, -7, 0)}<path d="M-29 -5H29L22 24Q0 30 -22 24z" fill="#c08561" stroke="#6b3f28" stroke-width="3" stroke-linejoin="round"/><path d="M-26 4H26M-24 13H24M-17 -4L-13 25M-6 -4L-4 27M6 -4L4 27M17 -4L13 25" stroke="#8a5a34" stroke-width="2"/>`;
 const reeds = '<path d="M-12 40Q-10 0 -16 -24M0 40V-34M12 40Q10 6 18 -16" fill="none" stroke="#4c7a37" stroke-width="4" stroke-linecap="round"/><path d="M-16 -26v-14M0 -36v-14M18 -18v-14" stroke="#8a5320" stroke-width="8" stroke-linecap="round"/>';
+// Möwe, Zombie, Buddler, Prostituierte und Bauernopfer
+const gullHead = '<path d="M-4 36Q-13 22 -9 8Q-16 -4 -9 -17Q0 -31 16 -26Q32 -19 30 2Q30 18 37 31Q18 40 -4 36z" fill="#fff" stroke="#3c5a72" stroke-width="3" stroke-linejoin="round"/><path d="M-2 0L-30 -10L-24 22z" fill="#d5404a"/><path d="M-6 -17Q-24 -27 -38 -17Q-39 -11 -35 -7Q-24 -13 -2 1z" fill="#ffc53d" stroke="#3c5a72" stroke-width="3" stroke-linejoin="round"/><path d="M-2 1L-27 19Q-27 27 -20 26L-4 14z" fill="#ffc53d" stroke="#3c5a72" stroke-width="3" stroke-linejoin="round"/><circle cx="8" cy="-10" r="6" fill="#ffe36b" stroke="#3c5a72" stroke-width="2.500"/><circle cx="7" cy="-10" r="2.600" fill="#26321f"/>';
+const fish = '<path d="M-24 0Q-6 -17 16 -2L30 -13V13L16 2Q-6 17 -24 0z" fill="#8fc7e8" stroke="#3c5a72" stroke-width="3" stroke-linejoin="round"/><circle cx="-13" cy="-3" r="2.500" fill="#26321f"/><path d="M-4 -8Q1 0 -4 8M5 -6Q9 0 5 6" fill="none" stroke="#3c5a72" stroke-width="2"/>';
+const zombieHead = '<path d="M-25 -10Q-28 -34 0 -34T25 -10L23 12Q20 33 0 33T-23 12z" fill="#9ccc5a" stroke="#355c1d" stroke-width="3" stroke-linejoin="round"/><path d="M-26 -8Q-32 -36 -4 -37Q24 -40 27 -10L18 -20L12 -12L4 -22L-5 -13L-13 -22L-18 -10z" fill="#4c4a3a" stroke="#2f2e22" stroke-width="2.500" stroke-linejoin="round"/><circle cx="-10" cy="1" r="8" fill="#fff" stroke="#355c1d" stroke-width="2.500"/><circle cx="12" cy="0" r="5.500" fill="#fff" stroke="#355c1d" stroke-width="2.500"/><circle cx="-9" cy="2" r="2.600" fill="#c42835"/><circle cx="12" cy="1" r="2" fill="#c42835"/><path d="M-13 15H14Q14 26 1 26T-13 15z" fill="#4a1f24" stroke="#355c1d" stroke-width="2.500" stroke-linejoin="round"/><path d="M-8 16v5h5v-5zM5 16v4h5v-4z" fill="#fff"/><path d="M14 -13L23 -5M15 -5L21 -13" stroke="#355c1d" stroke-width="2" stroke-linecap="round"/>';
+const soil = '<path d="M-30 24Q-24 10 -10 12Q0 4 12 12Q26 10 30 24z" fill="#8a5a34" stroke="#4a2718" stroke-width="3" stroke-linejoin="round"/>';
+const zombieHand = '<path d="M-10 22Q-9 6 -15 -4L-24 -14Q-22 -21 -16 -17L-9 -9L-13 -28Q-9 -34 -5 -28L-2 -12L1 -32Q6 -37 9 -31L8 -11L15 -25Q21 -28 22 -21L15 -3Q12 8 12 22z" fill="#9ccc5a" stroke="#355c1d" stroke-width="3" stroke-linejoin="round"/>' + soil;
+const spade = '<path d="M0 -36V8" stroke="#4a2718" stroke-width="8"/><path d="M0 -36V8" stroke="#c08561" stroke-width="4"/><path d="M-9 -38H9" stroke="#4a2718" stroke-width="7" stroke-linecap="round"/><path d="M-11 6H11V22Q8 32 0 36Q-8 32 -11 22z" fill="#c9d6e2" stroke="#4a2718" stroke-width="3" stroke-linejoin="round"/>';
+const grave = '<path d="M-26 22V-14Q-26 -34 -6 -34T14 -14V22z" fill="#b9c3cc" stroke="#46505c" stroke-width="3"/><path d="M-6 -24V-2M-14 -16H2" stroke="#6b7682" stroke-width="5" stroke-linecap="round"/><path d="M-26 0Q-20 -2 -21 8T-26 14z" fill="#7bb05a"/>' + at(22, -4, spade, 10, 0.72) + '<path d="M-36 32Q-30 16 -14 19Q-2 10 12 18Q30 15 36 32z" fill="#8a5a34" stroke="#4a2718" stroke-width="3" stroke-linejoin="round"/>';
+const redLamp = '<path d="M-9 -26Q-9 -38 0 -38T9 -26" fill="none" stroke="#4a2718" stroke-width="4"/><path d="M-15 -14L-8 -27H8L15 -14z" fill="#8a4a3a" stroke="#4a2718" stroke-width="3" stroke-linejoin="round"/><path d="M-14 -14H14L11 18H-11z" fill="#ff5470" stroke="#4a2718" stroke-width="3"/><path d="M0 -8Q10 4 5 11Q0 16 -5 11Q-10 4 0 -8z" fill="#ffe36b"/><path d="M-16 18H16V25H-16z" fill="#8a4a3a" stroke="#4a2718" stroke-width="3"/>';
+const handFan = [-66, -44, -22, 0, 22, 44, 66].map((r, i) => at(0, 24, '<path d="M0 0L-10 -50Q0 -60 10 -50z" fill="' + (i % 2 ? '#ff6f86' : '#d83a5a') + '" stroke="#7d1a2c" stroke-width="2.500" stroke-linejoin="round"/><path d="M-8 -44Q0 -52 8 -44" fill="none" stroke="#fff" stroke-width="2.500"/>', r)).join('') + '<circle cy="24" r="6" fill="#ffd45e" stroke="#7d1a2c" stroke-width="2.500"/>';
+const roseBloom = '<path d="M-2 6Q2 22 -4 36M-1 22Q12 12 20 18Q12 30 -1 25" fill="#6fae4a" stroke="#2f5d2c" stroke-width="3"/><circle cy="-10" r="18" fill="#e2434b" stroke="#7d1a2c" stroke-width="3"/><path d="M-9 -12Q0 -24 9 -12Q8 0 0 -1T-3 -12M-17 -6Q-8 8 6 4M17 -10Q18 2 6 5" fill="none" stroke="#7d1a2c" stroke-width="2.500" stroke-linecap="round"/>';
+const chessPawn = '<path d="M-9 -6H9L13 18H-13z" fill="#e0ad74" stroke="#6b3f28" stroke-width="3" stroke-linejoin="round"/><circle cy="-20" r="13" fill="#e9be8a" stroke="#6b3f28" stroke-width="3"/><path d="M-15 -8H15V-1H-15z" fill="#d79a6c" stroke="#6b3f28" stroke-width="3" stroke-linejoin="round"/><path d="M-22 31Q-22 17 -12 17H12Q22 17 22 31z" fill="#d79a6c" stroke="#6b3f28" stroke-width="3" stroke-linejoin="round"/><path d="M8 -29L2 -25L5 -20L-1 -15M-6 -1L-1 4L-5 9L1 17" fill="none" stroke="#6b3f28" stroke-width="2" stroke-linejoin="round"/><path d="M-6 -27Q-4 -30 0 -30" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/><path d="M-30 33Q-24 27 -16 31Q0 27 17 31Q26 28 30 34Q12 38 -8 36Q-24 38 -30 33z" fill="#c42835"/>';
+const stocks = '<path d="M-27 34V-26M27 34V-26" stroke="#4a2718" stroke-width="10"/><path d="M-27 33V-25M27 33V-25" stroke="#a4694a" stroke-width="5"/><path d="M-34 -20H34V8H-34z" fill="#c08561" stroke="#4a2718" stroke-width="3"/><path d="M-34 -6H34" stroke="#4a2718" stroke-width="2.500"/><g fill="#4a2718"><circle cy="-6" r="8"/><circle cx="-19" cy="-6" r="4.500"/><circle cx="19" cy="-6" r="4.500"/></g>';
+const goat = '<path d="M-12 -14Q-30 -20 -26 -36M12 -14Q30 -20 26 -36" fill="none" stroke="#6b3f28" stroke-width="8" stroke-linecap="round"/><path d="M-14 -8L-32 -4L-14 4zM14 -8L32 -4L14 4z" fill="#e9d9c4" stroke="#6b3f28" stroke-width="3" stroke-linejoin="round"/><path d="M-15 -14Q0 -22 15 -14L10 18Q0 28 -10 18z" fill="#fff6e6" stroke="#6b3f28" stroke-width="3"/><path d="M-5 24L0 36L5 24z" fill="#e9d9c4" stroke="#6b3f28" stroke-width="2.500" stroke-linejoin="round"/><circle cx="-7" cy="-3" r="2.800" fill="#26321f"/><circle cx="7" cy="-3" r="2.800" fill="#26321f"/><path d="M-4 14L0 17L4 14" fill="none" stroke="#6b3f28" stroke-width="2.500" stroke-linecap="round"/>';
 const teeth = (y, d) => `<path d="${Array.from({ length: 14 }, (_, i) => `M${108 + i * 19} ${y}l7 ${d}l7 ${-d}z`).join('')}" fill="#fff" stroke="#2f5d2c" stroke-width="1.5"/>`;
 
 const ink = (color, d, width = 3) => `<path d="${d}" fill="${color}" stroke="#4a2718" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -144,6 +158,16 @@ const FRAMES = {
     + flip(at(0, 110, lozenge('#d83a5a')) + at(0, 150, lozenge('#2f8f6b')) + at(0, 190, lozenge('#d83a5a'))) + at(20, 4, fool.mask, -8, 0.95) + at(W - 2, 135, fool.card, 7, 0.95) + at(W - 32, H - 4, fool.balls, 0, 0.95),
   dove: () => border('#4d7fa6', 13) + border('#a9d8f2', 8) + border('#fff', 2, -4) + [110, 370].map((x) => at(x, H, dove.feather, 80, 0.7)).join('')
     + at(2, 190, dove.feather, -14, 0.8) + at(48, -14, dove.perched, 0, 1.05) + at(W - 2, 120, dove.feather, 18) + at(W - 32, H - 4, dove.nest),
+  gull: () => border('#4d7fa6', 13) + border('#dfeef8', 8) + border('#ffc53d', 2, -4) + [110, 370].map((x) => at(x, H, dove.feather, 80, 0.7)).join('')
+    + at(24, 10, gullHead, 0, 1.1) + at(0, 185, dove.feather, -14, 0.8) + at(W - 2, 120, fish, 80) + at(W - 34, H - 8, fish, -12, 0.85),
+  zombie: () => border('#355c1d', 14) + border('#7bb043', 9) + border('#d6f08a', 2, -4) + [110, 370].map((x) => at(x, H - 8, soil, 0, 0.6)).join('')
+    + at(22, 14, zombieHead, -6, 1.1) + at(0, 180, zombieHand, 0, 0.7) + at(W - 26, H - 22, zombieHand, 0, 1.15) + at(W - 2, 115, drops.replaceAll('#c42835', '#7bd13f'), 0, 1.1),
+  digger: () => border('#4a2718', 14) + border('#a4694a', 9) + border('#e9c48f', 2, -4) + [120, 240].map((x) => at(x, H - 8, soil, 0, 0.55)).join('')
+    + at(26, 12, grave, -3, 1.05) + at(W - 2, 125, spade, 14, 1.05) + at(W - 34, H - 14, soil, 0, 1.05),
+  escort: () => border('#7d1a2c', 14) + border('#ff8ba0', 9) + border('#fff', 2, -4) + [110, 370].map((x) => at(x, H, lozenge('#d83a5a'))).join('')
+    + at(26, 14, handFan, -10) + at(W - 2, 122, redLamp, 0, 1.15) + at(W - 28, H - 18, roseBloom, 8, 1.05),
+  pawn: () => border('#6b3f28', 14) + border('#d79a6c', 9) + border('#c4473a', 2, -4) + [110, 370].map((x) => at(x, H, stitch)).join('')
+    + at(18, 12, chessPawn, -6, 1.15) + at(W - 2, 122, goat) + at(W - 38, H - 20, stocks, 0, 0.95),
   goethe: () => border('#3f5f3f', 13) + border('#efe3c4', 8) + border('#c9973a', 2, -4) + flip(at(120, H, goethe.laurel, 0, 0.9)) + at(0, 165, goethe.laurel, -90, 0.8)
     + at(24, 10, goethe.head, -5, 0.95) + at(W - 2, 125, goethe.scroll, 6, 0.95) + at(W - 32, H - 8, goethe.quill, 0, 0.85),
   mayor: () => border('#7d1a2c', 14) + border('#f0b93a', 9) + border('#fff3cf', 2, -4) + [110, 370].map((x) => at(x, H, starSign, 0, 0.9)).join('')
@@ -180,6 +204,9 @@ export const SIGNS = {
   tick: sign('M12 3a9 9 0 1 0 .01 0zM8 12L11 15L16 9'),
   out: sign('M13 4H5V20H13M10 12H21M17 8L21 12L17 16'),
   back: sign('M4 10H15Q20 10 20 15T15 20H9M8 6L4 10L8 14'),
+  germ: sign('M12 6a6 6 0 1 0 .01 0zM12 6V2M12 18V22M6 12H2M18 12H22M7.800 7.800L5 5M16.200 7.800L19 5M7.800 16.200L5 19M16.200 16.200L19 19M10 11V11.100M14 13V13.100'),
+  spade: sign('M15 3L21 9M18 6L10 14M7 11L13 17Q11 22 3 21Q2 13 7 11z'),
+  bed: sign('M3 5V20M3 16H21V20M21 16V13Q21 10 18 10H10V16M6.500 10.500a1.500 1.500 0 1 0 .01 0z'),
   bird: sign('M2 13L7 11Q8 6 13 7Q15 3 19 5L22 7L19 9Q19 16 11 17L4 19L7 15zM8 12Q12 9 15 12M11 17V21M15 16V20'),
   quill: sign('M21 3Q10 4 7 14L3 21M21 3Q21 13 13 15H7M10 12L16 8'),
   sun: sign('M12 8a4 4 0 1 0 .01 0zM12 2V4M12 20V22M2 12H4M20 12H22M5 5L6.500 6.500M17.500 17.500L19 19M19 5L17.500 6.500M6.500 17.500L5 19'),
@@ -210,6 +237,7 @@ const HEADS = {
   seer: eye, witch: at(0, 14, witchHat, -8, 0.95), hunter: at(0, 0, target, 0, 1.8),
   cupid: at(23, 24, [[-88, 40], [-70, 52], [-52, 62], [-34, 62], [-16, 54]].map(([r, l]) => feather(r, l, '#ffb3cd')).join('') + [[-80, 25], [-60, 32], [-40, 34], [-20, 30]].map(([r, l]) => feather(r, l, '#ff8db4')).join('')),
   doctor: at(0, 0, `<circle r="20" fill="#fff" stroke="#1fb9c4" stroke-width="4"/>${cross}`, 0, 1.4),
+  gull: at(3, -2, gullHead, 0, 0.92), zombie: zombieHead, digger: at(0, 1, grave, 0, 0.95), escort: at(0, 6, handFan, 0, 0.72), pawn: at(0, 1, chessPawn, 0, 1.05),
   fool: at(0, 4, fool.mask, 0, 0.62), dove: at(3, 3, dove.perched, 0, 0.88), goethe: at(0, 0, goethe.head, 0, 0.72), mayor: at(0, 13, topHat, -8, 1.2), croc: at(-5, 0, crocHead, 0, 0.68),
   cat: at(-17, -16, catEar, -8, 0.7) + at(17, -16, '<g transform="scale(-1 1)">' + catEar + '</g>', 8, 0.7) + '<ellipse cy="5" rx="27" ry="24" fill="#f7c3c8" stroke="#6b3a35" stroke-width="3"/><g fill="#4fb4f5" stroke="#6b3a35" stroke-width="2"><ellipse cx="-11" cy="1" rx="6" ry="7"/><ellipse cx="11" cy="1" rx="6" ry="7"/></g><path d="M-11 -3V5M11 -3V5" stroke="#26321f" stroke-width="3" stroke-linecap="round"/><path d="M-4 11H4L0 15z" fill="#d8596b"/><path d="M0 15Q-4 21 -8 18M0 15Q4 21 8 18" fill="none" stroke="#6b3a35" stroke-width="2" stroke-linecap="round"/>',
 };

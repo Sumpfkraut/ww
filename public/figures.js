@@ -60,7 +60,11 @@ const splat = `<path d="M-4 -24Q6 -27 10 -18Q20 -22 22 -12Q29 -4 20 2Q24 12 14 1
   <circle cx="-26" cy="-17" r="2.800" fill="#f3f2e8" stroke="#77766a"/><circle cx="26" cy="14" r="3.200" fill="#f3f2e8" stroke="#77766a"/><circle cx="19" cy="-25" r="2.200" fill="#f3f2e8" stroke="#77766a"/>`;
 export const SPLAT = `<svg viewBox="-32 -30 64 68" aria-hidden="true">${splat}</svg>`;
 
-// Fliegt nach rechts. Die Flügel schlagen per CSS.
+// Fliegen nach rechts. Die Flügel schlagen per CSS.
+export const SOARING = `<svg viewBox="-46 -50 92 92" aria-hidden="true"><g stroke="#1c1d22" stroke-width="2.500" stroke-linejoin="round">
+  <g class="flap"><path d="M2 -4Q-4 -34 20 -49Q22 -24 16 -2z" fill="#8d99a5"/><path d="M7 -36Q12 -45 20 -49Q21 -42 20.500 -34z" fill="#1c1d22" stroke-width="1"/></g>
+  <path d="M-42 10L-26 0Q-12 -10 8 -9Q16 -18 26 -11L27 -1Q14 14 -8 10L-28 8L-38 18z" fill="#fbfbf7"/><path d="M27 -10L42 -6Q44 -2 40 1L27 -1z" fill="#f2b632" stroke-width="1.500"/><circle cx="38" cy="-1" r="1.600" fill="#d5382a" stroke="none"/><circle cx="21" cy="-8" r="2.300" fill="#ffd84a" stroke-width="1.200"/>
+  <g class="flap"><path d="M-12 -3Q-26 -32 -8 -49Q8 -26 7 -3z" fill="#b4bfca"/><path d="M-17 -36Q-15 -44 -8 -49Q-3 -43 0 -35z" fill="#1c1d22" stroke-width="1"/></g></g></svg>`;
 export const FLYING = `<svg viewBox="-46 -50 92 92" aria-hidden="true"><g stroke="#1c1d22" stroke-width="2.500" stroke-linejoin="round">
   <path class="flap" d="M2 -4Q0 -36 18 -46Q22 -24 16 -2z" fill="#6f7a86"/>
   <path d="M-42 12L-26 0Q-12 -10 8 -9Q16 -18 26 -11L38 -5L27 -1Q14 14 -8 10L-28 8L-40 20z" fill="#b9c3cc"/><path d="M8 -9Q15 -3 25 0Q16 10 6 8Q12 -1 8 -9z" fill="#4f8f7a" stroke="none"/><path d="M27 -9L38 -5L27 -1z" fill="#e0913a" stroke-width="1.500"/><circle cx="21" cy="-9" r="2.300" fill="#e5532d" stroke-width="1"/>

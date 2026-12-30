@@ -128,6 +128,11 @@
 [data-design="finster"] [data-role="fool"] .frame svg { filter: drop-shadow(0 0 9px #6d2a86); }
 [data-design="finster"] [data-role="cat"] .frame svg { filter: drop-shadow(0 0 9px #a8702c); }
 [data-design="finster"] [data-role="dove"] .frame svg { filter: drop-shadow(0 0 9px #5d7282); }
+[data-design="finster"] [data-role="gull"] .frame svg { filter: drop-shadow(0 0 9px #6f8796); }
+[data-design="finster"] [data-role="zombie"] .frame svg { filter: drop-shadow(0 0 9px #4f8a1c); }
+[data-design="finster"] [data-role="digger"] .frame svg { filter: drop-shadow(0 0 9px #7a4f24); }
+[data-design="finster"] [data-role="escort"] .frame svg { filter: drop-shadow(0 0 9px #a81c33); }
+[data-design="finster"] [data-role="pawn"] .frame svg { filter: drop-shadow(0 0 9px #8f3227); }
 [data-design="finster"] [data-role="goethe"] .frame svg { filter: drop-shadow(0 0 9px #8d835f); }
 [data-design="finster"] .side button { border-width: 1px; border-image-width: 0 4cqw; border-image-outset: 2px 1cqw; }
 [data-design="finster"] .tools button { color: var(--ink); background: rgb(16 14 12 / .95); border-image: none; border-radius: 3px; }
