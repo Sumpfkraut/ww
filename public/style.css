@@ -472,6 +472,7 @@ footer { position: relative; z-index: 6; flex: none; min-height: var(--foot); pa
 #lost { position: fixed; z-index: 20; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px; background: rgb(15 20 55 / .9); color: #fff; text-align: center; }
 
 @media (max-width: 1200px) { .boss #sky > #orb { left: calc(50% - clamp(170px, 34vh, 330px) - clamp(56px, 12vh, 110px)); } }
+@media (min-width: 701px) and (max-height: 500px) { .boss #status { max-width: calc(100% - 300px); } } /* Handy quer: frei von den Knöpfen */
 @media (max-width: 700px) {
   body { overflow: auto; }
   :root { --head: 104px; }
@@ -479,6 +480,12 @@ footer { position: relative; z-index: 6; flex: none; min-height: var(--foot); pa
   #sky > #orb { left: auto; right: 12px; width: 48px; }
   .boss #sky > #orb { left: 8px; }
   #corner { right: 6px; top: 6px; width: 84px; gap: 4px; }
+  /* Beim Erzähler beginnt die Meldung unter den beiden Knöpfen und darf mehrere Zeilen brauchen. */
+  header { height: auto; min-height: var(--head); }
+  .boss { --head: 112px; }
+  .boss header { justify-content: flex-start; padding: 12px 0 6px; }
+  .boss #status { margin: 24px 0 0; }
+  .boss .wolfmark { display: none; }
   #corner button { min-height: 30px; padding: 2px 4px; font-size: 12px; line-height: 1.1; }
   #game { height: auto; min-height: calc(100dvh - var(--head)); }
   footer { position: fixed; left: 0; right: 0; bottom: 0; background: rgb(255 250 240 / .92); }
