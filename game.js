@@ -154,7 +154,7 @@ export class Room {
     this.drags = []; // Ausgeschiedene, die noch jemanden mitreissen dürfen: { key, left }
     this.dragged = new Set(); // wer das schon durfte
     this.dragLog = []; // heute mitgerissen: { from, to, also }
-    this.vote = null; // Abstimmung des Tages: { stage: open | count | done, round, among, votes, last, choice, out, also }
+    this.vote = null; // Abstimmung des Tages: { stage: open | count | shown | done, round, among, votes, last, choice, out, also }
     this.step = -1; // zuletzt geweckte Stelle in WAKE_ORDER
     this.current = null; // Rolle, die gerade über ihren Knopf wach ist
     this.died = []; // in der letzten Nacht gestorben
@@ -242,12 +242,13 @@ export class Room {
         this.openVote(1, null, null);
         return true;
       case 'count': // auszählen, oder doch noch weiter abstimmen lassen
-        if (!this.vote || this.vote.stage === 'done') return false;
+        if (!['open', 'count'].includes(this.vote?.stage)) return false;
         if (this.vote.stage === 'open') this.finishBots();
         this.vote.stage = this.vote.stage === 'open' ? 'count' : 'open';
         this.vote.choice = null;
         return true;
       case 'reveal': return this.vote?.stage === 'count' && this.reveal();
+      case 'execute': return this.vote?.stage === 'shown' && this.execute();
       case 'results': // Stimmen auf den Kacheln für alle aus- oder wieder einblenden
         if (this.vote?.stage !== 'done' || !this.vote.last.size) return false;
         this.vote.hidden = !this.vote.hidden;
@@ -487,8 +488,8 @@ export class Room {
 
   ballots(map) { return [...map].filter(([a, b]) => this.byKey(a)?.alive && this.byKey(b)?.alive); }
 
-  // Der Bürgermeister zählt doppelt, sobald seine Rolle öffentlich ist. Während der Auszählung geht das nicht mehr.
-  canGoPublic(p) { return !this.won && p?.role === 'mayor' && p.alive && !this.isCat(p) && this.mayorKey === null && this.phase === 'day' && this.vote?.stage !== 'count'; }
+  // Der Bürgermeister zählt doppelt, sobald seine Rolle öffentlich ist. Von der Auszählung bis zum Todesurteil geht das nicht.
+  canGoPublic(p) { return !this.won && p?.role === 'mayor' && p.alive && !this.isCat(p) && this.mayorKey === null && this.phase === 'day' && !['count', 'shown'].includes(this.vote?.stage); }
 
   goPublic(p) {
     if (!this.canGoPublic(p)) return false;
@@ -518,7 +519,7 @@ export class Room {
     return this.village.find((p) => p.role === 'pawn' && p.alive) ?? null; // auch die Katze schützt es nicht
   }
 
-  // Erst jetzt erfahren alle das Resultat.
+  // Erst jetzt sehen alle die Stimmen. Das Todesurteil löst der Erzähler danach selbst aus.
   reveal() {
     const v = this.vote, top = this.leaders(), open = this.open(), goat = this.scapegoat();
     if (top.length > 1 && v.round === 1) {
@@ -529,9 +530,16 @@ export class Room {
     if (open.length && !open.includes(v.choice)) return false;
     v.last = v.votes;
     v.lastDouble = this.mayorKey;
+    v.stage = 'shown';
+    v.verdict = { key: goat ? goat.key : open.length ? v.choice : top[0], goat: !!goat };
+    return true;
+  }
+
+  execute() {
+    const v = this.vote;
     v.stage = 'done';
-    v.out = goat ? goat.key : open.length ? v.choice : top[0];
-    v.goat = !!goat;
+    v.out = v.verdict.key;
+    v.goat = v.verdict.goat;
     v.also = this.killAndList(this.byKey(v.out), 'voted');
     return true;
   }
@@ -1039,12 +1047,13 @@ export class Room {
 
   ids(keys) { return keys.map((k) => this.idOf(k)).filter(Boolean); }
 
-  // Stand der Abstimmung. Die Stimmen sieht vor der Bestätigung nur der Erzähler.
+  // Stand der Abstimmung. Die Stimmen sieht vor der Freigabe nur der Erzähler, auch Zuschauer mit voller Sicht nicht.
   poll(boss) {
     const v = this.vote;
     if (!v) return null;
     const poll = { stage: v.stage, round: v.round, among: v.among ? this.ids(v.among) : null, votes: v.last && !v.hidden ? this.votes(v.last) : [], out: this.idOf(v.out), also: this.ids(v.also), double: this.idOf(v.lastDouble ?? null), goat: !!v.goat };
-    if (boss && v.stage !== 'done') {
+    if (boss && v.stage === 'shown') Object.assign(poll, { verdict: this.idOf(v.verdict.key), scapegoat: v.verdict.goat });
+    if (boss && ['open', 'count'].includes(v.stage)) {
       poll.now = this.votes(new Map(this.ballots(v.votes)));
       poll.double = this.idOf(this.mayorKey);
       poll.leaders = v.votes.size ? this.ids(this.leaders()) : [];
@@ -1059,6 +1068,12 @@ export class Room {
 
   // Wen Göthe verzaubert hat, spricht am folgenden Tag in Reimen. Das erfahren am Morgen alle.
   get rhymer() { return this.phase === 'day' && this.night.spell !== this.catKey && this.byKey(this.night.spell)?.alive ? this.idOf(this.night.spell) : null; }
+
+  // Bei wem Göthes Feder steckt. Nachts sehen das nur er selbst und wer alles sieht, tagsüber alle.
+  quill(viewer) {
+    if (this.phase !== 'night') return this.rhymer;
+    return (viewer.role === 'goethe' && !this.isCat(viewer)) || this.omniscient(viewer) ? this.idOf(this.night.spell) : null;
+  }
 
   // Der Mond wird rot, solange die Werwölfe wach sind. Das sehen auch Schlafende.
   // Hat die Katze den letzten Werwolf, wird er nur zum Schein aufgerufen. Damit das niemand merkt, wird der Mond trotzdem rot.
@@ -1104,11 +1119,11 @@ export class Room {
       t: 'room', min: MIN_PLAYERS, max: this.places, ready: this.ready, phase: this.phase, round: this.round, narrator: this.narratorId,
       died: this.ids(this.died),
       dragLog: this.dragLog.map((x) => ({ from: this.idOf(x.from), to: this.idOf(x.to), also: this.ids(x.also) })).filter((x) => x.from && x.to),
-      poll: this.poll(all),
+      poll: this.poll(boss),
       custom: this.phase !== 'lobby' ? this.settings.custom[viewer.role] ?? null : null, // eigene Rolle mit freiem Namen
       design: this.settings.design, sentence: this.settings.sentence,
       won: this.won, mode: this.settings.mode, turned: !!viewer.key && viewer.key === this.turned,
-      rhymer: this.rhymer,
+      rhymer: this.rhymer, quill: this.quill(viewer),
       risen: this.phase === 'day' ? this.ids(this.risen) : [],
       redMoon: this.redMoon,
       catGift: this.idOf(this.catGift), catGiven: this.catGiven && [this.idOf(this.catGiven.from), this.idOf(this.catGiven.to)],
