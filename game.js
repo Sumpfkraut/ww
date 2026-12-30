@@ -7,8 +7,8 @@ export const MAX_WOLVES = 4; // gilt auch für Zombies
 export const MAX_DRAG = 3; // so viele darf eine eigene Rolle höchstens mitreissen oder nachts wählen
 export const CUSTOM = ['custom1', 'custom2']; // vom Erzähler benannt
 // Zeichen für eigene Rollen, das erste ist Standard. Gezeichnet sind sie in public/frames.js.
-export const ICONS = ['star', 'crown', 'key', 'daggers', 'mug', 'purse', 'dice', 'bell', 'hood', 'snake', 'scythe', 'priest', 'carrier', 'jet', 'ghost'];
-export const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor', 'digger', 'escort', 'fool', 'pawn', 'gull', 'dove', 'goethe', 'mayor', 'croc', ...CUSTOM]; // je höchstens einmal verteilt
+export const ICONS = ['star', 'crown', 'key', 'daggers', 'mug', 'purse', 'dice', 'bell', 'hood', 'snake', 'scythe', 'priest', 'ghost'];
+export const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor', 'digger', 'escort', 'fool', 'pawn', 'gull', 'dove', 'goethe', 'mayor', 'croc', 'carrier', ...CUSTOM]; // je höchstens einmal verteilt
 // In dieser Reihenfolge weckt der Erzähler.
 const WAKE_ORDER = ['cupid', 'lovers', 'seer', 'doctor', 'goethe', 'digger', 'escort', ...CUSTOM, 'werewolf', 'zombie', 'witch', 'gull', 'dove'];
 export const BIRDS = ['gull', 'dove']; // spielen gleich, jede mit eigenen Treffern
@@ -21,6 +21,7 @@ const SENTENCES = ['burn', 'hang']; // Verbrennen, Hängen
 const SIDES = ['good', 'evil', 'neutral'];
 const FIXED_SIDES = ['werewolf', 'zombie', 'digger', 'escort', 'pawn', 'doctor', 'fool', 'goethe', 'mayor', 'croc', 'villager']; // Gesinnung nicht wählbar
 
+const JETS = 2; // so viele Ziele hat der Luftschlag des Flugzeugträgers
 const MAX_RULES = 600; // Zeichen für die Regeln einer eigenen Rolle
 
 const defaults = () => ({
@@ -32,9 +33,9 @@ const defaults = () => ({
   seats: MAX_PLAYERS - 1, // so viele Spieler haben Platz, ohne Erzähler
   wolves: 2,
   zombies: 2,
-  on: { seer: true, witch: true, hunter: true, cupid: true, doctor: false, digger: false, escort: false, fool: false, pawn: false, gull: false, dove: false, goethe: false, mayor: false, croc: false, custom1: false, custom2: false, cat: false },
+  on: { seer: true, witch: true, hunter: true, cupid: true, doctor: false, digger: false, escort: false, fool: false, pawn: false, gull: false, dove: false, goethe: false, mayor: false, croc: false, carrier: false, custom1: false, custom2: false, cat: false },
   // Gesinnung: nur das erfährt die Seherin.
-  side: { villager: 'good', werewolf: 'evil', seer: 'good', witch: 'good', hunter: 'good', cupid: 'neutral', doctor: 'good', digger: 'good', escort: 'good', fool: 'good', pawn: 'good', gull: 'evil', dove: 'evil', zombie: 'evil', goethe: 'good', mayor: 'good', croc: 'good', custom1: 'neutral', custom2: 'neutral' },
+  side: { villager: 'good', werewolf: 'evil', seer: 'good', witch: 'good', hunter: 'good', cupid: 'neutral', doctor: 'good', digger: 'good', escort: 'good', fool: 'good', pawn: 'good', gull: 'evil', dove: 'evil', zombie: 'evil', goethe: 'good', mayor: 'good', croc: 'good', carrier: 'neutral', custom1: 'neutral', custom2: 'neutral' },
   // voted / other: wie viele die Rolle mitreissen darf, wenn sie hingerichtet wird bzw. anders stirbt
   // picks: wie viele sie wählen darf, wenn sie nachts erwacht. Was das bewirkt, entscheidet der Erzähler.
   custom: Object.fromEntries(CUSTOM.map((r) => [r, { name: '', rules: '', icon: ICONS[0], wakes: false, picks: 0, voted: 0, other: 0 }])),
@@ -151,9 +152,10 @@ export class Room {
     this.loveTold = false;
     this.healUsed = this.poisonUsed = false;
     this.lastGuard = null;
-    this.drags = []; // Ausgeschiedene, die noch jemanden mitreissen dürfen: { key, left }
+    this.drags = []; // Ausgeschiedene, die noch jemanden mitreissen dürfen: { key, left }, beim Flugzeugträger dazu aims, die gewählten Ziele
     this.dragged = new Set(); // wer das schon durfte
     this.dragLog = []; // heute mitgerissen: { from, to, also }
+    this.strike = null; // heutiger Luftschlag: { from, to: [], also: [] }
     this.vote = null; // Abstimmung des Tages: { stage: open | count | shown | done, round, among, votes, last, choice, out, also }
     this.step = -1; // zuletzt geweckte Stelle in WAKE_ORDER
     this.current = null; // Rolle, die gerade über ihren Knopf wach ist
@@ -188,6 +190,7 @@ export class Room {
     if (msg.do === 'pick') return this.pick(this.get(id), this.get(msg.id));
     if (msg.do === 'heal') return this.heal(this.get(id), this.get(msg.id));
     if (msg.do === 'public') return this.goPublic(this.get(id));
+    if (msg.do === 'launch') return this.launch(this.get(id));
     if (msg.do === 'done') return this.endDrag(this.get(id));
     return id === this.narratorId && this.narrate(id, msg);
   }
@@ -239,7 +242,7 @@ export class Room {
         return true;
       case 'vote': // Abstimmung eröffnen, an jedem Tag nach einer Nacht genau einmal
         if (this.phase !== 'day' || this.round === 0 || this.vote || this.pending) return false;
-        this.openVote(1, null, null);
+        this.openVote(1, null);
         return true;
       case 'count': // auszählen, oder doch noch weiter abstimmen lassen
         if (!['open', 'count'].includes(this.vote?.stage)) return false;
@@ -248,7 +251,11 @@ export class Room {
         this.vote.choice = null;
         return true;
       case 'reveal': return this.vote?.stage === 'count' && this.reveal();
-      case 'execute': return this.vote?.stage === 'shown' && this.execute();
+      case 'execute': return this.vote?.stage === 'shown' && !this.vote.verdict.tie && this.execute();
+      case 'runoff': // Die Stimmen der ersten Runde sind damit bei allen weg.
+        if (this.vote?.stage !== 'shown' || !this.vote.verdict.tie) return false;
+        this.openVote(2, this.vote.verdict.tie);
+        return true;
       case 'results': // Stimmen auf den Kacheln für alle aus- oder wieder einblenden
         if (this.vote?.stage !== 'done' || !this.vote.last.size) return false;
         this.vote.hidden = !this.vote.hidden;
@@ -478,8 +485,8 @@ export class Room {
 
   // ---------- Abstimmung ----------
 
-  openVote(round, among, last) {
-    this.vote = { stage: 'open', round, among, votes: new Map(), last, choice: null, out: null, also: [], hidden: false };
+  openVote(round, among) {
+    this.vote = { stage: 'open', round, among, votes: new Map(), last: null, choice: null, out: null, also: [], hidden: false };
   }
 
   get candidates() {
@@ -519,19 +526,15 @@ export class Room {
     return this.village.find((p) => p.role === 'pawn' && p.alive) ?? null; // auch die Katze schützt es nicht
   }
 
-  // Erst jetzt sehen alle die Stimmen. Das Todesurteil löst der Erzähler danach selbst aus.
+  // Erst jetzt sehen alle die Stimmen. Stichwahl oder Todesurteil löst der Erzähler danach selbst aus.
   reveal() {
     const v = this.vote, top = this.leaders(), open = this.open(), goat = this.scapegoat();
-    if (top.length > 1 && v.round === 1) {
-      this.openVote(2, top, v.votes);
-      this.vote.lastDouble = this.mayorKey; // wessen Stimme in der ersten Runde doppelt zählte
-      return true;
-    }
+    const tie = top.length > 1 && v.round === 1 ? top : null;
     if (open.length && !open.includes(v.choice)) return false;
     v.last = v.votes;
     v.lastDouble = this.mayorKey;
     v.stage = 'shown';
-    v.verdict = { key: goat ? goat.key : open.length ? v.choice : top[0], goat: !!goat };
+    v.verdict = tie ? { tie } : { key: goat ? goat.key : open.length ? v.choice : top[0], goat: !!goat };
     return true;
   }
 
@@ -552,6 +555,7 @@ export class Room {
     this.fates.clear();
     this.botDone.clear();
     this.dragLog = [];
+    this.strike = null;
     this.risen = [];
     this.catGiven = null;
     this.vote = null;
@@ -616,10 +620,10 @@ export class Room {
     if (this.infected.has(p.key)) { this.rise(p, how); return; }
     p.alive = false;
     p.awake = null;
-    const cat = this.isCat(p), left = cat ? 0 : p.role === 'hunter' ? 1 : this.settings.custom[p.role]?.[how] ?? 0;
+    const cat = this.isCat(p), left = cat ? 0 : p.role === 'hunter' ? 1 : p.role === 'carrier' ? JETS : this.settings.custom[p.role]?.[how] ?? 0;
     if (cat && how === 'voted') this.catGift = this.catHeld = p.key; // sitzt noch bei der Person, bis die entschieden hat
     else if (cat) this.catLeave();
-    if (left && !this.dragged.has(p.key)) this.drags.push({ key: p.key, left });
+    if (left && !this.dragged.has(p.key)) this.drags.push({ key: p.key, left, ...(p.role === 'carrier' && { aims: [] }) });
     if (this.lovers.length === 2 && this.lovers.includes(p.key)) {
       this.kill(this.byKey(this.lovers.find((k) => k !== p.key)));
     }
@@ -660,6 +664,24 @@ export class Room {
     return true;
   }
 
+  // ---------- Luftschlag ----------
+
+  // Ziele, die noch leben, und wie viele es sein müssen
+  aimsOf(p) { return this.drags.find((x) => x.key === p.key)?.aims?.filter((k) => this.byKey(k)?.alive) ?? []; }
+  get targets() { return Math.min(JETS, this.village.filter((p) => p.alive).length); }
+
+  // Beide Ziele sterben gleichzeitig, sobald der Flugzeugträger den Angriff auslöst.
+  launch(p) {
+    if (this.duty(p) !== 'strike') return false;
+    const to = this.aimsOf(p), before = this.village.filter((x) => x.alive);
+    if (!to.length || to.length < this.targets) return false;
+    this.dragged.add(p.key);
+    this.drags = this.drags.filter((x) => x.key !== p.key);
+    for (const key of to) this.kill(this.byKey(key));
+    this.strike = { from: p.key, to, also: before.filter((x) => !x.alive && !to.includes(x.key)).map((x) => x.key) };
+    return true;
+  }
+
   // ---------- Sieg ----------
 
   living() { return this.village.filter((p) => p.alive).map((p) => p.key + (p.role === 'zombie' ? 'z' : '')).join(); }
@@ -689,7 +711,9 @@ export class Room {
   // Verbrauchsgegenstände einer Rolle: noch da oder schon weg.
   itemsOf(p) {
     if (p.role === 'witch') return { heal: !this.healUsed, poison: !this.poisonUsed };
-    if (p.role === 'hunter') return { shot: !this.dragged.has(p.key) && (p.alive || this.drags.some((x) => x.key === p.key)) };
+    const armed = !this.dragged.has(p.key) && (p.alive || this.drags.some((x) => x.key === p.key));
+    if (p.role === 'hunter') return { shot: armed };
+    if (p.role === 'carrier') return { jet1: armed, jet2: armed };
     if (p.role === 'cupid') return { arrow: !this.loveTold && (this.round === 0 || (this.round === 1 && this.phase === 'night')) };
     return null;
   }
@@ -790,7 +814,8 @@ export class Room {
     if (this.isCat(p)) return null;
     if (p.id === this.narratorId) return this.open().length ? 'banish' : null;
     if (this.phase === 'day') {
-      if (this.drags.some((x) => x.key === p.key)) return 'drag';
+      const mine = this.drags.find((x) => x.key === p.key);
+      if (mine) return mine.aims ? 'strike' : 'drag';
       return p.alive && this.vote?.stage === 'open' ? 'vote' : null;
     }
     if (this.phase !== 'night' || !p.alive || p.awake !== 'role') return null;
@@ -818,6 +843,7 @@ export class Room {
       case 'custom': return t !== p && (this.picksOf(p) === 1 || this.marksOf(p).includes(t.key) || this.marksOf(p).length < this.picksOf(p));
       case 'gull': case 'dove': return t !== p && this.night.drops[duty] === null && !this.hits[duty].has(t.key);
       case 'drag': case 'cat': return true;
+      case 'strike': return this.aimsOf(p).includes(t.key) || this.aimsOf(p).length < this.targets;
       case 'vote': return t !== p && this.candidates.includes(t);
       case 'banish': return this.open().includes(t.key);
     }
@@ -861,6 +887,11 @@ export class Room {
         this.catGift = null;
         this.catGiven = { from: p.key, to: t.key };
         break;
+      case 'strike': {
+        const aims = this.aimsOf(p);
+        this.drags.find((x) => x.key === p.key).aims = aims.includes(t.key) ? aims.filter((k) => k !== t.key) : [...aims, t.key];
+        break;
+      }
       case 'drag': {
         this.dragged.add(p.key);
         const mine = this.drags.find((x) => x.key === p.key);
@@ -896,7 +927,7 @@ export class Room {
         return wish ? (wish.length ? !wish.includes(n.votes.get(p.key)) : n.votes.has(p.key)) : !n.votes.has(p.key);
       }
       case 'witch': case 'custom': case 'escort': return !this.botDone.has(p.key);
-      case 'drag': case 'cat': return true;
+      case 'drag': case 'cat': case 'strike': return true;
       case 'vote': return !this.vote.votes.has(p.key);
       case 'seer': return n.seen === null;
       case 'doctor': return n.guard === null;
@@ -919,7 +950,7 @@ export class Room {
   botTargets(p, duty) {
     const all = this.village.filter((t) => this.canPick(p, duty, t) && !(duty === 'cupid' && this.lovers.includes(t.key)));
     const friend = (t) => t === p || (['werewolf', 'zombie'].includes(p.role) && t.role === p.role) || (this.loveTold && this.lovers.includes(p.key) && this.lovers.includes(t.key));
-    const others = ['werewolf', 'witch', 'vote', 'drag'].includes(duty) ? all.filter((t) => !friend(t)) : [];
+    const others = ['werewolf', 'witch', 'vote', 'drag', 'strike'].includes(duty) ? all.filter((t) => !friend(t)) : [];
     return others.length ? others : all;
   }
 
@@ -947,6 +978,11 @@ export class Room {
       return true;
     }
     if ((duty === 'cat' || (duty === 'drag' && p.role !== 'hunter')) && chance(0.3)) return this.endDrag(p);
+    if (duty === 'strike') {
+      if (chance(0.15)) return this.endDrag(p);
+      while (this.aimsOf(p).length < this.targets) this.pick(p, any(this.botTargets(p, duty).filter((t) => !this.aimsOf(p).includes(t.key))));
+      return this.launch(p);
+    }
     if (duty === 'vote' && this.canGoPublic(p) && !this.botDone.has(p.key)) {
       this.botDone.add(p.key);
       if (chance(0.4)) return this.goPublic(p);
@@ -1002,7 +1038,8 @@ export class Room {
       task.left = this.drags.find((x) => x.key === p.key).left;
       task.mayStop = p.role !== 'hunter';
     }
-    if (duty === 'cat') task.mayStop = true;
+    if (duty === 'strike') { task.picked = this.aimsOf(p); task.need = this.targets; }
+    if (['cat', 'strike'].includes(duty)) task.mayStop = true;
     if (duty === 'seer') task.seen = this.seen();
     if (duty === 'doctor') task.picked = [n.guard];
     if (duty === 'goethe') task.picked = [n.spell];
@@ -1036,7 +1073,7 @@ export class Room {
       guard: this.idOf(n.guard), heal: !!this.healed(), poison: this.idOf(n.poison), spell: this.idOf(n.spell),
       marks: [...n.marks].map(([from, to]) => [this.idOf(from), this.ids(to)]).filter(([from, to]) => from && to.length), // bleibt bis zur nächsten Nacht
       lovers: this.ids(this.lovers), steps: this.phase === 'night' ? this.steps() : [], next: this.nextStep(), current: this.current,
-      win: this.winner(), drags: this.ids(this.drags.map((x) => x.key)), canDusk: this.canDusk, doomed: this.doomed().map((p) => p.id),
+      win: this.winner(), drags: this.ids(this.drags.map((x) => x.key)), aims: this.ids(this.drags.flatMap((x) => x.aims ?? [])), canDusk: this.canDusk, doomed: this.doomed().map((p) => p.id),
       thinking: this.busyBots().map((p) => p.id),
       bitten: this.bitten()?.id ?? null, turned: this.idOf(this.turned),
       visit: this.idOf(n.visit), dug: this.idOf(n.dug), infects: this.votes(n.infects), catching: this.catching().filter((p) => p !== this.bitten()).map((p) => p.id), infected: this.ids([...this.infected]),
@@ -1052,7 +1089,8 @@ export class Room {
     const v = this.vote;
     if (!v) return null;
     const poll = { stage: v.stage, round: v.round, among: v.among ? this.ids(v.among) : null, votes: v.last && !v.hidden ? this.votes(v.last) : [], out: this.idOf(v.out), also: this.ids(v.also), double: this.idOf(v.lastDouble ?? null), goat: !!v.goat };
-    if (boss && v.stage === 'shown') Object.assign(poll, { verdict: this.idOf(v.verdict.key), scapegoat: v.verdict.goat });
+    if (v.stage === 'shown' && v.verdict.tie) poll.tie = this.ids(v.verdict.tie);
+    else if (boss && v.stage === 'shown') Object.assign(poll, { verdict: this.idOf(v.verdict.key), scapegoat: v.verdict.goat });
     if (boss && ['open', 'count'].includes(v.stage)) {
       poll.now = this.votes(new Map(this.ballots(v.votes)));
       poll.double = this.idOf(this.mayorKey);
@@ -1119,6 +1157,7 @@ export class Room {
       t: 'room', min: MIN_PLAYERS, max: this.places, ready: this.ready, phase: this.phase, round: this.round, narrator: this.narratorId,
       died: this.ids(this.died),
       dragLog: this.dragLog.map((x) => ({ from: this.idOf(x.from), to: this.idOf(x.to), also: this.ids(x.also) })).filter((x) => x.from && x.to),
+      strike: this.strike && { from: this.idOf(this.strike.from), to: this.ids(this.strike.to), also: this.ids(this.strike.also) },
       poll: this.poll(boss),
       custom: this.phase !== 'lobby' ? this.settings.custom[viewer.role] ?? null : null, // eigene Rolle mit freiem Namen
       design: this.settings.design, sentence: this.settings.sentence,
