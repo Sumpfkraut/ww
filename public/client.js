@@ -13,14 +13,14 @@ const ROLE_HELP = {
   cupid: 'In der ersten Nacht verkuppelst du zwei Personen. Stirbt eine davon, stirbt auch die andere.',
   custom1: 'Deine Aufgabe erklärt dir der Erzähler.',
   custom2: 'Deine Aufgabe erklärt dir der Erzähler.',
-  fool: 'Du gewinnst allein, wenn dich das Dorf in der ersten Abstimmung verbannt. Danach zählst du als gewöhnlicher Dorfbewohner.',
+  fool: 'Du gewinnst allein, wenn dich das Dorf nach der ersten Abstimmung hinrichtet. Danach zählst du als gewöhnlicher Dorfbewohner.',
   goethe: 'Jede Nacht verzauberst du eine Person. Sie soll am folgenden Tag in Reimen sprechen.',
   dove: 'Jede Nacht bekackst du eine Person. Sind alle anderen Lebenden getroffen, gewinnst du allein. Sonst zählst du als gewöhnlicher Dorfbewohner.',
   doctor: 'Jede Nacht schützt du eine Person vor den Werwölfen, aber nie zweimal nacheinander dieselbe.',
   mayor: 'Du bist ein gewöhnlicher Dorfbewohner, bis du tagsüber deine Rolle öffentlich machst. Danach zählt deine Stimme doppelt.',
   croc: 'Du bist ein gewöhnlicher Dorfbewohner. Fressen dich die Werwölfe, stirbt einer von ihnen, und du wirst selbst zum Werwolf.',
 };
-const CAT_HELP = 'Bis zum nächsten Morgen kannst du nichts tun: nicht abstimmen, keine Fähigkeit einsetzen und nicht sprechen. Versuchst du es, miaut die Katze. Danach zieht sie weiter, und du hast deine Rolle wieder. Wirst du verbannt, darfst du sie jemandem übergeben oder mitnehmen.';
+const CAT_HELP = 'Bis zum nächsten Morgen kannst du nichts tun: nicht abstimmen, keine Fähigkeit einsetzen und nicht sprechen. Versuchst du es, miaut die Katze. Danach zieht sie weiter, und du hast deine Rolle wieder. Wirst du hingerichtet, darfst du sie jemandem übergeben oder mitnehmen.';
 // Erklärungen für die Rollenübersicht
 const GUIDE = {
   villager: 'Hat nachts nichts zu tun. Findet tagsüber heraus, wer die Werwölfe sind, und stimmt mit ab.',
@@ -30,23 +30,23 @@ const GUIDE = {
   hunter: 'Reisst beim Ausscheiden noch eine Person mit.',
   cupid: 'Verkuppelt in der ersten Nacht zwei Personen. Stirbt eine davon, stirbt auch die andere.',
   doctor: 'Schützt jede Nacht eine Person vor den Werwölfen, aber nie zweimal nacheinander dieselbe.',
-  fool: 'Gewinnt allein, wenn ihn das Dorf in der ersten Abstimmung verbannt. Danach zählt er als gewöhnlicher Dorfbewohner.',
+  fool: 'Gewinnt allein, wenn ihn das Dorf nach der ersten Abstimmung hinrichtet. Danach zählt er als gewöhnlicher Dorfbewohner.',
   dove: 'Bekackt jede Nacht eine Person. Sind alle anderen Lebenden getroffen, gewinnt sie allein.',
   goethe: 'Verzaubert jede Nacht eine Person, die am folgenden Tag in Reimen sprechen soll.',
   mayor: 'Ist ein gewöhnlicher Dorfbewohner, bis er tagsüber seine Rolle öffentlich macht. Danach zählt seine Stimme doppelt.',
   croc: 'Ist ein gewöhnlicher Dorfbewohner. Fressen ihn die Werwölfe, stirbt zufällig einer von ihnen, und das Krokodil wird selbst zum Werwolf.',
-  cat: 'Gehört niemandem. Ab dem ersten Morgen sitzt sie jeden Tag bei jemand anderem. Wer sie hat, kann bis zum nächsten Morgen weder abstimmen noch sprechen noch eine Fähigkeit einsetzen. Stirbt die Person oder wird sie verbannt, wirkt ihre Fähigkeit nicht: Sie scheidet allein aus, und die Katze mit ihr. Nur wer verbannt wird, darf die Katze als letzte Handlung jemandem übergeben. Nur wer mit ihr verliebt ist, stirbt trotzdem mit. Arzt und Heiltrank können sie retten.',
+  cat: 'Gehört niemandem. Ab dem ersten Morgen sitzt sie jeden Tag bei jemand anderem. Wer sie hat, kann bis zum nächsten Morgen weder abstimmen noch sprechen noch eine Fähigkeit einsetzen. Stirbt die Person oder wird sie hingerichtet, wirkt ihre Fähigkeit nicht: Sie scheidet allein aus, und die Katze mit ihr. Nur wer hingerichtet wird, darf die Katze als letzte Handlung jemandem übergeben. Nur wer mit ihr verliebt ist, stirbt trotzdem mit. Arzt und Heiltrank können sie retten.',
 };
 const SIDES = { good: 'Gut', evil: 'Böse', neutral: 'Neutral' };
 const CUSTOM = ['custom1', 'custom2'];
 const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor', 'fool', 'dove', 'goethe', 'mayor', 'croc', ...CUSTOM];
 // Eigene Rollen haben einen Namen vom Erzähler. Spieler kennen bis zum Aufdecken nur den der eigenen Rolle.
 const roleName = (role) => (CUSTOM.includes(role) ? room?.settings?.custom[role].name || room?.customNames?.[role] || room?.custom?.name : ROLE_NAMES[role]);
-const PICK = { werewolf: 'Opfer', seer: 'Prüfen', witch: 'Vergiften', doctor: 'Schützen', cupid: 'Verlieben', dove: 'Bekacken', goethe: 'Verzaubern', custom: 'Auswählen', cat: 'Katze geben', drag: 'Mitreissen', vote: 'Verbannen', banish: 'Verbannen' };
+const PICK = { werewolf: 'Opfer', seer: 'Prüfen', witch: 'Vergiften', doctor: 'Schützen', cupid: 'Verlieben', dove: 'Bekacken', goethe: 'Verzaubern', custom: 'Auswählen', cat: 'Katze geben', drag: 'Mitreissen', vote: 'Hinrichten', banish: 'Hinrichten' };
 // Zeichen auf den Auswahlknöpfen. Tränke und Zielscheibe sind dieselben Bilder wie am Rahmen.
 const PICK_ICON = { werewolf: 'claw', seer: 'eye', witch: 'poison', doctor: 'shield', cupid: 'heart', dove: 'bird', goethe: 'quill', custom: 'tick', cat: 'paw', drag: 'shot', vote: 'gavel', banish: 'gavel' };
 const WON = {
-  fool: ['Der Narr gewinnt', 'Das Dorf hat ihn in der ersten Abstimmung verbannt.'],
+  fool: ['Der Narr gewinnt', 'Das Dorf hat ihn nach der ersten Abstimmung hingerichtet.'],
   dove: ['Die Taube gewinnt', 'Sie hat alle Verbliebenen getroffen.'],
   village: ['Das Dorf gewinnt', 'Alle Werwölfe sind ausgeschieden.'],
   wolves: ['Die Werwölfe gewinnen', 'Das Dorf kann sie nicht mehr überstimmen.'],
@@ -461,7 +461,7 @@ function updateRoom(msg) {
 // Was seit dem letzten Stand geschah. Wodurch jemand gestorben ist, erfährt niemand.
 function sceneOf(old, now, morning, banished) {
   if (!old) return null;
-  if (old.alive && !now.alive) return banished ? 'judge' : 'skull';
+  if (old.alive && !now.alive) return banished ? room.sentence : 'skull';
   if (morning) return now.alive ? { healed: 'heal', guarded: 'ward' }[now.fate] : null;
   return now.aura && now.aura !== old.aura ? now.aura : null;
 }
@@ -470,12 +470,14 @@ function sceneOf(old, now, morning, banished) {
 const JAWS = { 0: 0, 20: 15, 50: 23 };
 const setJaws = (seat, to) => seat.jaws.style.setProperty('--b', to);
 
+const EMBERS = Array.from({ length: 16 }, (_, i) => `<b style="left:${4 + ((i * 41) % 92)}%;animation-delay:${0.3 + (i % 8) * 0.2}s"></b>`).join('');
 function burst(seat, kind) {
   const el = make('div', 'burst', seat.fx), art = fxArt(room.design);
   el.dataset.kind = kind;
   if (kind === 'heal') el.innerHTML = Array.from({ length: 12 }, (_, i) => `<b style="left:${6 + ((i * 37) % 88)}%;animation-delay:${(i % 6) * 0.13}s"></b>`).join('');
   else if (art[kind] && kind !== 'love') el.innerHTML = art[kind];
-  setTimeout(() => el.remove(), 2400);
+  if (kind === 'burn') el.innerHTML += EMBERS;
+  setTimeout(() => el.remove(), kind === 'burn' || kind === 'hang' ? 3400 : 2400);
 }
 const playScene = (id, kind) => { if (seats.has(id)) burst(seats.get(id), kind); };
 
@@ -689,9 +691,9 @@ function meow() {
 function dayText({ round, died, poll, dragLog, rhymer, cat, catLeft, catGift, catGiven }, names) {
   const parts = [];
   if (poll?.stage === 'count') parts.push('Die Stimmen werden ausgezählt');
-  else if (poll?.stage === 'open') parts.push(poll.round === 2 ? `Stichwahl zwischen ${names(poll.among)}` : 'Wer soll das Dorf verlassen? Stimmt ab');
+  else if (poll?.stage === 'open') parts.push(poll.round === 2 ? `Stichwahl zwischen ${names(poll.among)}` : 'Wer soll hingerichtet werden? Stimmt ab');
   else if (poll) {
-    parts.push(`${names([poll.out])} wird aus dem Dorf verbannt`);
+    parts.push(`${names([poll.out])} wird hingerichtet`);
     if (poll.also.length) parts.push(`${names(poll.also)} stirbt ebenfalls`);
   } else parts.push(died.length ? `${names(died)} ${died.length > 1 ? 'haben' : 'hat'} die Nacht nicht überlebt` : 'Alle haben die Nacht überlebt');
   if (rhymer && !poll) parts.push(`${names([rhymer])} ist verzaubert und spricht in Reimen`);
@@ -726,9 +728,9 @@ function showTask(msg, isNarrator, me) {
       goethe: () => (task.picked.length ? `${nameOf(task.picked[0])} spricht morgen in Reimen.` : 'Wen möchtest du verzaubern?'),
       custom: () => (task.picked.length ? `Gewählt${task.max > 1 ? ` (${task.picked.length} von ${task.max})` : ''}: ${task.picked.map(nameOf).join(', ')}. Du kannst das noch ändern.` : `Du kannst ${people(task.max)} auswählen, musst aber nicht.`),
       drag: () => (task.left > 1 ? `Du scheidest aus. Du kannst noch ${task.left} Personen mitreissen.` : 'Du scheidest aus. Wen reisst du mit?'),
-      cat: () => 'Du bist verbannt. Wem übergibst du die Katze? Du darfst sie auch mitnehmen, dann ist sie aus dem Spiel.',
-      vote: () => (task.picked.length ? `Deine Stimme: ${nameOf(task.picked[0])}. Du kannst sie noch ändern.` : 'Wer soll verbannt werden? Deine Stimme sieht vorerst nur der Erzähler.'),
-      banish: () => (poll.leaders.length ? 'Wieder Gleichstand. ' : 'Niemand hat abgestimmt. ') + (poll.choice ? `Du verbannst ${nameOf(poll.choice)}.` : 'Bestimme, wer verbannt wird.'),
+      cat: () => 'Du wirst hingerichtet. Wem übergibst du die Katze? Du darfst sie auch mitnehmen, dann ist sie aus dem Spiel.',
+      vote: () => (task.picked.length ? `Deine Stimme: ${nameOf(task.picked[0])}. Du kannst sie noch ändern.` : 'Wer soll hingerichtet werden? Deine Stimme sieht vorerst nur der Erzähler.'),
+      banish: () => (poll.leaders.length ? 'Wieder Gleichstand. ' : 'Niemand hat abgestimmt. ') + (poll.choice ? `Hingerichtet wird ${nameOf(poll.choice)}.` : 'Bestimme, wer hingerichtet wird.'),
     }[task.duty]();
   } else if (me?.alive && msg.cat === myId) {
     text = 'Die Katze sitzt bei dir. Bis zum nächsten Morgen kannst du nichts tun.';
@@ -746,7 +748,7 @@ function showTask(msg, isNarrator, me) {
     const n = tally(poll, poll.now.filter(([, to]) => to === poll.leaders[0]));
     text = poll.leaders.length > 1
       ? `Gleichstand mit je ${n === 1 ? '1 Stimme' : `${n} Stimmen`}: ${poll.leaders.map(nameOf).join(', ')}`
-      : `Verbannt wird ${nameOf(poll.leaders[0])} mit ${n === 1 ? '1 Stimme' : `${n} Stimmen`}. Das siehst erst du.`;
+      : `Hingerichtet wird ${nameOf(poll.leaders[0])} mit ${n === 1 ? '1 Stimme' : `${n} Stimmen`}. Das siehst erst du.`;
   } else if (isNarrator && msg.phase === 'day' && !poll && report.marks.length) {
     text = `Auswahl der Nacht: ${report.marks.map(marked).join('. ')}`;
   } else if (isNarrator && msg.phase === 'night') {
@@ -911,7 +913,7 @@ function addRole(role, box) {
   setRows.set(role, { art, field, side, iconBtn, nameField, rulesBtn, sub,
     wakes: option('Erwacht nachts', wakes, 'wakes', (el) => el.checked),
     picks: option('Wählt nachts höchstens', number(), 'picks', (el) => Number(el.value)),
-    voted: option('Reisst mit, wenn verbannt', number(), 'voted', (el) => Number(el.value)),
+    voted: option('Reisst mit, wenn hingerichtet', number(), 'voted', (el) => Number(el.value)),
     other: option('Reisst mit bei anderem Tod', number(), 'other', (el) => Number(el.value)) });
 }
 
@@ -949,6 +951,7 @@ for (const n of [10, 9, 8, 7, 6]) $('setSeats').add(new Option(n, n));
 $('setSeats').onchange = () => act('config', { seats: Number($('setSeats').value) });
 $('setDesign').onchange = () => act('config', { design: $('setDesign').value });
 $('setWatch').onchange = () => act('config', { watch: $('setWatch').value });
+$('setSentence').onchange = () => act('config', { sentence: $('setSentence').value });
 $('setReveal').onchange = () => act('config', { reveal: $('setReveal').checked });
 
 function drawSettings({ settings: s, players, ready, dealt }) {
@@ -961,6 +964,7 @@ function drawSettings({ settings: s, players, ready, dealt }) {
   $('setDesign').value = s.design;
   $('setReveal').checked = s.reveal;
   $('setWatch').value = s.watch;
+  $('setSentence').value = s.sentence;
   drawPresets(s);
   const village = players.length - 1;
   const chosen = s.wolves + SPECIALS.filter((r) => s.on[r]).length;
@@ -1084,7 +1088,7 @@ function drawGuide() {
     const el = make('section'), c = custom[role];
     make('div', 'roleart', el).innerHTML = roleArt(role, room.design, c?.icon);
     make('h3', '', el).textContent = (c?.name || ROLE_NAMES[role]) + (role === 'werewolf' && wolves > 1 ? ` (${wolves})` : '');
-    const drag = c && [c.wakes && c.picks && `Wählt nachts ${people(c.picks)} aus.`, c.voted && `Reisst ${people(c.voted)} mit, wenn verbannt.`, c.other && `Reisst bei anderem Tod ${people(c.other)} mit.`];
+    const drag = c && [c.wakes && c.picks && `Wählt nachts ${people(c.picks)} aus.`, c.voted && `Reisst ${people(c.voted)} mit, wenn hingerichtet.`, c.other && `Reisst bei anderem Tod ${people(c.other)} mit.`];
     make('p', '', el).textContent = c ? [c.rules || 'Die Regeln erklärt der Erzähler.', ...drag].filter(Boolean).join('\n') : GUIDE[role];
     return el;
   }));
@@ -1255,7 +1259,7 @@ function showRole(before = 'Du bist') {
   if (isCat(myId) && !room.won) { showCat(); return; }
   const { role } = player(myId);
   const { wakes, picks, voted = 0, other = 0, rules } = room.custom ?? {};
-  const drag = [wakes && picks && `Nachts darfst du ${people(picks)} auswählen.`, voted && `Wirst du verbannt, darfst du ${people(voted)} mitreissen.`, other && `Stirbst du anders, darfst du ${people(other)} mitreissen.`].filter(Boolean);
+  const drag = [wakes && picks && `Nachts darfst du ${people(picks)} auswählen.`, voted && `Wirst du hingerichtet, darfst du ${people(voted)} mitreissen.`, other && `Stirbst du anders, darfst du ${people(other)} mitreissen.`].filter(Boolean);
   showCard('role', before, roleName(role), [rules || ROLE_HELP[role], ...drag].join(rules ? '\n' : ' '), role);
 }
 

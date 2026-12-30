@@ -181,13 +181,23 @@ button:disabled { opacity: .5; cursor: default; }
 .burst[data-kind="love"] { box-shadow: inset 0 0 9cqw 2cqw #ff4fa0; animation-duration: 1.3s; }
 .burst[data-kind="ward"] > :is(img, svg) { animation-name: block; }
 .burst b { position: absolute; bottom: -8cqw; width: 5cqw; height: 5cqw; background: #fff6d2; clip-path: polygon(35% 0, 65% 0, 65% 35%, 100% 35%, 100% 65%, 65% 65%, 65% 100%, 35% 100%, 35% 65%, 0 65%, 0 35%, 35% 35%); opacity: 0; animation: spark 1.5s ease-out both; }
-/* Das Urteil: Der Hammer schlägt zweimal auf den Klotz. Gedreht wird um das Ende des Stiels. */
-.burst[data-kind="judge"] { background: radial-gradient(ellipse, rgb(60 30 8 / .55), rgb(0 0 0 / .85)); }
-.burst[data-kind="judge"] > :is(img, svg) { position: absolute; animation: none; }
-.burst[data-kind="judge"] > :first-child { left: 26cqw; bottom: 11cqw; width: 26cqw; animation: thud 2.4s both; }
-.burst[data-kind="judge"] > :last-child { left: 32cqw; bottom: 18.5cqw; width: 42cqw; transform-origin: 96% 50%; animation: gavel 2.4s both; }
-@keyframes gavel { 0% { transform: rotate(18deg); } 16% { transform: rotate(40deg); animation-timing-function: cubic-bezier(.7, 0, 1, .6); } 25% { transform: none; } 38% { transform: rotate(32deg); animation-timing-function: cubic-bezier(.7, 0, 1, .6); } 47%, 100% { transform: none; } }
-@keyframes thud { 0%, 24%, 31%, 46%, 54%, 100% { transform: none; } 26%, 48% { transform: translateY(1.2cqw) scale(1.05, .9); } }
+/* Das Todesurteil, je nach Einstellung: Flammen schlagen hoch oder ein Strick fällt von oben und pendelt aus. */
+.burst:is([data-kind="burn"], [data-kind="hang"]) { display: block; animation-duration: 3.4s; }
+.burst[data-kind="burn"] { background: linear-gradient(to top, rgb(255 110 20 / .75), rgb(120 20 5 / .7) 55%, rgb(20 4 2 / .8)); }
+.burst[data-kind="hang"] { background: radial-gradient(ellipse, rgb(30 26 22 / .7), rgb(0 0 0 / .92)); }
+.burst[data-kind="burn"] > :is(img, svg) { position: absolute; bottom: -2cqw; left: calc(var(--x) * 1cqw); width: auto; height: calc(var(--h) * 1cqw); transform-origin: 50% 100%; animation: blaze 3.4s ease-out both, lick .42s calc(var(--x) * -.03s) ease-in-out infinite alternate; }
+.burst[data-kind="burn"] > :nth-child(1) { --x: -7; --h: 46; }
+.burst[data-kind="burn"] > :nth-child(2) { --x: 9; --h: 54; }
+.burst[data-kind="burn"] > :nth-child(3) { --x: 26; --h: 42; }
+.burst[data-kind="burn"] > :nth-child(4) { --x: 38; --h: 57; }
+.burst[data-kind="burn"] > :nth-child(5) { --x: 56; --h: 44; }
+.burst[data-kind="burn"] > :nth-child(6) { --x: 68; --h: 55; }
+.burst[data-kind="burn"] > :nth-child(7) { --x: 84; --h: 45; }
+.burst[data-kind="burn"] b { width: 1.5cqw; height: 1.5cqw; background: #ffd27a; clip-path: circle(); }
+.burst[data-kind="hang"] > :is(img, svg) { position: absolute; left: 41.75cqw; top: -20cqw; width: 16.5cqw; transform-origin: 50% 0; animation: drop 3.4s both; }
+@keyframes blaze { 0% { translate: 0 105%; } 22%, 72% { translate: 0; } 100% { translate: 0 70%; } }
+@keyframes lick { from { transform: skewX(-4deg) scaleY(.92); } to { transform: skewX(5deg) scaleY(1.07); } }
+@keyframes drop { 0% { transform: translateY(-105%) rotate(5deg); animation-timing-function: ease-in; } 16% { transform: translateY(3%) rotate(5deg); } 22% { transform: translateY(-3%) rotate(8deg); } 28% { transform: rotate(9deg); } 44% { transform: rotate(-7deg); } 60% { transform: rotate(5deg); } 76% { transform: rotate(-3deg); } 90%, 100% { transform: rotate(1deg); } }
 @keyframes burst { 0% { opacity: 0; } 12%, 65% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes soar { from { transform: translateY(10cqw) scale(.55); } 35% { transform: none; } to { transform: translateY(-5cqw) scale(1.12); } }
 @keyframes block { from { transform: scale(.3); } 14% { transform: scale(1.25); } 24%, 70% { transform: none; } to { transform: scale(.8); } }

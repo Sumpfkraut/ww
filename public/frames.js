@@ -196,19 +196,23 @@ const LIGHT_FX = {
   skull: svg('-30 -32 60 64', '<path d="M0 -28Q25 -28 25 -4Q25 8 15 13V26H-15V13Q-25 8 -25 -4Q-25 -28 0 -28z" fill="#fff" stroke="#2f2a49" stroke-width="3"/><g fill="#2f2a49"><circle cx="-10" cy="-3" r="6.500"/><circle cx="10" cy="-3" r="6.500"/><path d="M0 4l4 8h-8z"/></g><path d="M-6 17V26M0 17V26M6 17V26" stroke="#2f2a49" stroke-width="2.500"/>'),
   poison: svg('-34 -30 68 60', '<g fill="#7bd13f" stroke="#2c6b17" stroke-width="2.500"><circle cx="-14" cy="6" r="15"/><circle cx="13" cy="9" r="13"/><circle cx="2" cy="-10" r="14"/><circle cx="24" cy="-14" r="6"/><circle cx="-24" cy="-16" r="5"/></g><g fill="#fff" fill-opacity=".8"><circle cx="-19" cy="0" r="3.500"/><circle cx="-3" cy="-15" r="3.500"/><circle cx="9" cy="4" r="3"/></g>'),
 };
-LIGHT_FX.judge = svg('0 0 180 88', '<path d="M4 30V56Q4 84 90 84T176 56V30z" fill="#a4694a" stroke="#4a2718" stroke-width="5"/><ellipse cx="90" cy="30" rx="86" ry="26" fill="#d79a6c" stroke="#4a2718" stroke-width="5"/><path d="M6 50Q30 70 90 70T174 50" fill="none" stroke="#ffd45e" stroke-width="7"/>')
-  + svg('0 0 200 124', '<rect x="60" y="54" width="136" height="16" rx="8" fill="#c08561" stroke="#4a2718" stroke-width="5"/><rect x="8" y="22" width="56" height="80" fill="#a4694a" stroke="#4a2718" stroke-width="5"/><rect x="3" y="4" width="66" height="24" rx="7" fill="#ffd45e" stroke="#4a2718" stroke-width="5"/><rect x="3" y="96" width="66" height="24" rx="7" fill="#ffd45e" stroke="#4a2718" stroke-width="5"/>');
+// Todesurteil: Flammen über die ganze Breite, Strick von oben
+const flame = svg('0 0 100 200', '<path d="M50 200Q0 200 4 146Q6 116 28 98Q20 66 44 40Q50 24 46 0Q78 30 70 68Q68 82 74 92Q84 84 82 66Q104 104 97 150Q94 200 50 200z" fill="#e8472b" stroke="#8f1f1a" stroke-width="4"/><path d="M50 200Q16 200 18 156Q20 128 40 112Q38 84 52 62Q68 92 62 114Q72 118 76 108Q88 132 84 158Q82 200 50 200z" fill="#ff9a2e"/><path d="M50 200Q30 200 31 172Q33 150 48 130Q52 146 62 152Q70 162 69 176Q68 200 50 200z" fill="#ffe27a"/>');
+LIGHT_FX.burn = flame.repeat(7);
+LIGHT_FX.hang = svg('0 0 120 460', '<g fill="none" stroke-linecap="round"><path d="M60 0V180M60 290Q8 346 10 394Q14 448 60 448T110 394Q112 346 60 290" stroke="#5a3a1c" stroke-width="22"/><path d="M60 0V180M60 290Q8 346 10 394Q14 448 60 448T110 394Q112 346 60 290" stroke="#d9a866" stroke-width="14"/><path d="M60 0V180M60 290Q8 346 10 394Q14 448 60 448T110 394Q112 346 60 290" stroke="#a8743a" stroke-width="14" stroke-dasharray="3 15" stroke-linecap="butt"/></g><g fill="#d9a866" stroke="#5a3a1c" stroke-width="5">' + [170, 190, 210, 230, 250, 270].map((y) => `<rect x="32" y="${y}" width="56" height="24" rx="12"/>`).join('') + '</g>');
 // Was vor der Katze liegt, sie selbst läuft auf der unteren Rahmenleiste.
 export const catFront = (design) => `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${painted(design) ? DARK_FRONT : at(W, 130, bone, 75, 0.9) + at(W - 30, H - 8, yarn)}</svg>`;
 export const fxArt = (design) => (painted(design) ? DARK_FX : LIGHT_FX);
 export const itemSvg = (item, full, design) => (painted(design) ? DARK_ART : ITEM_ART)[item](full);
 
 // Icon einer Rolle für Rollenkarte und Rollenübersicht. Eigene Rollen bringen ihr gewähltes Zeichen mit.
+// Amors Flügel aus einzelnen Federn, die vom Ansatz aus gefächert sind
+const feather = (r, l, fill) => `<path d="M0 4Q${-l * 0.24} ${-l * 0.6} 0 ${-l}Q${l * 0.24} ${-l * 0.6} 0 4z" transform="rotate(${r})" fill="${fill}" stroke="#c93b70" stroke-width="2.500" stroke-linejoin="round"/>`;
 const HEADS = {
   villager: at(0, 6, hat, -8, 1.25),
   werewolf: '<path d="M-31 -32L-12 -19H12L31 -32L29 0L17 16L0 34L-17 16L-29 0z" fill="#5d6a80" stroke="#2f3647" stroke-width="3" stroke-linejoin="round"/><path d="M-26 -23L-14 -14L-23 -5zM26 -23L14 -14L23 -5z" fill="#e58a94"/><path d="M0 -8L13 10L0 30L-13 10z" fill="#c3cede"/><path d="M-20 -4L-6 4L-16 5zM20 -4L6 4L16 5z" fill="#ffd45e"/><path d="M-5 21H5L0 28z" fill="#2f3647"/>',
   seer: eye, witch: at(0, 14, witchHat, -8, 0.95), hunter: at(0, 0, target, 0, 1.8),
-  cupid: at(-6, 0, bow('#ff7aa5', '#e2467c', '#c9a0ae'), 20, 0.62) + at(3, 1, arrow, 20, 0.58),
+  cupid: at(23, 24, [[-88, 40], [-70, 52], [-52, 62], [-34, 62], [-16, 54]].map(([r, l]) => feather(r, l, '#ffb3cd')).join('') + [[-80, 25], [-60, 32], [-40, 34], [-20, 30]].map(([r, l]) => feather(r, l, '#ff8db4')).join('')),
   doctor: at(0, 0, `<circle r="20" fill="#fff" stroke="#1fb9c4" stroke-width="4"/>${cross}`, 0, 1.4),
   fool: at(0, 4, fool.mask, 0, 0.62), dove: at(3, 3, dove.perched, 0, 0.88), goethe: at(0, 0, goethe.head, 0, 0.72), mayor: at(0, 13, topHat, -8, 1.2), croc: at(-5, 0, crocHead, 0, 0.68),
   cat: at(-17, -16, catEar, -8, 0.7) + at(17, -16, '<g transform="scale(-1 1)">' + catEar + '</g>', 8, 0.7) + '<ellipse cy="5" rx="27" ry="24" fill="#f7c3c8" stroke="#6b3a35" stroke-width="3"/><g fill="#4fb4f5" stroke="#6b3a35" stroke-width="2"><ellipse cx="-11" cy="1" rx="6" ry="7"/><ellipse cx="11" cy="1" rx="6" ry="7"/></g><path d="M-11 -3V5M11 -3V5" stroke="#26321f" stroke-width="3" stroke-linecap="round"/><path d="M-4 11H4L0 15z" fill="#d8596b"/><path d="M0 15Q-4 21 -8 18M0 15Q4 21 8 18" fill="none" stroke="#6b3a35" stroke-width="2" stroke-linecap="round"/>',

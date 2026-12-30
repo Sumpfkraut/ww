@@ -19,7 +19,7 @@ const ICON_SIZE = { crown: 88, key: 100, daggers: 90, mug: 84, purse: 86, dice: 
 export const icon = (name) => img(ICON_SIZE[name] ? `icon-${name}` : 'stern');
 
 // Icon jeder Rolle für Rollenkarte und Rollenübersicht, dasselbe wie oben links auf dem Rahmen
-const HEADS = { villager: 'laterne', werewolf: 'werwolf', seer: 'auge', witch: 'hut', hunter: 'geweih', cupid: 'rosabogen', doctor: 'pestmaske', fool: 'maske', dove: 'taube', goethe: 'dichter', mayor: 'dreispitz', croc: 'krokodil', cat: 'nacktkopf' };
+const HEADS = { villager: 'laterne', werewolf: 'werwolf', seer: 'auge', witch: 'hut', hunter: 'geweih', cupid: 'rosafluegel', doctor: 'pestmaske', fool: 'maske', dove: 'taube', goethe: 'dichter', mayor: 'dreispitz', croc: 'krokodil', cat: 'nacktkopf' };
 export const head = (role) => img(HEADS[role]);
 
 // Links zwischen y = 60 und 255 bleibt bei Hexe, Jäger und Amor Platz für ihre Gegenstände.
@@ -64,7 +64,7 @@ export const ITEM_ART = {
 // ---------- Effekte auf der Kachel ----------
 
 const img = (name) => `<img src="${ART}${name}.webp" alt="">`;
-export const FX = { up: img('gebissoben'), down: img('gebissunten'), ward: img('arztschild'), love: img('liebe'), pills: ['pille1', 'pille2', 'pille3'].map(img), skull: img('totengeist'), poison: img('giftblasen'), judge: img('richterklotz') + img('richterhammer') };
+export const FX = { up: img('gebissoben'), down: img('gebissunten'), ward: img('arztschild'), love: img('liebe'), pills: ['pille1', 'pille2', 'pille3'].map(img), skull: img('totengeist'), poison: img('giftblasen'), burn: [1, 3, 2, 4, 3, 1, 2].map((n) => img(`flamme${n}`)).join(''), hang: img('strick') };
 
 // ---------- Titel und Hintergrund ----------
 
