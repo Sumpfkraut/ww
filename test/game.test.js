@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { Room, deck, MAX_PLAYERS, ICONS } from '../game.js';
+import { Room, deck, MAX_PLAYERS, ICONS, SPECIALS } from '../game.js';
 import { frameSvg, ICON_NAMES } from '../public/frames.js';
 
 const fill = (n) => {
   const room = new Room('T');
+  room.settings.mode = 'wolf';
   const players = Array.from({ length: n }, (_, i) => room.add({ name: `S${i}`, token: `tok${i}` }));
   return { room, players };
 };
@@ -14,6 +15,7 @@ const game = (...roles) => {
   const { room, players } = fill(roles.length + 1);
   const n = players[0];
   const tell = (what, extra) => room.act(n.id, { do: what, ...extra });
+  if (roles.includes('zombie')) room.settings.mode = 'zombie';
   tell('ready'); tell('deal'); tell('start');
   players.slice(1).forEach((p, i) => { p.role = roles[i]; });
   room.cast = room.dealtRoles();
@@ -159,13 +161,13 @@ test('Hexe: jeder Trank einmal pro Spiel', () => {
   assert.equal(heal(), false); // noch kein Opfer
   wake('werewolf'); pick(p[0], p[7]);
   wake('witch');
-  assert.equal(room.view(p[3]).task.victim, p[7].id);
+  assert.deepEqual(room.view(p[3]).task.prey, [p[7].id]);
   assert.equal(heal(), true);
   pick(p[3], p[6]);
   tell('phase');
   assert.deepEqual([p[7].alive, p[6].alive], [true, false]);
   skip(); wake('werewolf'); pick(p[0], p[7]); wake('witch');
-  assert.equal(room.view(p[3]).task.victim, room.victim()?.id ?? null); // das Opfer sieht sie auch ohne Heiltrank
+  assert.deepEqual(room.view(p[3]).task.prey, room.victim() ? [room.victim().id] : []); // das Opfer sieht sie auch ohne Heiltrank
   assert.equal(heal(), false);
   assert.equal(pick(p[3], p[1]), false);
 });
@@ -722,7 +724,7 @@ test('Taube: gewinnt, sobald alle anderen Lebenden getroffen sind', () => {
   assert.equal(room.winner(), 'village');
 
   const dead = game('werewolf', 'dove', 'seer', 'villager', 'villager', 'villager');
-  dead.p.forEach((x) => dead.room.hit.add(x.key));
+  dead.p.forEach((x) => dead.room.hits.dove.add(x.key));
   dead.tell('phase'); dead.tell('phase'); out(dead, 1);
   assert.equal(dead.room.winner(), null); // eine ausgeschiedene Taube gewinnt nicht
 });
@@ -826,7 +828,7 @@ test('Krokodil: gefressen wird es zum Werwolf, ein zufälliger Werwolf stirbt', 
     hit.add(w1.alive);
     assert.equal(room.view(n).report.turned, c.id);
     assert.ok(room.view(a).guide.roles.includes('croc')); // die Übersicht verrät nichts
-    assert.equal(room.view(a).guide.wolves, 2);
+    assert.equal(room.view(a).guide.pack, 2);
     assert.equal(roleSeen(room, a, c), null);
     assert.equal(roleSeen(room, c, c), 'werewolf');
   }
@@ -855,7 +857,7 @@ test('Krokodil: Arzt und Heiltrank verhindern es, Gift tötet, letzter Werwolf w
 test('Rollenübersicht: vor dem Verteilen nach Einstellung, danach nach den vergebenen Rollen', () => {
   const { room, players: [n, a] } = fill(7);
   const tell = (what, extra) => room.act(n.id, { do: what, ...extra });
-  assert.deepEqual(room.view(a).guide, { roles: ['villager', 'werewolf', 'seer', 'witch', 'hunter', 'cupid'], wolves: 2, custom: {} });
+  assert.deepEqual(room.view(a).guide, { roles: ['villager', 'werewolf', 'seer', 'witch', 'hunter', 'cupid'], pack: 2, custom: {} });
   tell('ready'); tell('deal');
   assert.ok(!room.view(a).guide.roles.includes('villager'));
   tell('start'); tell('alive', { id: a.id });
@@ -891,7 +893,7 @@ test('Voreinstellung: lädt alles, prüft jeden Wert, null stellt den Standard h
   assert.equal(load(n, 'x'), false);
   room.act(n.id, { do: 'ready' }); room.act(n.id, { do: 'deal' });
   assert.equal(load(n, null), true);
-  standard.on.mayor = false;
+  standard.on.mayor = false; standard.mode = 'zombie';
   assert.deepEqual([room.settings, room.dealt, a.role], [standard, false, null]);
   room.act(n.id, { do: 'deal' }); room.act(n.id, { do: 'start' });
   assert.equal(load(n, null), false);
@@ -987,7 +989,7 @@ test('Bots: jede Rolle nutzt nachts ihre Fähigkeit', () => {
   run('goethe'); assert.ok(room.night.spell);
   run('werewolf'); assert.equal(room.night.votes.size, 2);
   assert.ok(room.victim() && room.victim().role !== 'werewolf');
-  run('dove'); assert.ok(room.night.dropped);
+  run('dove'); assert.ok(room.night.drops.dove);
 });
 
 test('Bots: Geht der Erzähler zu früh weiter, holen sie die Wahl nach', () => {
@@ -1029,11 +1031,12 @@ test('Bots: 1500 zufällige Partien lassen sich bis zum Sieg durchspielen', () =
     const people = Array.from({ length: g % 3 }, (_, i) => room.add({ name: 'M' + i, token: 'm' + i })); // Menschen, die nie etwas tun
     tell('bots');
     while (room.players.length > 7 + (g % 5)) room.players.pop();
+    tell('config', { mode: Math.random() < 0.5 ? 'zombie' : 'wolf' }); tell('config', { zombies: 1 + (g % 3) });
     tell('config', { wolves: 1 + (g % 3) });
     for (const r of ['custom1', 'custom2']) { tell('config', { role: r, name: r }); tell('config', { role: r, wakes: true }); tell('config', { role: r, picks: g % 4 }); tell('config', { role: r, voted: g % 4 }); tell('config', { role: r, other: (g + 1) % 4 }); }
-    for (const role of ['seer', 'witch', 'hunter', 'cupid', 'doctor', 'fool', 'dove', 'goethe', 'mayor', 'croc', 'custom1', 'custom2', 'cat']) tell('config', { role, on: Math.random() < 0.45 });
+    for (const role of [...SPECIALS, 'cat']) tell('config', { role, on: Math.random() < 0.45 });
     tell('ready');
-    while (!tell('deal')) tell('config', { role: pickOne(['seer', 'witch', 'hunter', 'cupid', 'doctor', 'fool', 'dove', 'goethe', 'mayor', 'croc', 'custom1', 'custom2']), on: false });
+    while (!tell('deal')) tell('config', { role: pickOne(SPECIALS), on: false });
     tell('start');
     const maybe = () => { if (g % 2) while (room.botMove()); }; // mal warten, mal sofort weiterklicken
     for (let i = 0; !room.won; i++) {
@@ -1050,7 +1053,7 @@ test('Bots: 1500 zufällige Partien lassen sich bis zum Sieg durchspielen', () =
     wins.add(room.won);
     assert.equal(people.length, g % 3);
   }
-  for (const who of ['village', 'wolves']) assert.ok(wins.has(who), who);
+  for (const who of ['village', 'wolves', 'zombies', 'gull', 'dove']) assert.ok(wins.has(who), who);
 });
 
 // ---------- Katze ----------
@@ -1185,4 +1188,222 @@ test('Katze: Das Liebespaar stirbt trotzdem gemeinsam, der Arzt kann jemanden mi
   d.tell('phase'); giveCat(d, 2); d.wake('doctor'); d.pick(d.p[3], d.p[2]); d.wake('werewolf'); d.pick(d.p[0], d.p[2]); d.tell('phase');
   assert.equal(d.p[2].alive, true);
   assert.ok(d.room.catKey && d.room.catKey !== d.p[2].key);
+});
+
+// ---------- Möwe, Zombie, Buddler, Bauernopfer und Prostituierte ----------
+
+const seenAs = (g, who, p) => g.room.view(who).players.find((x) => x.id === p.id);
+// Stichwahl mit Gleichstand: zwei stimmen gegeneinander, zweimal hintereinander
+const tie = (g, a, b) => { g.tell('vote'); for (let i = 0; i < 2; i++) { g.pick(a, b); g.pick(b, a); g.tell('count'); if (!i) g.tell('reveal'); } };
+
+test('Neue Rollen: anfangs aus, Gesinnung fest bis auf die Möwe, alte Voreinstellungen laden weiter', () => {
+  const { room, players: [n] } = fill(9), s = room.settings, act = (msg) => room.act(n.id, { do: 'config', ...msg });
+  for (const [role, side] of [['gull', 'evil'], ['digger', 'good'], ['pawn', 'good'], ['escort', 'good']]) {
+    assert.deepEqual([s.on[role], s.side[role], s.side.zombie], [false, side, 'evil'], role);
+    assert.equal(act({ role, side: 'neutral' }), role === 'gull', role);
+    assert.equal(act({ role, on: true }), true, role);
+  }
+  assert.equal(act({ preset: { wolves: 1, on: { dove: true }, side: { zombie: 'good' } } }), true);
+  assert.deepEqual([room.settings.on.dove, room.settings.on.gull, room.settings.side.zombie], [true, false, 'evil']);
+});
+
+test('Möwe und Taube: eigene Treffer, jede gewinnt allein', () => {
+  const g = game('werewolf', 'gull', 'dove', 'villager', 'villager', 'villager'), { room, n, p, tell, wake, pick } = g;
+  tell('phase'); wake('gull');
+  assert.equal(pick(p[1], p[3]), true); assert.equal(pick(p[1], p[4]), false);
+  assert.deepEqual([seenAs(g, p[1], p[3]).gullSplat, seenAs(g, n, p[3]).gullSplat, seenAs(g, p[4], p[3]).gullSplat, seenAs(g, n, p[3]).splat], [true, true, false, false]);
+  wake('dove'); assert.equal(pick(p[2], p[3]), true);
+  tell('phase');
+  assert.deepEqual([seenAs(g, p[4], p[3]).gullSplat, seenAs(g, p[4], p[3]).splat], [true, true]);
+  [0, 2, 4, 5].forEach((i) => room.hits.gull.add(p[i].key));
+  assert.equal(room.winner(), 'gull'); tell('goon'); assert.equal(room.winner(), null);
+  [0, 1, 4, 5].forEach((i) => room.hits.dove.add(p[i].key));
+  assert.equal(room.winner(), 'dove');
+});
+
+test('Spielmodus: Zombies oder Werwölfe, nie beide, Standard ist Zombie', () => {
+  const room = new Room('T'), [n, ...p] = Array.from({ length: 11 }, (_, i) => room.add({ name: 'S' + i, token: 't' + i })), tell = (what, x) => room.act(n.id, { do: what, ...x });
+  const roles = () => p.map((x) => x.role);
+  assert.deepEqual([room.settings.mode, room.view(p[0]).guide.roles.slice(0, 2)], ['zombie', ['villager', 'zombie']]);
+  assert.deepEqual([tell('config', { mode: 'beide' }), tell('config', { mode: '__proto__' }), tell('config', { zombies: 0 }), tell('config', { zombies: 5 }), tell('config', { zombies: 3 })], [false, false, false, false, true]);
+  tell('ready'); tell('deal');
+  assert.deepEqual([count(roles(), 'zombie'), count(roles(), 'werewolf')], [3, 0]);
+  const v = p.find((x) => x.role === 'villager');
+  assert.deepEqual([tell('role', { id: v.id, role: 'werewolf' }), tell('role', { id: v.id, role: 'zombie' })], [false, true]);
+  assert.equal(tell('config', { mode: 'wolf' }), true);
+  assert.deepEqual([room.dealt, v.role], [false, null]);
+  tell('deal'); assert.deepEqual([count(roles(), 'zombie'), count(roles(), 'werewolf')], [0, 2]);
+  const mine = structuredClone(room.settings); tell('config', { preset: null }); assert.equal(room.settings.mode, 'zombie');
+  tell('config', { preset: mine }); assert.deepEqual(room.settings, mine);
+  tell('config', { preset: null }); tell('config', { preset: { wolves: 3 } }); // gesichert, bevor es die Modi gab
+  assert.deepEqual([room.settings.mode, room.settings.wolves], ['wolf', 3]);
+});
+
+test('Zombie: steckt an, gilt ab dem Morgen, nur Zombies und Erzähler sehen den Nebel', () => {
+  const g = game('zombie', 'zombie', 'seer', 'villager', 'villager', 'villager', 'villager'), { room, n, p, tell, wake, pick } = g;
+  tell('phase'); wake('zombie');
+  assert.deepEqual([pick(p[0], p[0]), pick(p[0], p[1]), pick(p[0], p[2]), pick(p[1], p[2])], [false, false, true, false]); // nicht zweimal dieselbe
+  assert.deepEqual([pick(p[0], p[3]), pick(p[1], p[2]), pick(p[0], p[3])], [true, true, true]); // umentschieden und aufgehoben
+  assert.equal(room.night.infects.size, 1); pick(p[0], p[3]);
+  const fog = (x) => [p[0], n, p[2], p[4]].map((who) => seenAs(g, who, x).fog);
+  assert.deepEqual(fog(p[2]), [true, true, false, false]);
+  tell('phase'); assert.deepEqual([fog(p[2]), fog(p[3])], [[true, true, false, false], [true, true, false, false]]);
+  assert.equal(room.redMoon, false);
+  g.skip(); wake('zombie'); assert.equal(pick(p[0], p[2]), false);
+});
+
+test('Zombie: Vergiftete Angesteckte stehen nachts unbemerkt auf, beim zweiten Mal sterben sie', () => {
+  const g = game('zombie', 'witch', 'seer', 'villager', 'villager', 'villager', 'villager'), { room, n, p, tell, wake, pick } = g;
+  tell('phase'); wake('zombie'); pick(p[0], p[2]); wake('witch'); pick(p[1], p[2]);
+  assert.deepEqual([room.view(n).report.rising, room.view(n).report.catching], [[p[2].id], [p[2].id]]);
+  tell('phase');
+  assert.deepEqual([p[2].alive, p[2].role, room.died.length, room.view(p[3]).risen.length], [true, 'zombie', 0, 0]);
+  assert.deepEqual([seenAs(g, p[2], p[2]).role, seenAs(g, p[3], p[2]).role, seenAs(g, n, p[2]).fog], ['zombie', null, false]);
+  assert.deepEqual(room.view(n).report.former, [[p[2].id, 'seer']]);
+  g.skip(); wake('zombie');
+  assert.deepEqual([pick(p[0], p[3]), pick(p[2], p[4])], [true, true]); // jeder Zombie eine Person
+  tell('phase'); banish(g, 2);
+  assert.equal(p[2].alive, false);
+});
+
+test('Zombie: Hingerichtete stehen vor allen wieder auf, ohne Jägerschuss und ohne Liebestod', () => {
+  const g = game('zombie', 'hunter', 'villager', 'villager', 'villager', 'villager', 'villager'), { room, p, tell } = g;
+  tell('phase'); room.lovers = [p[1].key, p[2].key]; room.infected.add(p[1].key); tell('phase');
+  banish(g, 1);
+  assert.deepEqual([p[1].alive, p[1].role, p[2].alive, room.pending], [true, 'zombie', true, false]);
+  assert.deepEqual(room.view(p[4]).risen, [p[1].id]);
+  tell('phase'); assert.deepEqual(room.view(p[4]).risen, []);
+});
+
+test('Zombie: stirbt ein Paar in derselben Nacht, steht nur die angesteckte Person auf, und das nur einmal', () => {
+  const g = game('zombie', 'witch', 'villager', 'villager', 'villager', 'villager', 'villager'), { room, p, tell } = g;
+  tell('phase'); room.lovers = [p[2].key, p[3].key]; room.infected.add(p[3].key); room.night.poison = p[2].key; tell('phase');
+  assert.deepEqual([p[2].alive, p[3].alive, p[3].role], [false, true, 'zombie']);
+});
+
+test('Zombie: angesteckter Narr gewinnt trotzdem, angesteckter Bürgermeister bleibt für andere Bürgermeister', () => {
+  const g = game('zombie', 'villager', 'fool', 'mayor', 'villager', 'villager', 'villager'), { room, p, tell } = g;
+  tell('phase'); room.infected.add(p[2].key); room.infected.add(p[3].key); tell('phase');
+  room.act(p[3].id, { do: 'public' }); banish(g, 2);
+  assert.equal(room.winner(), 'fool');
+  out(g, 3);
+  assert.deepEqual([seenAs(g, p[3], p[3]).role, seenAs(g, p[4], p[3]).role], ['zombie', 'mayor']);
+});
+
+test('Zombie: Sieg bei der Hälfte, das Dorf, sobald keine Zombies mehr leben', () => {
+  const g = game('zombie', 'villager', 'villager', 'villager', 'villager', 'villager'), { room, p, tell } = g;
+  tell('phase'); tell('phase'); out(g, 2, 3, 4); assert.equal(room.winner(), null);
+  out(g, 5); assert.equal(room.winner(), 'zombies');
+  tell('alive', { id: p[4].id }); out(g, 0); assert.equal(room.winner(), 'village');
+  const risen = game('zombie', 'villager', 'villager', 'villager', 'villager', 'villager'); // niemand fehlt
+  risen.tell('phase'); risen.tell('phase'); [2, 3].forEach((i) => risen.room.infected.add(risen.p[i].key)); out(risen, 2, 3);
+  assert.equal(risen.room.winner(), 'zombies');
+  const own = game('zombie', 'custom1', 'villager', 'villager', 'villager', 'villager'); own.room.settings.side.custom1 = 'evil';
+  own.tell('phase'); own.tell('phase'); out(own, 4, 5); assert.equal(own.room.winner(), 'zombies'); // böse eigene Rollen zählen mit
+});
+
+test('Zombie-Modus: Arzt schützt vor Ansteckung, Hexe sieht und heilt die Ansteckungen der Nacht', () => {
+  const start = (guard) => { const g = game('zombie', 'zombie', 'doctor', 'witch', 'villager', 'villager', 'villager', 'villager'); g.tell('phase'); g.wake('doctor'); g.pick(g.p[2], g.p[guard]); g.wake('zombie'); g.pick(g.p[0], g.p[4]); g.pick(g.p[1], g.p[5]); return g; };
+  const a = start(4); a.tell('phase');
+  assert.deepEqual([[...a.room.infected], a.room.fates.get(a.p[4].key), seenAs(a, a.p[0], a.p[4]).fog], [[a.p[5].key], 'guarded', false]);
+  const { room, p, tell, wake } = start(6), g = { room }; wake('witch');
+  assert.deepEqual([room.view(p[3]).task.prey, seenAs(g, p[3], p[4]).fog, seenAs(g, p[3], p[6]).fog], [[p[4].id, p[5].id], true, false]);
+  assert.equal(room.act(p[3].id, { do: 'heal' }), true);
+  assert.equal(seenAs(g, p[3], p[5]).aura, 'heal');
+  tell('phase'); assert.deepEqual([room.infected.size, room.healUsed, seenAs(g, p[3], p[4]).fog], [0, true, false]);
+  const none = game('zombie', 'witch', 'villager', 'villager', 'villager', 'villager'); none.tell('phase'); none.wake('witch');
+  assert.equal(none.room.act(none.p[1].id, { do: 'heal' }), false);
+});
+
+test('Zombie-Modus: Das Krokodil wird sofort zum Zombie, dafür stirbt ein bisheriger', () => {
+  const play = (guard) => { const g = game('zombie', 'croc', 'doctor', 'villager', 'villager', 'villager', 'zombie'); g.tell('phase'); if (guard) { g.wake('doctor'); g.pick(g.p[2], g.p[1]); } g.wake('zombie'); g.pick(g.p[0], g.p[1]); return g; };
+  const { room, n, p, tell } = play();
+  assert.deepEqual([room.view(n).report.bitten, room.view(n).report.catching], [p[1].id, []]);
+  tell('phase');
+  assert.deepEqual([p[1].role, p[1].alive, [p[0], p[6]].filter((x) => x.alive).length, room.infected.size, room.view(p[1]).turned, room.view(p[3]).turned], ['zombie', true, 1, 0, true, false]);
+  const safe = play(true); safe.tell('phase'); assert.equal(safe.p[1].role, 'croc');
+});
+
+test('Zombie-Modus: Die Prostituierte steckt sich nur beim Gastgeber an und gibt es selbst weiter', () => {
+  // host: wo sie schläft, aim: wen der Zombie wählt, ill: schon angesteckt, guard: vom Arzt geschützt
+  const night = ({ host, aim, ill, guard, poison }) => {
+    const { room, p, tell, wake, pick } = game('zombie', 'escort', 'doctor', 'villager', 'villager', 'witch', 'villager');
+    tell('phase'); if (ill) room.infected.add(p[ill].key);
+    if (guard) { wake('doctor'); pick(p[2], p[guard]); }
+    wake('escort'); if (host !== undefined) pick(p[1], p[host]);
+    wake('zombie'); if (aim) assert.equal(pick(p[0], p[aim]), true);
+    wake('witch'); if (poison) pick(p[5], p[poison]);
+    tell('phase'); return p.map((x, i) => (room.infected.has(x.key) ? i : x.alive ? '' : 'x' + i)).join('');
+  };
+  assert.equal(night({ aim: 1 }), '1'); // zu Hause
+  assert.equal(night({ host: 3, aim: 1 }), ''); // auswärts erwischen sie die Zombies nicht
+  assert.equal(night({ host: 3, aim: 3 }), '13'); // der Gastgeber wird angesteckt
+  assert.equal(night({ host: 3, ill: 3 }), '13'); // er war es schon
+  assert.equal(night({ host: 0 }), '1'); // bei einem Zombie
+  assert.equal(night({ host: 3, ill: 1 }), '13'); // sie bringt es mit
+  assert.equal(night({ host: 3, aim: 3, guard: 3 }), ''); assert.equal(night({ host: 3, aim: 3, guard: 1 }), '3'); assert.equal(night({ host: 3, ill: 1, guard: 3 }), '1');
+  assert.equal(night({ host: 3, poison: 1 }), ''); // Gift trifft sie auswärts auch hier nicht
+});
+
+test('Buddler: gräbt pro Nacht eine tote Person aus und kennt danach ihre Rolle', () => {
+  const g = game('werewolf', 'digger', 'witch', 'villager', 'villager', 'villager', 'villager'), { room, n, p, tell, wake, pick } = g;
+  tell('phase'); assert.ok(!room.steps().includes('digger')); // noch keine Toten
+  tell('phase'); out(g, 2, 3); g.skip(); wake('digger');
+  assert.equal(pick(p[1], p[4]), false);
+  assert.equal(pick(p[1], p[2]), true); assert.equal(pick(p[1], p[3]), false);
+  assert.deepEqual(room.view(p[1]).task.dug, { id: p[2].id, role: 'witch' });
+  assert.deepEqual([seenAs(g, p[1], p[2]).role, seenAs(g, p[1], p[2]).items, seenAs(g, p[4], p[2]).role, seenAs(g, p[1], p[3]).role], ['witch', null, null, null]);
+  assert.ok(seenAs(g, n, p[2]).items);
+  tell('phase'); assert.equal(seenAs(g, p[1], p[2]).role, 'witch');
+  g.skip(); wake('digger'); pick(p[1], p[3]); tell('phase'); g.skip();
+  assert.ok(!room.steps().includes('digger')); // alle ausgegraben
+});
+
+test('Bauernopfer: stirbt beim Gleichstand der Stichwahl, auch ohne selbst zur Wahl zu stehen', () => {
+  const g = game('werewolf', 'pawn', 'villager', 'villager', 'villager', 'villager', 'villager'), { room, n, p, tell } = g;
+  tell('phase'); tell('phase'); tie(g, p[2], p[3]);
+  assert.deepEqual([room.view(n).poll.scapegoat, room.view(n).poll.mustChoose, room.view(p[4]).poll.scapegoat], [p[1].id, false, undefined]);
+  assert.equal(tell('reveal'), true);
+  assert.deepEqual([p[1].alive, p[2].alive, p[3].alive, room.view(p[4]).poll.goat], [false, true, true, true]);
+  tell('phase'); tell('phase'); tie(g, p[2], p[3]);
+  assert.equal(tell('reveal'), false); // ohne Bauernopfer entscheidet wieder der Erzähler
+
+  const none = game('werewolf', 'pawn', 'villager', 'villager', 'villager', 'villager', 'villager');
+  none.tell('phase'); none.tell('phase'); none.tell('vote'); none.tell('count');
+  assert.equal(none.tell('reveal'), false); // ohne Stimmen auch
+  const cat = game('werewolf', 'pawn', 'villager', 'villager', 'villager', 'villager', 'villager');
+  cat.tell('phase'); cat.tell('phase'); cat.room.catKey = cat.p[1].key; tie(cat, cat.p[2], cat.p[3]);
+  assert.equal(cat.tell('reveal'), true); // die Katze schützt es nicht, darf aber weitergegeben werden
+  assert.deepEqual([cat.p[1].alive, cat.room.duty(cat.p[1])], [false, 'cat']);
+  assert.equal(cat.pick(cat.p[1], cat.p[4]), true); assert.equal(cat.room.catKey, cat.p[4].key);
+});
+
+test('Prostituierte: auswärts vor Biss und Gift sicher, beim Werwolf stirbt sie', () => {
+  const night = (host, prey, poison) => {
+    const g = game('werewolf', 'escort', 'witch', 'villager', 'villager', 'villager', 'villager'), { room, p, tell, wake, pick } = g;
+    tell('phase'); wake('escort'); assert.equal(pick(p[1], p[1]), false);
+    if (host !== null) assert.equal(pick(p[1], p[host]), true);
+    wake('werewolf'); pick(p[0], p[prey]); wake('witch'); if (poison) pick(p[2], p[poison]);
+    tell('phase'); return p.map((x, i) => (x.alive ? '' : i)).join('');
+  };
+  assert.equal(night(null, 1), '1'); // zu Hause
+  assert.equal(night(3, 1), ''); assert.equal(night(3, 1, 1), ''); // auswärts
+  assert.equal(night(3, 3), '3'); // nur der Gastgeber
+  assert.equal(night(0, 4), '14'); assert.equal(night(0, 1), '1');
+  const g = game('werewolf', 'escort', 'witch', 'villager', 'villager', 'villager'), { p, room } = g;
+  g.tell('phase'); g.wake('escort'); g.pick(p[1], p[3]); g.pick(p[1], p[3]);
+  assert.equal(room.night.visit, null); // freiwillig, die Wahl lässt sich aufheben
+});
+
+test('Bots: spielen auch Buddler, Prostituierte, Möwe und Zombie', () => {
+  let visits = 0;
+  for (let i = 0; i < 30; i++) {
+    const { room, p, tell } = botGame('digger', 'escort', 'zombie', 'gull', 'zombie', 'villager', 'villager', 'villager');
+    tell('phase'); tell('phase'); p[7].alive = false; room.vote = { stage: 'done' }; room.drags = [];
+    if (['digger', 'escort', 'gull', 'zombie'].some((role) => !p.some((x) => x.role === role && x.alive))) continue;
+    tell('phase');
+    while (room.nextStep()) { tell('wake', { role: room.nextStep() }); while (room.botMove()); assert.deepEqual(room.busyBots(), []); }
+    assert.ok(room.night.dug && room.night.drops.gull && room.night.infects.size); visits += room.night.visit !== null;
+  }
+  assert.ok(visits);
 });
