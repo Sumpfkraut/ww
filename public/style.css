@@ -392,19 +392,31 @@ footer { position: relative; z-index: 6; flex: none; min-height: var(--foot); pa
 .presets span { display: flex; gap: 8px; flex: 0 1 290px; min-width: 0; }
 .presets :is(select, input) { flex: 1; min-width: 0; width: 0; height: 36px; font-weight: 400; }
 .presets button, .own button { min-height: 36px; padding: 0 12px; font-size: 15px; font-weight: 400; }
-.own { display: flex; gap: 8px; padding-right: 8px; }
+.own { display: flex; gap: 8px; }
 .own .filled::after { content: " ✓"; }
 .sheet::backdrop { background: rgb(15 20 55 / .55); }
 .sheet h2 { margin: 0; font: 400 32px/1.1 Lilita, sans-serif; }
-#settings table { width: 100%; border-collapse: collapse; }
-#settings th { text-align: left; font-weight: 600; }
-#settings thead th { font-size: 14px; }
-#settings th, #settings td { padding: 5px 6px 5px 0; border-bottom: 1px solid #e4d3b8; }
+/* Rollen: Panel mit aufklappbaren Gruppen. Eine Rolle ist eine Zeile, bei wenig Platz zwei. */
+#setRows { margin: 10px 0 14px; padding: 4px 12px; border: 2px solid #b8936f; border-radius: 10px; }
+#setRows .line { display: grid; grid-template: "art who count sides" auto / 46px 1fr 84px 108px; align-items: center; gap: 2px 10px; padding: 5px 0; }
+#setRows .line + .line, #setRows .sub + .line, #setRows details { border-top: 1px solid #e4d3b8; }
+#setRows .wide { grid-template: "art who who" auto "art count sides" auto / 46px 84px 1fr; }
+#setRows .roleart { grid-area: art; width: 46px; height: 46px; }
+#setRows .who { grid-area: who; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+#setRows .who small { display: block; font-size: 14px; font-weight: 400; line-height: 1.3; }
+#setRows .count { grid-area: count; }
+#setRows .sides { grid-area: sides; }
+#setRows .head { padding-bottom: 2px; font-size: 14px; font-weight: 600; }
+#setRows .head h3 { grid-area: art / art / who / who; margin: 0; font-size: 20px; }
+#setRows summary { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 17px; font-weight: 700; cursor: pointer; list-style: none; }
+#setRows summary::-webkit-details-marker { display: none; }
+#setRows summary::before { content: ""; width: 8px; height: 8px; margin: 0 4px 0 3px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .15s; }
+#setRows details[open] > summary::before { transform: rotate(45deg); }
+#setRows summary span { margin-left: auto; font-size: 14px; font-weight: 400; }
 #settings select { min-height: 36px; padding: 0 8px; background: #fff; border: 2px solid #b8936f; border-radius: 8px; }
-#settings input[type="checkbox"] { width: 24px; height: 24px; margin: 0; accent-color: var(--berry); }
-#settings td label { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 16px; }
-#settings th input { flex: 1; min-width: 0; width: 0; max-width: 160px; height: 36px; padding: 0 8px; font-weight: 600; }
-@media (min-width: 701px) { #settings .own { min-width: 208px; } .sides { white-space: nowrap; } }
+#settings input[type="checkbox"] { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--berry); }
+#setRows label { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 16px; }
+#setRows .own input { flex: 1; min-width: 0; width: 0; max-width: 240px; height: 36px; padding: 0 8px; font-weight: 600; }
 .sides select, .iconpick { vertical-align: middle; }
 .iconpick { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; height: 40px; margin: 2px 0 2px 6px; padding: 0 8px 0 5px; background: #fff; border: 2px solid #b8936f; border-radius: 8px; }
 .iconpick::after { content: ""; width: 7px; height: 7px; margin-top: -4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
@@ -415,9 +427,8 @@ footer { position: relative; z-index: 6; flex: none; min-height: var(--foot); pa
 #iconList button:hover { border-color: #b8936f; }
 #iconList button[aria-pressed="true"] { background: #ffe9b8; border-color: #b8936f; }
 #iconList :is(img, svg) { width: 48px; height: 48px; object-fit: contain; }
-#settings .sub td { padding: 2px 0 10px 12px; }
-#settings .sub label { justify-content: space-between; max-width: 330px; min-height: 38px; }
-#settings tr:has(+ .sub:not([hidden])) > * { border-bottom: 0; }
+#setRows .sub { padding: 0 0 10px 56px; }
+#setRows .sub label { justify-content: space-between; max-width: 330px; min-height: 38px; }
 #settings .more { margin-top: 8px; }
 #settings .more label { display: flex; justify-content: space-between; align-items: center; min-height: 42px; font-size: 16px; font-weight: 600; }
 #settings .note { margin-top: 10px; }
@@ -439,11 +450,15 @@ footer { position: relative; z-index: 6; flex: none; min-height: var(--foot); pa
   footer { position: fixed; left: 0; right: 0; bottom: 0; background: rgb(255 250 240 / .92); }
   .bar button { padding: 0 11px; font-size: 14px; }
   .sheet > * { padding-inline: 12px; }
-  #settings tr:not(.sub) td label { font-size: 0; }
-  .own { flex-direction: column; gap: 4px; }
-  .iconpick { margin-left: 0; }
+  #setRows { padding: 4px 8px; }
+  #setRows .line:not(.head) { grid-template: "art who who" auto "art count sides" auto / 46px 84px 1fr; }
+  #setRows .head :is(.count, .sides) { display: none; }
+  #setRows .line.wide { grid-template-columns: 46px 24px 1fr; }
+  #setRows .wide .count label { gap: 0; font-size: 0; }
+  .sheet .top { flex-wrap: wrap; }
+  .sheet .top h2 { flex: 1 1 auto; }
+  #setRows .wide .sides { white-space: nowrap; }
   #iconList:popover-open { grid-template-columns: repeat(4, 1fr); }
-  #settings .own input { flex: none; width: 100%; }
   #settings .presets label { flex-direction: column; align-items: stretch; gap: 2px; margin-bottom: 8px; }
   .presets span { flex: none; }
 }

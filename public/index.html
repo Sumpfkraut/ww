@@ -99,11 +99,9 @@
     <p id="presetNote" class="note" role="status"></p>
   </div>
   <div class="more"><label><span id="seatsText"></span> <select id="setSeats"></select></label></div>
-  <table>
-    <thead><tr><th scope="col">Rolle</th><th scope="col">Anzahl</th><th scope="col">Gesinnung</th></tr></thead>
-    <tbody id="setRows"></tbody>
-  </table>
-  <p class="note">Die Seherin erfährt nur die Gesinnung einer Person, nie die Rolle.</p>
+  <section id="setRows" aria-labelledby="rolesTitle">
+    <div class="line head"><h3 id="rolesTitle">Rollen</h3><span class="count">Anzahl</span><span class="sides">Gesinnung</span></div>
+  </section>
   <div class="more">
     <label>Design <select id="setDesign"><option value="finster">Finsterwald</option><option value="raben">Rabennacht</option><option value="maerchen">Märchendorf</option></select></label>
     <label>Rollen am Ende aufdecken <input type="checkbox" id="setReveal"></label>

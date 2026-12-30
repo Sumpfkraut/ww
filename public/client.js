@@ -816,15 +816,37 @@ function markOf(id) {
 
 // ---------- Einstellungen ----------
 
+// Zuoberst die Dorfbewohner, darunter klappt jede Gruppe auf.
+const GROUPS = [
+  ['', ['villager']],
+  ['Aktive Rollen', ['werewolf', 'seer', 'witch', 'doctor', 'cupid', 'goethe', 'dove']], // handeln nachts
+  ['Passive Rollen', ['hunter', 'fool', 'mayor', 'croc']],
+  ['Spezial-Rollen', [...CUSTOM, 'cat']],
+];
+const ROLE_NOTE = { seer: 'Erfährt nur die Gesinnung einer Person, nie die Rolle.' };
 const setRows = new Map();
-for (const role of ['werewolf', ...SPECIALS, 'cat', 'villager']) {
-  const tr = make('tr', '', $('setRows'));
-  const th = make('th', '', tr);
-  th.scope = 'row';
+const setGroups = [];
+for (const [title, roles] of GROUPS) {
+  let box = $('setRows');
+  if (title) {
+    box = make('details', '', box);
+    box.open = !setGroups.length;
+    const head = make('summary', '', box);
+    head.textContent = title;
+    setGroups.push({ roles, count: make('span', '', head) });
+  }
+  for (const role of roles) addRole(role, box);
+}
+function addRole(role, box) {
+  const line = make('div', 'line', box);
+  line.dataset.role = role;
+  const art = make('div', 'roleart', line);
+  const label = make('div', 'who', line);
   const own = CUSTOM.includes(role);
   let nameField = null, rulesBtn = null;
   if (own) { // freier Name, daneben die Regeln
-    const cell = make('div', 'own', th);
+    const cell = make('div', 'own', label);
+    line.classList.add('wide');
     nameField = make('input', '', cell);
     rulesBtn = make('button', '', cell);
     rulesBtn.type = 'button';
@@ -834,8 +856,9 @@ for (const role of ['werewolf', ...SPECIALS, 'cat', 'villager']) {
     nameField.placeholder = `Eigene Rolle ${role.at(-1)}`;
     nameField.ariaLabel = `Name der eigenen Rolle ${role.at(-1)}`;
     nameField.onchange = () => act('config', { role, name: nameField.value });
-  } else th.textContent = ROLE_NAMES[role];
-  const td = make('td', '', tr);
+  } else label.textContent = ROLE_NAMES[role];
+  if (ROLE_NOTE[role]) make('small', '', label).textContent = ROLE_NOTE[role];
+  const td = make('div', 'count', line);
   let field;
   if (role === 'werewolf') {
     field = make('select', '', td);
@@ -859,28 +882,25 @@ for (const role of ['werewolf', ...SPECIALS, 'cat', 'villager']) {
       act('config', { role, on: field.checked });
     };
   }
-  const sideCell = make('td', '', tr);
-  setRows.set(role, { field });
-  if (role === 'cat') { sideCell.textContent = 'wie die Person'; continue; }
+  const sideCell = make('div', 'sides', line);
+  setRows.set(role, { art, field });
+  if (role === 'cat') { sideCell.textContent = 'wie die Person'; return; }
   if (['werewolf', 'doctor', 'fool', 'goethe', 'mayor', 'croc', 'villager'].includes(role)) { // fest, nicht wählbar
     sideCell.textContent = SIDES[role === 'werewolf' ? 'evil' : 'good'];
-    continue;
+    return;
   }
   const side = make('select', '', sideCell);
   for (const [key, label] of Object.entries(SIDES)) side.add(new Option(label, key));
   side.ariaLabel = `Gesinnung ${ROLE_NAMES[role] ?? `Eigene Rolle ${role.at(-1)}`}`;
   side.onchange = () => act('config', { role, side: side.value });
-  setRows.set(role, { field, side });
-  if (!own) continue;
-  sideCell.className = 'sides';
+  setRows.set(role, { art, field, side });
+  if (!own) return;
   const iconBtn = make('button', 'iconpick', sideCell);
   iconBtn.type = 'button';
   iconBtn.onclick = () => openIcons(role, iconBtn);
-  const sub = make('tr', 'sub', $('setRows')); // Unteroptionen, nur sichtbar, wenn die Rolle dabei ist
-  const cell = make('td', '', sub);
-  cell.colSpan = 3;
+  const sub = make('div', 'sub', box); // Unteroptionen, nur sichtbar, wenn die Rolle dabei ist
   const option = (text, el, key, value) => {
-    const label = make('label', '', cell);
+    const label = make('label', '', sub);
     label.append(text, el);
     el.onchange = () => act('config', { role, [key]: value(el) });
     return el;
@@ -888,7 +908,7 @@ for (const role of ['werewolf', ...SPECIALS, 'cat', 'villager']) {
   const wakes = make('input');
   wakes.type = 'checkbox';
   const number = () => { const el = make('select'); for (const n of [0, 1, 2, 3]) el.add(new Option(n, n)); return el; };
-  setRows.set(role, { field, side, iconBtn, nameField, rulesBtn, sub,
+  setRows.set(role, { art, field, side, iconBtn, nameField, rulesBtn, sub,
     wakes: option('Erwacht nachts', wakes, 'wakes', (el) => el.checked),
     picks: option('Wählt nachts höchstens', number(), 'picks', (el) => Number(el.value)),
     voted: option('Reisst mit, wenn verbannt', number(), 'voted', (el) => Number(el.value)),
@@ -945,9 +965,14 @@ function drawSettings({ settings: s, players, ready, dealt }) {
   const village = players.length - 1;
   const chosen = s.wolves + SPECIALS.filter((r) => s.on[r]).length;
   const extra = chosen - village;
-  for (const [role, { field, side, iconBtn, nameField, rulesBtn, sub, wakes, picks, voted, other }] of setRows) {
+  for (const { roles, count } of setGroups) count.textContent = `${roles.reduce((n, r) => n + (r === 'werewolf' ? s.wolves : Number(s.on[r])), 0)} dabei`;
+  for (const [role, { art, field, side, iconBtn, nameField, rulesBtn, sub, wakes, picks, voted, other }] of setRows) {
+    const c = s.custom[role], face = `${c?.icon} ${s.design}`;
+    if (art.dataset.look !== face) {
+      art.dataset.look = face;
+      art.innerHTML = roleArt(role, s.design, c?.icon);
+    }
     if (sub) {
-      const c = s.custom[role];
       if (document.activeElement !== nameField) nameField.value = c.name; // nicht beim Tippen stören
       rulesBtn.classList.toggle('filled', !!c.rules);
       rulesBtn.title = c.rules ? 'Regeln ändern' : 'Regeln eingeben';
