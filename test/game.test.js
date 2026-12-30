@@ -1309,9 +1309,11 @@ test('Zombie-Modus: Arzt schützt vor Ansteckung, Hexe sieht und heilt die Anste
   assert.deepEqual([[...a.room.infected], a.room.fates.get(a.p[4].key), seenAs(a, a.p[0], a.p[4]).fog], [[a.p[5].key], 'guarded', false]);
   const { room, p, tell, wake } = start(6), g = { room }; wake('witch');
   assert.deepEqual([room.view(p[3]).task.prey, seenAs(g, p[3], p[4]).fog, seenAs(g, p[3], p[6]).fog], [[p[4].id, p[5].id], true, false]);
-  assert.equal(room.act(p[3].id, { do: 'heal' }), true);
-  assert.equal(seenAs(g, p[3], p[5]).aura, 'heal');
-  tell('phase'); assert.deepEqual([room.infected.size, room.healUsed, seenAs(g, p[3], p[4]).fog], [0, true, false]);
+  const heal = (t) => room.act(p[3].id, { do: 'heal', ...(t && { id: t.id }) });
+  assert.deepEqual([heal(), heal(p[6]), heal(p[4]), heal(p[4]), heal(p[4]), heal(p[5])], [false, false, true, true, true, true]); // immer nur eine Person
+  assert.deepEqual([room.view(p[3]).task.heal, seenAs(g, p[3], p[4]).aura, seenAs(g, p[3], p[5]).aura], [p[5].id, undefined, 'heal']);
+  assert.deepEqual(room.view(room.get(room.narratorId)).report.catching, [p[4].id]);
+  tell('phase'); assert.deepEqual([[...room.infected], room.healUsed, room.fates.get(p[5].key), room.fates.has(p[4].key)], [[p[4].key], true, 'healed', false]);
   const none = game('zombie', 'witch', 'villager', 'villager', 'villager', 'villager'); none.tell('phase'); none.wake('witch');
   assert.equal(none.room.act(none.p[1].id, { do: 'heal' }), false);
 });
