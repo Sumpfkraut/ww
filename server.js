@@ -23,6 +23,7 @@ const MIME = {
   '.css': 'text/css; charset=utf-8',
   '.woff2': 'font/woff2',
   '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
 };
 
 const lanIp = Object.values(os.networkInterfaces()).flat()
