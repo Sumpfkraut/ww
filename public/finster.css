@@ -159,6 +159,8 @@
 /* Der Rahmen gehört hier zur Kante, damit der Inhalt beim Blättern dahinter verschwindet. */
 [data-design="finster"] :is(#settings, #guide, #rules) { width: min(620px, 98vw); max-height: 97dvh; padding: 0; border-width: 41px 36px; border-image-outset: 0; background-clip: padding-box; box-shadow: none; }
 [data-design="finster"] .sheet > * { padding-inline: 10px; }
+[data-design="finster"] #leave { width: min(460px, 96vw); padding: 14px 8px 12px; border-width: 24px 20px; border-image-width: 42px; border-image-outset: 0; background-clip: padding-box; box-shadow: none; }
+[data-design="finster"] .choice { gap: 20px; }
 /* Die Knöpfe sitzen oben rechts auf dem Rahmen. */
 [data-design="finster"] .acts { position: absolute; right: -6px; top: -39px; gap: 16px; }
 [data-design="finster"] .acts button { min-height: 36px; }

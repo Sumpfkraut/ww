@@ -272,6 +272,7 @@ function connect(name, code) {
     if (myId === null) {
       $('joinError').textContent ||= tr('Der Spielserver ist nicht erreichbar.');
     } else {
+      unguard();
       $('lost').hidden = false;
       $('reloadBtn').focus();
     }
@@ -307,7 +308,7 @@ function handle(msg) {
 function enter(msg) {
   myId = msg.id;
   shareBase = msg.share ?? location.origin;
-  history.replaceState(null, '', `?raum=${msg.room}${WATCH ? `&zuschauer=${WATCH}` : ''}`);
+  guard(`?raum=${msg.room}${WATCH ? `&zuschauer=${WATCH}` : ''}`);
   $('preview').srcObject = null;
   $('landing').hidden = true;
   $('game').hidden = false;
@@ -330,6 +331,7 @@ function enter(msg) {
 // Vom Erzähler entfernt: Bild und Ton sofort aus, zurück geht es nur über die Startseite.
 function kicked() {
   ws = null;
+  unguard();
   for (const [id, seat] of seats) { mesh.close(id); seat.audio.srcObject = null; }
   mic?.stop();
   cam?.stop();
@@ -340,6 +342,40 @@ function kicked() {
 }
 
 $('reloadBtn').onclick = () => location.reload();
+
+// Schutz vor versehentlichem Verlassen, solange man im Raum ist. Bei Favorit, neuer Adresse, Neuladen und
+// Schliessen fragt der Browser mit seinem eigenen Text. Für «Zurück» liegt ein zweiter Eintrag im Verlauf:
+// Der erste Schritt zurück bleibt auf der Seite, geht gleich wieder vor und zeigt die eigene Rückfrage.
+let guarded = false;
+const askFirst = (e) => { e.preventDefault(); e.returnValue = true; };
+function guard(url) {
+  if (!history.state?.inside) { // nach dem Neuladen gibt es den zweiten Eintrag schon
+    history.replaceState(null, '', url);
+    history.pushState({ inside: true }, '', url);
+  }
+  guarded = true;
+  addEventListener('beforeunload', askFirst);
+}
+function unguard() {
+  guarded = false;
+  removeEventListener('beforeunload', askFirst);
+  if ($('leave').open) $('leave').close();
+}
+addEventListener('popstate', () => {
+  if (history.state?.inside) return;
+  if (!guarded) { history.back(); return; }
+  history.forward();
+  if ($('leave').open) return;
+  $('leaveText').textContent = WATCH ? tr('Mit dem Zuschauer-Link kannst du wieder zuschauen.')
+    : room?.phase === 'lobby' ? tr('Dein Platz wird dann frei.')
+      : tr('Dein Platz bleibt während einer Partie eine Minute frei.');
+  $('leave').showModal();
+});
+$('leaveBtn').onclick = () => {
+  unguard();
+  history.go(-2);
+  setTimeout(() => location.reload(), 600); // keine Seite davor: zurück zum Eintritt
+};
 
 // ---------- Raum ----------
 

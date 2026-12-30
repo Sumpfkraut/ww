@@ -142,6 +142,15 @@
   <div class="body" id="guideList"></div>
 </dialog>
 
+<dialog id="leave" class="sheet" role="alertdialog" aria-labelledby="leaveTitle" aria-describedby="leaveText">
+  <h2 id="leaveTitle">Raum verlassen?</h2>
+  <p id="leaveText"></p>
+  <div class="choice">
+    <button type="button" class="primary" data-close autofocus>Hier bleiben</button>
+    <button type="button" id="leaveBtn">Verlassen</button>
+  </div>
+</dialog>
+
 <div id="lost" role="alertdialog" aria-labelledby="lostText" hidden>
   <p id="lostText">Die Verbindung zum Raum ist abgebrochen. Dein Platz bleibt während einer Partie eine Minute frei.</p>
   <button type="button" class="primary" id="reloadBtn">Neu verbinden</button>

@@ -444,6 +444,9 @@ footer { position: relative; z-index: 6; flex: none; min-height: var(--foot); pa
 .presets button, .own button { min-height: 36px; padding: 0 12px; font-size: 15px; font-weight: 400; }
 .own { display: flex; gap: 8px; }
 .own .filled::after { content: " ✓"; }
+#leave { width: min(420px, 94vw); padding: 18px 0; text-align: center; }
+#leave p { margin: 10px 0 18px; }
+.choice { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .sheet::backdrop { background: rgb(15 20 55 / .55); }
 .sheet h2 { margin: 0; font: 400 32px/1.1 Lilita, sans-serif; }
 /* Rollen: Panel mit aufklappbaren Gruppen. Eine Rolle ist eine Zeile, bei wenig Platz zwei. */
