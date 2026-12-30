@@ -1,5 +1,6 @@
 import { Mesh } from './rtc.js';
 import { frameSvg, iconArt, roleArt, ICON_NAMES, itemSvg, ITEMS, ROLE_NAMES, SIGNS, fxArt, catFront, painted } from './frames.js';
+import { playVerdict } from './verdict.js';
 import { SCENE, title } from './finster.js';
 import { SPLAT, FLYING } from './figures.js';
 
@@ -470,14 +471,13 @@ function sceneOf(old, now, morning, banished) {
 const JAWS = { 0: 0, 20: 15, 50: 23 };
 const setJaws = (seat, to) => seat.jaws.style.setProperty('--b', to);
 
-const EMBERS = Array.from({ length: 16 }, (_, i) => `<b style="left:${4 + ((i * 41) % 92)}%;animation-delay:${0.3 + (i % 8) * 0.2}s"></b>`).join('');
 function burst(seat, kind) {
   const el = make('div', 'burst', seat.fx), art = fxArt(room.design);
   el.dataset.kind = kind;
+  if (kind === 'burn' || kind === 'hang') return playVerdict(el, kind, painted(room.design));
   if (kind === 'heal') el.innerHTML = Array.from({ length: 12 }, (_, i) => `<b style="left:${6 + ((i * 37) % 88)}%;animation-delay:${(i % 6) * 0.13}s"></b>`).join('');
   else if (art[kind] && kind !== 'love') el.innerHTML = art[kind];
-  if (kind === 'burn') el.innerHTML += EMBERS;
-  setTimeout(() => el.remove(), kind === 'burn' || kind === 'hang' ? 3400 : 2400);
+  setTimeout(() => el.remove(), 2400);
 }
 const playScene = (id, kind) => { if (seats.has(id)) burst(seats.get(id), kind); };
 

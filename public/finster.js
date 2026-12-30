@@ -64,7 +64,7 @@ export const ITEM_ART = {
 // ---------- Effekte auf der Kachel ----------
 
 const img = (name) => `<img src="${ART}${name}.webp" alt="">`;
-export const FX = { up: img('gebissoben'), down: img('gebissunten'), ward: img('arztschild'), love: img('liebe'), pills: ['pille1', 'pille2', 'pille3'].map(img), skull: img('totengeist'), poison: img('giftblasen'), burn: [1, 3, 2, 4, 3, 1, 2].map((n) => img(`flamme${n}`)).join(''), hang: img('strick') };
+export const FX = { up: img('gebissoben'), down: img('gebissunten'), ward: img('arztschild'), love: img('liebe'), pills: ['pille1', 'pille2', 'pille3'].map(img), skull: img('totengeist'), poison: img('giftblasen') };
 
 // ---------- Titel und Hintergrund ----------
 

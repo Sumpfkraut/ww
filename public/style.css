@@ -181,23 +181,15 @@ button:disabled { opacity: .5; cursor: default; }
 .burst[data-kind="love"] { box-shadow: inset 0 0 9cqw 2cqw #ff4fa0; animation-duration: 1.3s; }
 .burst[data-kind="ward"] > :is(img, svg) { animation-name: block; }
 .burst b { position: absolute; bottom: -8cqw; width: 5cqw; height: 5cqw; background: #fff6d2; clip-path: polygon(35% 0, 65% 0, 65% 35%, 100% 35%, 100% 65%, 65% 65%, 65% 100%, 35% 100%, 35% 65%, 0 65%, 0 35%, 35% 35%); opacity: 0; animation: spark 1.5s ease-out both; }
-/* Das Todesurteil, je nach Einstellung: Flammen schlagen hoch oder ein Strick fällt von oben und pendelt aus. */
-.burst:is([data-kind="burn"], [data-kind="hang"]) { display: block; animation-duration: 3.4s; }
-.burst[data-kind="burn"] { background: linear-gradient(to top, rgb(255 110 20 / .75), rgb(120 20 5 / .7) 55%, rgb(20 4 2 / .8)); }
-.burst[data-kind="hang"] { background: radial-gradient(ellipse, rgb(30 26 22 / .7), rgb(0 0 0 / .92)); }
-.burst[data-kind="burn"] > :is(img, svg) { position: absolute; bottom: -2cqw; left: calc(var(--x) * 1cqw); width: auto; height: calc(var(--h) * 1cqw); transform-origin: 50% 100%; animation: blaze 3.4s ease-out both, lick .42s calc(var(--x) * -.03s) ease-in-out infinite alternate; }
-.burst[data-kind="burn"] > :nth-child(1) { --x: -7; --h: 46; }
-.burst[data-kind="burn"] > :nth-child(2) { --x: 9; --h: 54; }
-.burst[data-kind="burn"] > :nth-child(3) { --x: 26; --h: 42; }
-.burst[data-kind="burn"] > :nth-child(4) { --x: 38; --h: 57; }
-.burst[data-kind="burn"] > :nth-child(5) { --x: 56; --h: 44; }
-.burst[data-kind="burn"] > :nth-child(6) { --x: 68; --h: 55; }
-.burst[data-kind="burn"] > :nth-child(7) { --x: 84; --h: 45; }
-.burst[data-kind="burn"] b { width: 1.5cqw; height: 1.5cqw; background: #ffd27a; clip-path: circle(); }
-.burst[data-kind="hang"] > :is(img, svg) { position: absolute; left: 41.75cqw; top: -20cqw; width: 16.5cqw; transform-origin: 50% 0; animation: drop 3.4s both; }
-@keyframes blaze { 0% { translate: 0 105%; } 22%, 72% { translate: 0; } 100% { translate: 0 70%; } }
-@keyframes lick { from { transform: skewX(-4deg) scaleY(.92); } to { transform: skewX(5deg) scaleY(1.07); } }
-@keyframes drop { 0% { transform: translateY(-105%) rotate(5deg); animation-timing-function: ease-in; } 16% { transform: translateY(3%) rotate(5deg); } 22% { transform: translateY(-3%) rotate(8deg); } 28% { transform: rotate(9deg); } 44% { transform: rotate(-7deg); } 60% { transform: rotate(5deg); } 76% { transform: rotate(-3deg); } 90%, 100% { transform: rotate(1deg); } }
+/* Das Todesurteil, je nach Einstellung. Feuer und Strick zeichnet verdict.js. */
+.burst:is([data-kind="burn"], [data-kind="hang"]) { display: block; opacity: 0; animation: none; }
+.burst[data-kind="burn"].go { animation: verdict 4.4s both; }
+.burst[data-kind="hang"].go { animation: verdict 5s both; }
+.burst[data-kind="burn"] { background: linear-gradient(to top, rgb(190 70 12 / .8), rgb(84 18 6 / .78) 55%, rgb(14 4 2 / .85)); }
+.burst[data-kind="hang"] { background: radial-gradient(ellipse, rgb(52 45 38 / .82), rgb(6 5 5 / .95)); }
+.burst canvas { display: block; width: 100%; height: 100%; }
+.burst[data-kind="hang"] canvas { filter: drop-shadow(1.6cqw 1.2cqw 1cqw rgb(0 0 0 / .6)); }
+@keyframes verdict { 0% { opacity: 0; } 7%, 86% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes burst { 0% { opacity: 0; } 12%, 65% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes soar { from { transform: translateY(10cqw) scale(.55); } 35% { transform: none; } to { transform: translateY(-5cqw) scale(1.12); } }
 @keyframes block { from { transform: scale(.3); } 14% { transform: scale(1.25); } 24%, 70% { transform: none; } to { transform: scale(.8); } }
@@ -358,7 +350,8 @@ button:has(> .icon) { display: inline-flex; justify-content: center; align-items
 /* liegt vor den Kacheln, damit ein Knopf auch frei ist, solange sie noch gleiten */
 footer { position: relative; z-index: 6; flex: none; min-height: var(--foot); padding: 8px 12px 12px; }
 .bar, #narratorBar, #wakeBar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
-#wakeBar { padding: 0 10px; background: rgb(255 250 240 / .92); border-radius: 10px; }
+#wakeBar { margin-left: 18px; padding: 0 10px 0 16px; background: rgb(255 250 240 / .92); border-radius: 10px; }
+#wakeBar button:first-of-type { margin-left: 16px; }
 #wakeBar button { min-height: 34px; margin: 4px 0; padding: 0 12px; }
 #wakeBar button[aria-pressed="true"] { background: var(--glow); border-color: #9a6b00; font-weight: 600; }
 .bar > button[aria-pressed="false"] { background: #e9d5d8; text-decoration: line-through; }
@@ -465,6 +458,7 @@ footer { position: relative; z-index: 6; flex: none; min-height: var(--foot); pa
   #game { height: auto; min-height: calc(100dvh - var(--head)); }
   footer { position: fixed; left: 0; right: 0; bottom: 0; background: rgb(255 250 240 / .92); }
   .bar button { padding: 0 11px; font-size: 14px; }
+  #wakeBar { margin-left: 0; padding: 0 10px; }
   .sheet > * { padding-inline: 12px; }
   #setRows { padding: 4px 8px; }
   #setRows .line:not(.head) { grid-template: "art who who" auto "art count sides" auto / 46px 84px 1fr; }
