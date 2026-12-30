@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { Room, deck, MAX_PLAYERS, ICONS, SPECIALS } from '../game.js';
-import { frameSvg, ICON_NAMES } from '../public/frames.js';
+import { frameSvg, ICON_NAMES, ITEMS, ROLE_NAMES } from '../public/frames.js';
+import { WORDS } from '../public/words.js';
 
 const fill = (n) => {
   const room = new Room('T');
@@ -1494,4 +1495,41 @@ test('Flugzeugträger: Bots schlagen zu oder verzichten, alte Voreinstellungen m
   Object.assign(old.custom.custom1, { name: 'Admiral', icon: 'carrier' }); old.on.custom1 = true; delete old.on.carrier; delete old.side.carrier;
   assert.ok(room.act(n.id, { do: 'config', preset: old }));
   assert.deepEqual([room.settings.custom.custom1.name, room.settings.custom.custom1.icon, room.settings.on.custom1, room.settings.side.carrier], ['Admiral', 'star', true, 'neutral']);
+});
+
+test('Sprache: Der erste im Raum bringt sie mit, danach ändert sie nur der Erzähler vor dem Start', () => {
+  assert.deepEqual([new Room('A').lang, new Room('A', 'fr').lang, new Room('A', 'xx').lang], ['de', 'fr', 'de']);
+  const { room, players: [n, a] } = fill(7);
+  assert.equal(room.act(a.id, { do: 'config', lang: 'en' }), false);
+  assert.equal(room.act(n.id, { do: 'config', lang: 'xx' }), false);
+  assert.ok(room.act(n.id, { do: 'config', lang: 'en' }));
+  assert.equal(room.view(a).lang, 'en');
+  assert.ok(room.act(n.id, { do: 'config', preset: null })); // Voreinstellungen lassen die Sprache in Ruhe
+  assert.equal(room.lang, 'en');
+});
+
+test('Übersetzungen: Jeder Text der Seite ist in allen Sprachen da, mit denselben Platzhaltern', () => {
+  const read = (name) => readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8');
+  const source = read('client.js'), used = new Set();
+  const without = (text) => { // Werte durch {0}, {1} ersetzen, auch wenn darin wieder Vorlagen stehen
+    let out = '', n = 0;
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] === '`') return out;
+      if (text[i] !== '$' || text[i + 1] !== '{') { out += text[i]; continue; }
+      out += `{${n++}}`;
+      for (let depth = 1, at = i + 2; ; at++) { if (text[at] === '{') depth++; if (text[at] === '}' && --depth === 0) { i = at; break; } }
+    }
+  };
+  for (const { index } of source.matchAll(/\btr`/g)) used.add(without(source.slice(index + 3)));
+  for (const [, args] of source.matchAll(/\b(?:tr|fix|fixText|hint|sure)\((.*)/g)) for (const [, text] of args.replaceAll("''", '').matchAll(/'([^']*[A-ZÄÖÜa-zäöü]{3}[^']*)'/g)) if (/^[A-ZÄÖÜ]|[äöü ]/.test(text)) used.add(text);
+  const tables = source.slice(source.indexOf('const ROLE_HELP'), source.indexOf('const MIC_OFF'));
+  for (const [, text] of tables.matchAll(/'([A-ZÄÖÜ][^']+)'/g)) used.add(text);
+  for (const table of [ROLE_NAMES, ICON_NAMES, ITEMS]) Object.values(table).forEach((text) => used.add(text));
+  const page = read('index.html').split('<main id="landing">')[1];
+  for (const [, text] of page.matchAll(/(?:title|aria-label|placeholder)="([^"]+)"/g)) used.add(text);
+  for (const [, text] of page.matchAll(/>\s*([^<>]*[a-zäöü]{3}[^<>]*?)\s*</g)) used.add(text);
+  assert.ok(used.size > 330);
+  assert.deepEqual([...used].filter((text) => !WORDS[text]), []);
+  const holes = (text) => text.match(/\{\d\}/g)?.sort().join() ?? '';
+  assert.deepEqual(Object.entries(WORDS).filter(([text, all]) => all.length !== 3 || all.some((one) => !one || holes(one) !== holes(text))).map(([text]) => text), []);
 });
