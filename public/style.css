@@ -242,10 +242,15 @@ button:disabled { opacity: .5; cursor: default; }
 .items { position: absolute; left: 0; top: 9cqw; translate: -38% 0; display: grid; gap: 1.4cqw; justify-items: center; }
 .items:empty { display: none; }
 /* Treffer von Möwe und Taube, bleibt bis zum Ende der Partie */
-.splat { position: absolute; right: 14.5cqw; top: -4.4cqw; width: 14.2cqw; pointer-events: none; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .5)); }
-.splat svg { display: block; width: 100%; }
+.splat { position: absolute; right: 14.5cqw; top: -4.8cqw; width: 15cqw; aspect-ratio: 1; background: url(finster/taubenkot.webp) center / contain no-repeat; pointer-events: none; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .5)); }
+.splat.gull { background-image: url(finster/moewenkot.webp); }
 .splat.fresh { animation: splat .3s ease-out; }
-.splat.gull { right: .5cqw; top: -3.6cqw; }
+/* Zwei Flecken: der zweite leicht diagonal nach unten versetzt */
+.splat.gull:not([hidden]) + .splat { right: 5.5cqw; top: 3.4cqw; }
+@container (max-width: 240px) { /* frei vom breiten Rollenschild */
+  .splat { right: 5cqw; top: -6cqw; }
+  .splat.gull:not([hidden]) + .splat { right: -3cqw; top: 4cqw; }
+}
 .splat.gull svg { transform: scaleX(-1) rotate(14deg); }
 /* Grüner Nebel oben rechts am Rahmen: Diese Person ist angesteckt, das sehen nur Zombies und wer alles sieht. */
 .miasma { position: absolute; right: -11cqw; top: -11cqw; width: 52cqw; aspect-ratio: 4 / 3; pointer-events: none; }
@@ -321,6 +326,9 @@ button:has(> .icon) { display: inline-flex; justify-content: center; align-items
 /* Nachts steht der Knopf ausserhalb des Rahmens, zur Spielfeldmitte hin. */
 .seat > .pick { position: absolute; left: calc(100% + 16px); top: 50%; translate: 0 -50%; min-height: 38px; padding: 0 12px; font-size: 15px; }
 .seat.right > .pick { left: auto; right: calc(100% + 16px); }
+/* Heilen und Vergiften bei derselben Person: übereinander */
+.seat.can.curable > .pick { translate: 0 calc(-100% - 3px); }
+.seat.can.curable > .cure { translate: 0 3px; }
 .pick[aria-pressed="true"] { background: var(--berry); border-color: #fff; color: #fff; }
 .picked .frame svg { filter: drop-shadow(0 0 12px #ff5d73) !important; }
 .mark { position: absolute; left: 4%; right: 4%; bottom: 8.5cqw; width: fit-content; margin: 0 auto; padding: 0 8px; border-radius: 6px; background: rgb(25 20 50 / .82); color: #fff; font-size: clamp(11px, 4cqw, 15px); text-align: center; }

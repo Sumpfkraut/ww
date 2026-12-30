@@ -55,11 +55,6 @@ export function poet({ edge, trim, hat, coat, face, hair, cloth, paper, ink, lea
   return { head, scroll, quill, laurel };
 }
 
-const splat = `<path d="M-4 -24Q6 -27 10 -18Q20 -22 22 -12Q29 -4 20 2Q24 12 14 13L13 30Q10 38 8 30L7 15Q2 18 0 14L-2 24Q-5 30 -7 23V13Q-18 18 -20 8Q-29 4 -22 -5Q-27 -16 -14 -16Q-13 -24 -4 -24z" fill="#f3f2e8" stroke="#77766a" stroke-width="1.800"/>
-  <path d="M-6 -12Q2 -16 7 -9Q14 -8 11 -1Q12 6 3 5Q-5 9 -9 3Q-15 -2 -10 -6Q-11 -11 -6 -12z" fill="#6b6f45"/><path d="M-3 -7Q2 -9 4 -4Q5 0 0 0T-3 -7z" fill="#3b3d24"/>
-  <circle cx="-26" cy="-17" r="2.800" fill="#f3f2e8" stroke="#77766a"/><circle cx="26" cy="14" r="3.200" fill="#f3f2e8" stroke="#77766a"/><circle cx="19" cy="-25" r="2.200" fill="#f3f2e8" stroke="#77766a"/>`;
-export const SPLAT = `<svg viewBox="-32 -30 64 68" aria-hidden="true">${splat}</svg>`;
-
 // Fliegen nach rechts. Die Flügel schlagen per CSS.
 export const SOARING = `<svg viewBox="-46 -50 92 92" aria-hidden="true"><g stroke="#1c1d22" stroke-width="2.500" stroke-linejoin="round">
   <g class="flap"><path d="M2 -4Q-4 -34 20 -49Q22 -24 16 -2z" fill="#8d99a5"/><path d="M7 -36Q12 -45 20 -49Q21 -42 20.500 -34z" fill="#1c1d22" stroke-width="1"/></g>

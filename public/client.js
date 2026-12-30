@@ -2,7 +2,7 @@ import { Mesh } from './rtc.js';
 import { frameSvg, iconArt, roleArt, ICON_NAMES, itemSvg, ITEMS, ROLE_NAMES, SIGNS, fxArt, catFront, painted } from './frames.js';
 import { playVerdict } from './verdict.js';
 import { SCENE, title } from './finster.js';
-import { SPLAT, FLYING, SOARING } from './figures.js';
+import { FLYING, SOARING } from './figures.js';
 
 const $ = (id) => document.getElementById(id);
 const ROLE_HELP = {
@@ -29,14 +29,14 @@ const ROLE_HELP = {
 // Im Zombie-Modus gelten für diese Rollen andere Texte.
 const ZOMBIE_HELP = {
   villager: 'Du hast nachts nichts zu tun. Finde tagsüber heraus, wer die Zombies sind, und stimme mit ab.',
-  witch: 'Du siehst, wen die Zombies in der Nacht anstecken. Dein Heiltrank macht alle Ansteckungen dieser Nacht rückgängig, dein Gifttrank tötet eine Person. Jeder Trank reicht nur einmal.',
+  witch: 'Du siehst, wen die Zombies in der Nacht anstecken. Dein Heiltrank heilt eine Person davon, dein Gifttrank tötet eine Person. Jeder Trank reicht nur einmal.',
   doctor: 'Jede Nacht schützt du eine Person davor, angesteckt zu werden, aber nie zweimal nacheinander dieselbe.',
   escort: 'Jede Nacht darfst du bei jemandem schlafen. Dann treffen dich weder Zombies noch Gift. Ist die besuchte Person ein Zombie oder angesteckt, steckst du dich an. Bist du selbst angesteckt, gibst du es bei jedem Besuch weiter. Beides erfährst du nicht.',
   croc: 'Du bist ein gewöhnlicher Dorfbewohner. Stecken dich die Zombies an, stirbt einer von ihnen, und du wirst sofort selbst zum Zombie.',
 };
 const ZOMBIE_GUIDE = {
   villager: 'Hat nachts nichts zu tun. Findet tagsüber heraus, wer die Zombies sind, und stimmt mit ab.',
-  witch: 'Sieht, wen die Zombies in der Nacht anstecken. Ihr Heiltrank macht alle Ansteckungen dieser Nacht rückgängig, ihr Gifttrank tötet eine Person. Jeder reicht nur einmal.',
+  witch: 'Sieht, wen die Zombies in der Nacht anstecken. Ihr Heiltrank heilt eine Person davon, ihr Gifttrank tötet eine Person. Jeder reicht nur einmal.',
   doctor: 'Schützt jede Nacht eine Person davor, angesteckt zu werden, aber nie zweimal nacheinander dieselbe.',
   escort: 'Darf jede Nacht bei jemandem schlafen. Auswärts treffen sie weder Zombies noch Gift. Ist die besuchte Person ein Zombie oder angesteckt, steckt sie sich an. Ist sie selbst angesteckt, gibt sie es bei jedem Besuch weiter.',
   croc: 'Ist ein gewöhnlicher Dorfbewohner. Stecken ihn die Zombies an, stirbt zufällig einer von ihnen, und das Krokodil wird sofort selbst zum Zombie.',
@@ -762,7 +762,7 @@ function showTask(msg, isNarrator, me) {
       werewolf: () => (task.victim ? `Euer Opfer: ${nameOf(task.victim)}` : task.votes.length ? 'Ihr seid euch noch nicht einig.' : 'Wählt gemeinsam ein Opfer.'),
       seer: () => (task.seen ? `${nameOf(task.seen.id)} ist ${SIDES[task.seen.side].toLowerCase()}.` : 'Wen möchtest du prüfen? Du hast eine Wahl pro Nacht.'),
       witch: () => (msg.mode === 'zombie'
-        ? (task.prey.length ? `Diese Nacht angesteckt: ${listed(task.prey.map(nameOf))}.` : 'Die Zombies stecken diese Nacht niemanden an.')
+        ? (task.prey.length ? `Diese Nacht angesteckt: ${listed(task.prey.map(nameOf))}.${task.healUsed ? '' : task.heal ? ` Du heilst ${nameOf(task.heal)}.` : task.prey.length > 1 ? ' Eine Person davon kannst du heilen.' : ''}` : 'Die Zombies stecken diese Nacht niemanden an.')
         : task.prey.length ? `Opfer der Werwölfe: ${nameOf(task.prey[0])}.` : 'Die Werwölfe haben diese Nacht kein Opfer.') + (task.healUsed ? ' Dein Heiltrank ist verbraucht.' : '')
         + (task.poisonUsed ? ' Dein Gifttrank ist verbraucht.' : ' Vergiften kannst du, musst aber nicht.'),
       doctor: () => (task.picked.length ? `Du schützt ${nameOf(task.picked[0])}.` : 'Wen möchtest du heute Nacht schützen?'),
@@ -818,7 +818,7 @@ function showTask(msg, isNarrator, me) {
   }
   $('taskText').textContent = text;
   $('task').hidden = !text;
-  $('healBtn').hidden = !(task?.duty === 'witch' && task.prey.length && !task.healUsed);
+  $('healBtn').hidden = !(task?.duty === 'witch' && msg.mode !== 'zombie' && task.prey.length && !task.healUsed);
   face($('healBtn'), 'heal', task?.heal ? 'Heiltrank gegeben' : 'Heiltrank geben');
   $('healBtn').setAttribute('aria-pressed', !!task?.heal);
   const drags = isNarrator && msg.phase === 'day' && report?.drags.length > 0, stop = drags || (isNarrator && !!msg.catGift);
@@ -1405,12 +1405,10 @@ function getSeat(id) {
   const den = make('div', 'den', el);
   const fx = make('div', 'fx', el);
   const items = make('div', 'items', el);
-  const splat = make('div', 'splat', el);
-  splat.innerHTML = SPLAT;
-  splat.hidden = true;
   const gullSplat = make('div', 'splat gull', el);
-  gullSplat.innerHTML = SPLAT;
   gullSplat.hidden = true;
+  const splat = make('div', 'splat', el); // nach dem der Möwe: sind beide da, liegt er versetzt darüber
+  splat.hidden = true;
   const miasma = make('div', 'miasma', el); // grüner Nebel der Angesteckten
   miasma.innerHTML = '<i></i>'.repeat(2);
   miasma.role = 'img';
@@ -1441,6 +1439,8 @@ function getSeat(id) {
   const pick = () => { if (!pickBtn.hidden) act('pick', { id }); };
   pickBtn.onclick = pick;
   screen.onclick = pick;
+  const cureBtn = make('button', 'pick cure', el); // Heiltrank im Zombie-Modus
+  cureBtn.onclick = () => act('heal', { id });
   const tools = make('div', 'tools', el);
 
   const wakeBtn = make('button', 'tool', right);
@@ -1469,9 +1469,9 @@ function getSeat(id) {
     hush(seat, id);
     showState(id);
   };
-  for (const b of [role, pickBtn, wakeBtn, aliveBtn, kickBtn, narratorBtn, muteBtn]) b.type = 'button';
+  for (const b of [role, pickBtn, cureBtn, wakeBtn, aliveBtn, kickBtn, narratorBtn, muteBtn]) b.type = 'button';
 
-  seat = { el, aura, jaws, den, cat: null, stroll: null, heardAt: -1e9, mewAt: -1e9, fx, ward, love, initial, video, audio, frame, right, splat, gullSplat, miasma, items, itemsKey: '', role, name, muteIcons, state, drop, roleSelect, mark, pickBtn, wakeBtn, aliveBtn, kickBtn, askKick, narratorBtn, muteBtn, link: '', muted: false, hidden: false, shown: null, analyser: null, source: null, talkUntil: 0 };
+  seat = { el, aura, jaws, den, cat: null, stroll: null, heardAt: -1e9, mewAt: -1e9, fx, ward, love, initial, video, audio, frame, right, splat, gullSplat, miasma, items, itemsKey: '', role, name, muteIcons, state, drop, roleSelect, mark, pickBtn, cureBtn, wakeBtn, aliveBtn, kickBtn, askKick, narratorBtn, muteBtn, link: '', muted: false, hidden: false, shown: null, analyser: null, source: null, talkUntil: 0 };
   seats.set(id, seat);
   return seat;
 }
@@ -1552,10 +1552,19 @@ function updateSeat(p, isNarrator, inGame) {
   seat.pickBtn.hidden = !can;
   // Tagsüber neben dem Namensschild, nachts ausserhalb des Rahmens.
   const home = room.phase === 'night' ? el : seat.right;
-  if (seat.pickBtn.parentElement !== home) home.append(seat.pickBtn);
+  if (seat.pickBtn.parentElement !== home) home.insertBefore(seat.pickBtn, home === el ? seat.cureBtn : null);
   if (can) face(seat.pickBtn, PICK_ICON[task.duty], picked ? 'Gewählt' : PICK[task.duty]);
   seat.pickBtn.ariaLabel = can ? `${PICK[task.duty]}: ${p.name}` : null;
   seat.pickBtn.setAttribute('aria-pressed', picked);
+  const cure = task?.duty === 'witch' && room.mode === 'zombie' && !task.healUsed && task.prey.includes(p.id);
+  seat.cureBtn.hidden = !cure;
+  el.classList.toggle('curable', !!cure);
+  if (cure) {
+    const on = task.heal === p.id;
+    face(seat.cureBtn, 'heal', on ? 'Geheilt' : 'Heilen');
+    seat.cureBtn.ariaLabel = `Heilen: ${p.name}`;
+    seat.cureBtn.setAttribute('aria-pressed', on);
+  }
   seat.mark.textContent = markOf(p.id);
   // Wecken nur bei Rollen, die diese Nacht etwas zu tun haben
   const steps = room.report?.steps ?? [];
