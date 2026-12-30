@@ -181,12 +181,12 @@ export class Room {
     for (const p of this.players) { p.role = null; p.alive = true; p.awake = null; }
   }
 
-  emptyNight() { return { votes: new Map(), seen: null, guard: null, heal: false, poison: null, drops: { gull: null, dove: null }, spell: null, visit: null, dug: null, infects: new Map(), marks: new Map() }; }
+  emptyNight() { return { votes: new Map(), seen: null, guard: null, heal: null, poison: null, drops: { gull: null, dove: null }, spell: null, visit: null, dug: null, infects: new Map(), marks: new Map() }; }
 
   act(id, msg) {
     if (this.won && msg.do !== 'end') return false;
     if (msg.do === 'pick') return this.pick(this.get(id), this.get(msg.id));
-    if (msg.do === 'heal') return this.heal(this.get(id));
+    if (msg.do === 'heal') return this.heal(this.get(id), this.get(msg.id));
     if (msg.do === 'public') return this.goPublic(this.get(id));
     if (msg.do === 'done') return this.endDrag(this.get(id));
     return id === this.narratorId && this.narrate(id, msg);
@@ -554,12 +554,12 @@ export class Room {
 
   dawn() {
     const before = this.village.filter((p) => p.alive);
-    const { heal, poison, guard } = this.night;
+    const { poison, guard } = this.night, healed = this.healed();
     const direct = this.doomed(), croc = this.bitten();
     const prey = this.prey(), dead = this.byKey(poison), caught = this.catching();
     this.fates.clear();
     // Wodurch jemand gestorben ist, erfährt niemand, auch der Erzähler nicht.
-    for (const p of prey) if (p !== dead && (heal || guard === p.key)) this.fates.set(p.key, heal ? 'healed' : 'guarded');
+    for (const p of prey) if (p !== dead && (p === healed || guard === p.key)) this.fates.set(p.key, p === healed ? 'healed' : 'guarded');
     for (const p of caught) if (p !== croc) this.infected.add(p.key);
     if (croc) { // Ein zufälliger Werwolf oder Zombie stirbt, das Krokodil nimmt seinen Platz ein.
       const free = before.filter((p) => p.role === this.pack && !direct.includes(p));
@@ -567,7 +567,7 @@ export class Room {
       this.turned = croc.key;
       if (free.length) direct.push(shuffle(free)[0]);
     }
-    if (heal && prey.length) this.healUsed = true;
+    if (healed) this.healUsed = true;
     if (poison !== null) this.poisonUsed = true;
     this.lastGuard = guard;
     if (this.lovers.length < 2) this.lovers = [];
@@ -716,7 +716,10 @@ export class Room {
     if (sick[1] && open(host)) out.add(host);
     return [...out];
   }
-  catching() { return this.night.heal ? [] : this.spread(); }
+  catching() { return this.spread().filter((p) => p !== this.healed()); }
+
+  // Wen der Heiltrank diese Nacht rettet, immer nur eine Person
+  healed() { return this.prey().find((p) => p.key === this.night.heal) ?? null; }
 
   // Wen die Hexe retten kann: das Opfer der Werwölfe oder alle, auf die es die Zombies abgesehen haben
   prey() {
@@ -743,7 +746,7 @@ export class Room {
     }
     if (this.phase !== 'night') return {};
     const wolf = this.duty(viewer) === 'werewolf', witch = this.duty(viewer) === 'witch';
-    const signs = {}, bite = this.bites().get(p.key), healed = n.heal && this.prey().includes(p);
+    const signs = {}, bite = this.bites().get(p.key), healed = this.healed() === p;
     if (bite && (all || wolf || (witch && this.victim() === p)) && (wolf || !healed)) signs.bite = witch ? 50 : bite;
     if (all || witch) {
       if (n.poison === p.key) signs.aura = 'poison';
@@ -757,15 +760,15 @@ export class Room {
   bitten() {
     if (this.pack === 'zombie') return this.catching().find((p) => p.role === 'croc' && !this.isCat(p)) ?? null;
     const v = this.victim();
-    return v?.role === 'croc' && !this.isCat(v) && !this.night.heal && this.night.guard !== v.key ? v : null;
+    return v?.role === 'croc' && !this.isCat(v) && this.healed() !== v && this.night.guard !== v.key ? v : null;
   }
 
   // Wer nach heutigem Stand am Morgen tot ist, ohne Folgen durch Liebe oder Jäger.
   // Schläft die Prostituierte auswärts, treffen sie weder Biss noch Gift. Bei einem Werwolf stirbt sie dafür.
   doomed() {
-    const { heal, guard, poison } = this.night, { host, guest } = this.visit;
+    const { guard, poison } = this.night, { host, guest } = this.visit;
     const v = this.victim();
-    const list = v && v !== guest && !heal && guard !== v.key && (v.role !== 'croc' || this.isCat(v)) ? [v] : [];
+    const list = v && v !== guest && this.healed() !== v && guard !== v.key && (v.role !== 'croc' || this.isCat(v)) ? [v] : [];
     const p = this.byKey(poison);
     if (p?.alive && p !== guest && !list.includes(p)) list.push(p);
     if (guest && host.role === 'werewolf') list.push(guest);
@@ -820,7 +823,7 @@ export class Room {
     switch (duty) { // nochmals dieselbe Person wählen hebt die Wahl auf
       case 'werewolf':
         if (n.votes.get(p.key) === t.key) n.votes.delete(p.key); else n.votes.set(p.key, t.key);
-        n.heal = false; // die Hexe entscheidet für ein neues Opfer neu
+        n.heal = null; // die Hexe entscheidet für ein neues Opfer neu
         break;
       case 'seer': n.seen = t.key; break;
       case 'goethe': n.spell = n.spell === t.key ? null : t.key; break;
@@ -832,7 +835,7 @@ export class Room {
       case 'gull': case 'dove': n.drops[duty] = t.key; this.hits[duty].add(t.key); break; // gilt sofort
       case 'zombie':
         if (n.infects.get(p.key) === t.key) n.infects.delete(p.key); else n.infects.set(p.key, t.key);
-        n.heal = false;
+        n.heal = null;
         break;
       case 'digger': n.dug = t.key; this.dug.add(t.key); break;
       case 'escort': n.visit = n.visit === t.key ? null : t.key; break;
@@ -861,9 +864,13 @@ export class Room {
     return true;
   }
 
-  heal(p) {
-    if (this.duty(p) !== 'witch' || this.healUsed || !this.prey().length) return false;
-    this.night.heal = !this.night.heal;
+  // Sind mehrere angesteckt, wählt die Hexe eine Person. Nochmals dieselbe hebt es auf.
+  heal(p, t) {
+    const prey = this.prey();
+    if (this.duty(p) !== 'witch' || this.healUsed) return false;
+    t ??= prey.length === 1 ? prey[0] : null;
+    if (!prey.includes(t)) return false;
+    this.night.heal = this.night.heal === t.key ? null : t.key;
     return true;
   }
 
@@ -917,7 +924,7 @@ export class Room {
     if (duty === 'witch') {
       this.botDone.add(p.key);
       const prey = this.prey();
-      if (prey.length && (prey.includes(p) || chance(0.5))) this.heal(p);
+      if (prey.length && (prey.includes(p) || chance(0.5))) this.heal(p, prey.includes(p) ? p : any(prey));
       if (chance(0.3)) this.pick(p, any(targets.filter((t) => !prey.includes(t))));
       return true;
     }
@@ -1000,7 +1007,7 @@ export class Room {
     if (duty === 'witch') {
       task.picked = [n.poison];
       task.prey = this.prey().map((t) => t.id);
-      task.heal = n.heal;
+      task.heal = this.healed()?.id ?? null;
       task.healUsed = this.healUsed;
       task.poisonUsed = this.poisonUsed;
     }
@@ -1018,7 +1025,7 @@ export class Room {
     const n = this.night;
     return {
       votes: this.phase === 'night' ? this.votes() : [], victim: this.victim()?.id ?? null, seen: this.seen(),
-      guard: this.idOf(n.guard), heal: n.heal, poison: this.idOf(n.poison), spell: this.idOf(n.spell),
+      guard: this.idOf(n.guard), heal: !!this.healed(), poison: this.idOf(n.poison), spell: this.idOf(n.spell),
       marks: [...n.marks].map(([from, to]) => [this.idOf(from), this.ids(to)]).filter(([from, to]) => from && to.length), // bleibt bis zur nächsten Nacht
       lovers: this.ids(this.lovers), steps: this.phase === 'night' ? this.steps() : [], next: this.nextStep(), current: this.current,
       win: this.winner(), drags: this.ids(this.drags.map((x) => x.key)), canDusk: this.canDusk, doomed: this.doomed().map((p) => p.id),
