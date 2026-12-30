@@ -667,7 +667,7 @@ function flyQuill(trip) {
     const { el, tag } = seats.get(id), s = spot(el);
     if (id === home && id !== trip.to && id !== trip.from) return { x: s.x + s.w * 0.943, y: s.y + s.w * 0.522, h: s.w * 0.132 };
     const box = el.getBoundingClientRect(), t = tag.getBoundingClientRect(), k = s.w / box.width;
-    return { x: s.x + (t.right - box.left) * k - s.w * 0.012, y: s.y + (t.top - box.top) * k + s.w * 0.012, h: s.w * 0.21 };
+    return { x: s.x + (t.right - box.left) * k - s.w * 0.012, y: s.y + (t.top + t.height / 2 - box.top) * k, h: s.w * 0.21 };
   };
   const a0 = at(trip.from ?? home), z0 = at(trip.to ?? home);
   if (!a0 && !z0) { land(); return; }
@@ -1496,7 +1496,7 @@ function getSeat(id) {
   roleSelect.onchange = () => act('role', { id, role: roleSelect.value });
   const plate = make('div', 'plate', el);
   const left = make('div', 'side', plate);
-  const tag = make('div', 'tag', plate); // Namensschild mit Herzen links und Göthes Feder rechts oben
+  const tag = make('div', 'tag', plate); // Namensschild mit Herzen links und Göthes Feder rechts
   const nameplate = make('div', 'name', tag);
   const right = make('div', 'side', plate);
   const name = make('span', '', nameplate);

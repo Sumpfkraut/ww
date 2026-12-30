@@ -201,9 +201,13 @@ button:disabled { opacity: .5; cursor: default; }
 .ward { position: absolute; left: 50%; bottom: 5.4cqw; width: 14cqw; translate: -50% 0; filter: drop-shadow(0 1px 3px rgb(0 0 0 / .7)); }
 .ward :is(img, svg) { display: block; width: 100%; height: auto; }
 .ward:not([hidden]) ~ .mark, .seat:has(:is(.love, .quill):not([hidden])) > .mark { bottom: 23cqw; }
-/* Drei Herzen für das Liebespaar, an der linken oberen Ecke des Namensschilds */
-.love { position: absolute; left: -.5cqw; top: 2cqw; width: 25cqw; height: 14cqw; translate: -52% -100%; pointer-events: none; filter: drop-shadow(0 1px 3px rgb(0 0 0 / .7)); }
+/* Drei Herzen für das Liebespaar, auf halber Höhe am linken Rand des Namensschilds. Gedreht wird um das grosse Herz. */
+.love { position: absolute; left: -14.5cqw; top: calc(50% - 8.4cqw); width: 25cqw; height: 14cqw; rotate: -15deg; transform-origin: 12.75cqw 8.4cqw; pointer-events: none; filter: drop-shadow(0 1px 3px rgb(0 0 0 / .7)); }
 .love i { position: absolute; }
+.plate .tag:has(.love:not([hidden])) .name { padding-left: 7.5cqw; } /* Platz für das Herz, auch bei langen Namen */
+/* Solange der Knopf «Ausscheiden» daneben zu sehen ist, machen sie Platz. */
+.love { transition: opacity .15s; }
+.seat:is(:hover, :focus-within, .open):has(.alive:not([hidden])) .love { opacity: 0; }
 .love i:nth-child(1) { left: 6.5cqw; bottom: 0; width: 12.5cqw; rotate: -8deg; }
 .love i:nth-child(2) { left: 0; bottom: 4.6cqw; width: 7.6cqw; rotate: -26deg; }
 .love i:nth-child(3) { left: 18cqw; bottom: 6cqw; width: 6cqw; rotate: 22deg; }
@@ -213,8 +217,8 @@ button:disabled { opacity: .5; cursor: default; }
 .love.fresh i:nth-child(2) { animation-delay: .1s; }
 .love.fresh i:nth-child(3) { animation-delay: .2s; }
 @keyframes beat { from { transform: scale(0); } 60% { transform: scale(1.35); } }
-/* Göthes Feder steckt mit der Spitze an der rechten oberen Ecke des Namensschilds. */
-.quill { position: absolute; left: calc(100% - 1.2cqw); bottom: calc(100% - 1.2cqw); height: 21cqw; aspect-ratio: 109 / 232; transform-origin: 4% 100%; pointer-events: none; filter: drop-shadow(0 1px 3px rgb(0 0 0 / .7)); }
+/* Göthes Feder steckt mit der Spitze auf halber Höhe am rechten Rand des Namensschilds. */
+.quill { position: absolute; left: calc(100% - 1.2cqw); bottom: 50%; height: 21cqw; aspect-ratio: 109 / 232; transform-origin: 4% 100%; pointer-events: none; filter: drop-shadow(0 1px 3px rgb(0 0 0 / .7)); }
 .pen { position: absolute; left: 0; top: 0; z-index: 5; aspect-ratio: 109 / 232; transform-origin: 4% 100%; pointer-events: none; filter: drop-shadow(0 0 6px #ffe9b0) drop-shadow(0 4px 4px rgb(0 0 0 / .5)); }
 :is(.quill, .pen) > * { display: block; width: 100%; height: 100%; object-fit: contain; }
 /* Die Katze läuft auf der unteren Rahmenleiste, vor dem Rahmen und hinter .den svg. Links und rechts verschwindet sie hinter den Pfosten.
