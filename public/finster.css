@@ -113,6 +113,7 @@
 [data-design="finster"] [data-role^="custom"] .frame svg { filter: drop-shadow(0 0 9px #a95512); }
 [data-design="finster"] [data-role="mayor"] .frame svg { filter: drop-shadow(0 0 9px #b98f22); }
 [data-design="finster"] [data-role="croc"] .frame svg { filter: drop-shadow(0 0 9px #2b6e4a); }
+[data-design="finster"] [data-role="carrier"] .frame svg { filter: drop-shadow(0 0 9px #4a7288); }
 [data-design="finster"] [data-role="narrator"] .frame svg { filter: drop-shadow(0 0 9px #7d5c1f); }
 
 [data-design="finster"] :is(.role, .name) {

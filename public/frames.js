@@ -8,14 +8,14 @@ export const painted = (design) => design !== 'maerchen';
 
 export const ROLE_NAMES = {
   narrator: 'Erzähler', villager: 'Dorfbewohner', werewolf: 'Werwolf',
-  seer: 'Seherin', witch: 'Hexe', hunter: 'Jäger', cupid: 'Amor', doctor: 'Arzt', fool: 'Narr', gull: 'Möwe', dove: 'Taube', zombie: 'Zombie', digger: 'Buddler', escort: 'Prostituierte', pawn: 'Bauernopfer', goethe: 'Göthe', mayor: 'Bürgermeister', croc: 'Krokodil', cat: 'Katze',
+  seer: 'Seherin', witch: 'Hexe', hunter: 'Jäger', cupid: 'Amor', doctor: 'Arzt', fool: 'Narr', gull: 'Möwe', dove: 'Taube', zombie: 'Zombie', digger: 'Buddler', escort: 'Prostituierte', pawn: 'Bauernopfer', goethe: 'Göthe', mayor: 'Bürgermeister', croc: 'Krokodil', carrier: 'Flugzeugträger', cat: 'Katze',
 };
 
 // Zeichen für eigene Rollen
-export const ICON_NAMES = { star: 'Stern', crown: 'Krone', key: 'Schlüssel', daggers: 'Dolche', mug: 'Bierkrug', purse: 'Geldbeutel', dice: 'Würfel', bell: 'Glocke', hood: 'Kapuze', snake: 'Schlange', scythe: 'Sense', priest: 'Priester', carrier: 'Flugzeugträger', jet: 'Kampfjet', ghost: 'Geist' };
+export const ICON_NAMES = { star: 'Stern', crown: 'Krone', key: 'Schlüssel', daggers: 'Dolche', mug: 'Bierkrug', purse: 'Geldbeutel', dice: 'Würfel', bell: 'Glocke', hood: 'Kapuze', snake: 'Schlange', scythe: 'Sense', priest: 'Priester', ghost: 'Geist' };
 
 // Verbrauchsgegenstände, je einmal einsetzbar
-export const ITEMS = { heal: 'Heiltrank', poison: 'Gifttrank', shot: 'Schuss', arrow: 'Liebespfeil' };
+export const ITEMS = { heal: 'Heiltrank', poison: 'Gifttrank', shot: 'Schuss', arrow: 'Liebespfeil', jet1: 'Kampfjet', jet2: 'Kampfjet' };
 
 const W = 480, H = 270;
 const flip = (s) => `${s}<g transform="translate(${W} 0) scale(-1 1)">${s}</g>`;
@@ -92,6 +92,11 @@ const teeth = (y, d) => `<path d="${Array.from({ length: 14 }, (_, i) => `M${108
 const ink = (color, d, width = 3) => `<path d="${d}" fill="${color}" stroke="#4a2718" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"/>`;
 const dagger = ink('#e6edf5', 'M-4.500 10V-24L0 -33L4.500 -24V10z') + ink('#ffd45e', 'M-11 9H11V14H-11z') + ink('#a4694a', 'M-3 14H3V23H-3z') + '<circle cy="26" r="4" fill="#ffd45e" stroke="#4a2718" stroke-width="3"/>';
 const die = (color, dots) => `<rect x="-13" y="-13" width="26" height="26" rx="5" fill="${color}" stroke="#4a2718" stroke-width="3"/>${dots.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.600" fill="#4a2718"/>`).join('')}`;
+// Flugzeugträger: Schiff, Kampfjet (Nase nach rechts oben), Anker und Fliegerbombe
+const ship = ink('#7d93a8', 'M-34 4H34L25 21H-24z') + ink('#a9bccd', 'M-36 -2H36V5H-36z') + ink('#c9d6e2', 'M6 -2V-15H22V-2zM11 -15V-22H18V-15z') + '<path d="M14.500 -22V-29M8 -8H20" stroke="#4a2718" stroke-width="3"/><path d="M-28 -4L-13 -4L-20 -12zM-12 -4H1L-5 -11z" fill="#d83a5a"/><path d="M-34 24Q-25 17 -17 24T0 24T17 24T34 24" fill="none" stroke="#4fb4f5" stroke-width="4" stroke-linecap="round"/>';
+const jet = at(0, 0, ink('#ffb92e', 'M-5 22L0 34L5 22z', 2) + ink('#a9bccd', 'M0 -31Q6 -20 6 -8L28 10V16L6 12V17L14 23V26H-14V23L-6 17V12L-28 16V10L-6 -8Q-6 -20 0 -31z') + '<path d="M0 -21Q4 -15 3 -7H-3Q-4 -15 0 -21z" fill="#4fb4f5" stroke="#4a2718" stroke-width="2"/><path d="M0 0V18" stroke="#5d6a80" stroke-width="3"/>', 45);
+const anchor = '<circle cy="-31" r="6" fill="none" stroke="#4a2718" stroke-width="7"/><circle cy="-31" r="6" fill="none" stroke="#c9d6e2" stroke-width="3"/>' + ink('#a9bccd', 'M-3.5 -24H3.5V22Q18 19 22 6L15 9L27 -5L34 12L28 9Q22 32 0 35Q-22 32 -28 9L-34 12L-27 -5L-15 9L-22 6Q-18 19 -3.5 22z') + ink('#7d93a8', 'M-15 -19H15V-12H-15z');
+const bomb = ink('#7d93a8', 'M-10 -30H10L7 -16H-7z') + ink('#5d6a80', 'M0 30Q-13 18 -13 0Q-13 -14 -6 -18H6Q13 -14 13 0Q13 18 0 30z') + '<path d="M-13 1H13V8H-12.500z" fill="#d83a5a"/><path d="M-7 -8Q-8 0 -7 -2" stroke="#c9d6e2" stroke-width="3" stroke-linecap="round"/>';
 const ICONS = {
   star,
   crown: ink('#ffd45e', 'M-24 18L-28 -14L-13 -1L0 -24L13 -1L28 -14L24 18z') + ink('#e0a52c', 'M-24 11H24V20H-24z') + '<circle cy="2" r="4" fill="#d83a5a"/><circle cx="-14" cy="5" r="3" fill="#4fb4f5"/><circle cx="14" cy="5" r="3" fill="#4fb4f5"/>',
@@ -105,8 +110,6 @@ const ICONS = {
   snake: '<path d="M-22 22H14Q26 22 24 12T10 4H-4Q-15 3 -14 -7T0 -18" fill="none" stroke="#2f5d2c" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/><path d="M-22 22H14Q26 22 24 12T10 4H-4Q-15 3 -14 -7T0 -18" fill="none" stroke="#7bd13f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M-16 22H12M8 4H-2" stroke="#cfe88a" stroke-width="3" stroke-dasharray="4 6"/><path d="M15 -18H26L30 -22M26 -18L30 -14" fill="none" stroke="#d83a5a" stroke-width="2.500" stroke-linecap="round"/><ellipse cx="4" cy="-19" rx="13" ry="9" fill="#7bd13f" stroke="#2f5d2c" stroke-width="3"/><circle cx="7" cy="-22" r="2.800" fill="#26321f"/>',
   scythe: '<path d="M14 -24L-6 28" stroke="#4a2718" stroke-width="9" stroke-linecap="round"/><path d="M14 -24L-6 28" stroke="#c08561" stroke-width="4" stroke-linecap="round"/>' + ink('#e6edf5', 'M17 -19Q-10 -21 -28 4Q-22 -30 17 -30z'),
   priest: ink('#3a3350', 'M-9 28Q-10 8 6 5H12Q28 8 29 28z') + ink('#3a3350', 'M-6 20L-22 6L-15 -1L4 9z') + ink('#fff', 'M4 4H15V10H4z', 2) + '<circle cx="9" cy="-7" r="11" fill="#f7d9bd" stroke="#4a2718" stroke-width="3"/>' + ink('#c9ced8', 'M-3 -8Q-3 -20 9 -20T21 -8Q15 -14 9 -14T-3 -8z', 2.5) + '<g fill="#2d3b4a"><circle cx="5" cy="-6" r="1.800"/><circle cx="13" cy="-6" r="1.800"/></g><path d="M6 0H12" stroke="#4a2718" stroke-width="2" stroke-linecap="round"/>' + ink('#ffd45e', 'M-22 -32H-16V-24H-9V-18H-16V0H-22V-18H-29V-24H-22z') + '<circle cx="-18.500" cy="3" r="5" fill="#f7d9bd" stroke="#4a2718" stroke-width="2.500"/>',
-  carrier: ink('#7d93a8', 'M-34 4H34L25 21H-24z') + ink('#a9bccd', 'M-36 -2H36V5H-36z') + ink('#c9d6e2', 'M6 -2V-15H22V-2zM11 -15V-22H18V-15z') + '<path d="M14.500 -22V-29M8 -8H20" stroke="#4a2718" stroke-width="3"/><path d="M-28 -4L-13 -4L-20 -12zM-12 -4H1L-5 -11z" fill="#d83a5a"/><path d="M-34 24Q-25 17 -17 24T0 24T17 24T34 24" fill="none" stroke="#4fb4f5" stroke-width="4" stroke-linecap="round"/>',
-  jet: at(0, 0, ink('#ffb92e', 'M-5 22L0 34L5 22z', 2) + ink('#a9bccd', 'M0 -31Q6 -20 6 -8L28 10V16L6 12V17L14 23V26H-14V23L-6 17V12L-28 16V10L-6 -8Q-6 -20 0 -31z') + '<path d="M0 -21Q4 -15 3 -7H-3Q-4 -15 0 -21z" fill="#4fb4f5" stroke="#4a2718" stroke-width="2"/><path d="M0 0V18" stroke="#5d6a80" stroke-width="3"/>', -40),
   ghost: ink('#fff', 'M-20 26V-6Q-20 -28 0 -28T20 -6V26L13 19L7 27L0 19L-7 27L-13 19z') + '<g fill="#3b2f5a"><ellipse cx="-7" cy="-8" rx="3.800" ry="5.500"/><ellipse cx="7" cy="-8" rx="3.800" ry="5.500"/><ellipse cy="6" rx="4.500" ry="6"/></g><g fill="#ffb3cd"><circle cx="-13" cy="1" r="3"/><circle cx="13" cy="1" r="3"/></g>',
 };
 
@@ -174,6 +177,8 @@ const FRAMES = {
     + at(24, 10, topHat, -10, 1.1) + at(W - 2, 130, medal) + at(2, 175, lozenge('#d83a5a'), 0, 1.4) + at(W - 14, H - 10, starSign, 0, 1.3),
   croc: () => border('#2f5d2c', 14) + border('#6fb354', 9) + border('#cfe88a', 2, -4) + teeth(4, 11) + teeth(H - 4, -11)
     + at(32, 6, crocHead, -4, 1.1) + at(W - 4, 140, reeds) + at(2, 185, reeds, 0, 0.75),
+  carrier: () => border('#2c4257', 14) + border('#7d93a8', 9) + border('#dcecf7', 2, -4) + [110, 370].map((x) => at(x, H, lozenge('#4fb4f5'))).join('')
+    + at(24, 12, ship, 0, 1.2) + at(W - 2, 125, anchor, 6, 1.05) + at(W - 48, H - 12, bomb, -70, 0.85) + at(W - 20, H - 16, bomb, -20, 0.85),
   cat: () => border('#6b3a35', 14) + border('#eba5ae', 9) + border('#ffe6e6', 2, -4) + flip(at(26, 0, catEar, -14))
     + [110, 370].map((x) => at(x, H, paw, x > 200 ? 14 : -14, 0.8)).join('') + at(0, 150, paw, 80, 0.9),
   narrator: () => border('#7f3140', 10) + border('#e8c07d', 3, -1)
@@ -188,6 +193,8 @@ const ITEM_ART = {
   poison: (full) => svg('-19 -31 38 53', full ? flask('#58c13c') : emptyFlask),
   shot: (full) => svg('-19 -19 38 38', full ? target : '<circle r="15" fill="#fff" fill-opacity=".25" stroke="#8c8794" stroke-width="3" stroke-dasharray="6 5"/>'),
   arrow: (full) => svg('-11 -56 22 110', at(0, 0, full ? arrow : '<path d="M-44 0H40M36 -9L54 0L36 9zM-50 -8l12 8l-12 8M-41 -8l12 8l-12 8" fill="none" stroke="#fff" stroke-width="5"/><path d="M-44 0H40M36 -9L54 0L36 9zM-50 -8l12 8l-12 8M-41 -8l12 8l-12 8" fill="none" stroke="#8c8794" stroke-width="2.5" stroke-dasharray="6 4"/>', -90)),
+  jet1: (full) => svg('-37 -37 74 74', jet, full),
+  jet2: (full) => svg('-37 -37 74 74', jet, full),
 };
 const emptyFlask = `<path d="${GLASS}" fill="#e9f3ff" fill-opacity=".35" stroke="#8c8794" stroke-width="2.5"/><path d="M-9 -26h18" stroke="#8c8794" stroke-width="4"/><path d="M-9 12l6 -13" stroke="#fff" stroke-opacity=".7" stroke-width="2.5" stroke-linecap="round"/>`;
 
@@ -202,6 +209,7 @@ export const SIGNS = {
   skull: sign('M12 2Q20 2 20 10Q20 14 16 16V21H8V16Q4 14 4 10Q4 2 12 2zM9 10V11M15 10V11M12 18V21'),
   paw: '<svg viewBox="0 0 24 24" aria-hidden="true"><g style="fill:currentColor;stroke:none"><path d="M12 11.500C15 11.500 18.500 16 18.500 18.700C18.500 22.500 14.500 20.500 12 20.500S5.500 22.500 5.500 18.700C5.500 16 9 11.500 12 11.500z"/><ellipse cx="3.800" cy="11.500" rx="2.200" ry="3"/><ellipse cx="8.800" cy="6" rx="2.300" ry="3.400"/><ellipse cx="15.200" cy="6" rx="2.300" ry="3.400"/><ellipse cx="20.200" cy="11.500" rx="2.200" ry="3"/></g></svg>',
   tick: sign('M12 3a9 9 0 1 0 .01 0zM8 12L11 15L16 9'),
+  aim: sign('M12 5a7 7 0 1 0 .01 0zM12 1V8M12 16V23M1 12H8M16 12H23'),
   out: sign('M13 4H5V20H13M10 12H21M17 8L21 12L17 16'),
   back: sign('M4 10H15Q20 10 20 15T15 20H9M8 6L4 10L8 14'),
   germ: sign('M12 6a6 6 0 1 0 .01 0zM12 6V2M12 18V22M6 12H2M18 12H22M7.800 7.800L5 5M16.200 7.800L19 5M7.800 16.200L5 19M16.200 16.200L19 19M10 11V11.100M14 13V13.100'),
@@ -221,6 +229,8 @@ const LIGHT_FX = {
   love: svg('-20 -18 40 36', heart('#ff4f93')),
   quill: svg('0 -74 37 78', goethe.plume),
   pills: ['#ef6a6a', '#1fb9c4', '#ffd45e'].map((c) => svg('-15 -15 30 30', at(0, 0, pill.replace('#ef6a6a', c), -45))),
+  bomb: svg('-16 -33 32 66', bomb),
+  boom: svg('-60 -60 120 120', [[58, '#e8472b', 0], [44, '#ff9a2e', 14], [27, '#ffe27a', 4]].map(([r, c, turn]) => `<path transform="rotate(${turn})" d="M${Array.from({ length: 24 }, (_, i) => { const q = i % 2 ? r * 0.66 : r * (i % 4 ? 0.88 : 1), a = (i * Math.PI) / 12; return `${(q * Math.cos(a)).toFixed(1)} ${(q * Math.sin(a)).toFixed(1)}`; }).join('L')}z" fill="${c}" stroke="#4a1420" stroke-width="2.500" stroke-linejoin="round"/>`).join('') + '<circle r="9" fill="#fff"/>'),
   skull: svg('-30 -32 60 64', '<path d="M0 -28Q25 -28 25 -4Q25 8 15 13V26H-15V13Q-25 8 -25 -4Q-25 -28 0 -28z" fill="#fff" stroke="#2f2a49" stroke-width="3"/><g fill="#2f2a49"><circle cx="-10" cy="-3" r="6.500"/><circle cx="10" cy="-3" r="6.500"/><path d="M0 4l4 8h-8z"/></g><path d="M-6 17V26M0 17V26M6 17V26" stroke="#2f2a49" stroke-width="2.500"/>'),
   poison: svg('-34 -30 68 60', '<g fill="#7bd13f" stroke="#2c6b17" stroke-width="2.500"><circle cx="-14" cy="6" r="15"/><circle cx="13" cy="9" r="13"/><circle cx="2" cy="-10" r="14"/><circle cx="24" cy="-14" r="6"/><circle cx="-24" cy="-16" r="5"/></g><g fill="#fff" fill-opacity=".8"><circle cx="-19" cy="0" r="3.500"/><circle cx="-3" cy="-15" r="3.500"/><circle cx="9" cy="4" r="3"/></g>'),
 };
@@ -240,6 +250,7 @@ const HEADS = {
   doctor: at(0, 0, `<circle r="20" fill="#fff" stroke="#1fb9c4" stroke-width="4"/>${cross}`, 0, 1.4),
   gull: at(3, -2, gullHead, 0, 0.92), zombie: zombieHead, digger: at(0, 1, grave, 0, 0.95), escort: at(0, 6, handFan, 0, 0.72), pawn: at(0, 1, chessPawn, 0, 1.05),
   fool: at(0, 4, fool.mask, 0, 0.62), dove: at(3, 3, dove.perched, 0, 0.88), goethe: at(0, 0, goethe.head, 0, 0.72), mayor: at(0, 13, topHat, -8, 1.2), croc: at(-5, 0, crocHead, 0, 0.68),
+  carrier: at(0, 2, ship, 0, 0.95),
   cat: at(-17, -16, catEar, -8, 0.7) + at(17, -16, '<g transform="scale(-1 1)">' + catEar + '</g>', 8, 0.7) + '<ellipse cy="5" rx="27" ry="24" fill="#f7c3c8" stroke="#6b3a35" stroke-width="3"/><g fill="#4fb4f5" stroke="#6b3a35" stroke-width="2"><ellipse cx="-11" cy="1" rx="6" ry="7"/><ellipse cx="11" cy="1" rx="6" ry="7"/></g><path d="M-11 -3V5M11 -3V5" stroke="#26321f" stroke-width="3" stroke-linecap="round"/><path d="M-4 11H4L0 15z" fill="#d8596b"/><path d="M0 15Q-4 21 -8 18M0 15Q4 21 8 18" fill="none" stroke="#6b3a35" stroke-width="2" stroke-linecap="round"/>',
 };
 export const roleArt = (role, design, icon) => (icon ? iconArt(icon, design) : !HEADS[role] ? '' : painted(design) ? darkHead(role) : svg('-37 -37 74 74', HEADS[role]));

@@ -3,6 +3,7 @@ import { frameSvg, iconArt, roleArt, ICON_NAMES, itemSvg, ITEMS, ROLE_NAMES, SIG
 import { playVerdict } from './verdict.js';
 import { SCENE, title } from './finster.js';
 import { FLYING, SOARING } from './figures.js';
+import { playStrike } from './strike.js';
 
 const $ = (id) => document.getElementById(id);
 const ROLE_HELP = {
@@ -25,6 +26,7 @@ const ROLE_HELP = {
   doctor: 'Jede Nacht schützt du eine Person vor den Werwölfen, aber nie zweimal nacheinander dieselbe.',
   mayor: 'Du bist ein gewöhnlicher Dorfbewohner, bis du tagsüber deine Rolle öffentlich machst. Danach zählt deine Stimme doppelt.',
   croc: 'Du bist ein gewöhnlicher Dorfbewohner. Fressen dich die Werwölfe, stirbt einer von ihnen, und du wirst selbst zum Werwolf.',
+  carrier: 'Du bist ein gewöhnlicher Dorfbewohner. Scheidest du aus, kannst du mit deinen zwei Kampfjets einen Luftschlag auslösen und zwei Personen mitreissen.',
 };
 // Im Zombie-Modus gelten für diese Rollen andere Texte.
 const ZOMBIE_HELP = {
@@ -63,17 +65,18 @@ const GUIDE = {
   goethe: 'Verzaubert jede Nacht eine Person, die am folgenden Tag in Reimen sprechen soll.',
   mayor: 'Ist ein gewöhnlicher Dorfbewohner, bis er tagsüber seine Rolle öffentlich macht. Danach zählt seine Stimme doppelt.',
   croc: 'Ist ein gewöhnlicher Dorfbewohner. Fressen ihn die Werwölfe, stirbt zufällig einer von ihnen, und das Krokodil wird selbst zum Werwolf.',
+  carrier: 'Ist ein gewöhnlicher Dorfbewohner. Scheidet er aus, kann er mit seinen zwei Kampfjets einen Luftschlag auslösen und zwei Personen mitreissen.',
   cat: 'Gehört niemandem. Ab dem ersten Morgen sitzt sie jeden Tag bei jemand anderem. Wer sie hat, kann bis zum nächsten Morgen weder abstimmen noch sprechen noch eine Fähigkeit einsetzen. Stirbt die Person oder wird sie hingerichtet, wirkt ihre Fähigkeit nicht: Sie scheidet allein aus, und die Katze mit ihr. Nur wer hingerichtet wird, darf die Katze als letzte Handlung jemandem übergeben. Nur wer mit ihr verliebt ist, stirbt trotzdem mit. Arzt und Heiltrank können sie retten.',
 };
 const SIDES = { good: 'Gut', evil: 'Böse', neutral: 'Neutral' };
 const CUSTOM = ['custom1', 'custom2'];
-const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor', 'digger', 'escort', 'fool', 'pawn', 'gull', 'dove', 'goethe', 'mayor', 'croc', ...CUSTOM];
+const SPECIALS = ['seer', 'witch', 'hunter', 'cupid', 'doctor', 'digger', 'escort', 'fool', 'pawn', 'gull', 'dove', 'goethe', 'mayor', 'croc', 'carrier', ...CUSTOM];
 const PACKS = { zombie: 'zombie', wolf: 'werewolf' }; // Gegner des Dorfs je Spielmodus
 // Eigene Rollen haben einen Namen vom Erzähler. Spieler kennen bis zum Aufdecken nur den der eigenen Rolle.
 const roleName = (role) => (CUSTOM.includes(role) ? room?.settings?.custom[role].name || room?.customNames?.[role] || room?.guide.custom[role]?.name : ROLE_NAMES[role]);
-const PICK = { werewolf: 'Opfer', seer: 'Prüfen', witch: 'Vergiften', doctor: 'Schützen', cupid: 'Verlieben', gull: 'Bekacken', dove: 'Bekacken', zombie: 'Anstecken', digger: 'Ausgraben', escort: 'Besuchen', goethe: 'Verzaubern', custom: 'Auswählen', cat: 'Katze geben', drag: 'Mitreissen', vote: 'Hinrichten', banish: 'Hinrichten' };
+const PICK = { werewolf: 'Opfer', seer: 'Prüfen', witch: 'Vergiften', doctor: 'Schützen', cupid: 'Verlieben', gull: 'Bekacken', dove: 'Bekacken', zombie: 'Anstecken', digger: 'Ausgraben', escort: 'Besuchen', goethe: 'Verzaubern', custom: 'Auswählen', cat: 'Katze geben', drag: 'Mitreissen', strike: 'Anvisieren', vote: 'Hinrichten', banish: 'Hinrichten' };
 // Zeichen auf den Auswahlknöpfen. Tränke und Zielscheibe sind dieselben Bilder wie am Rahmen.
-const PICK_ICON = { werewolf: 'claw', seer: 'eye', witch: 'poison', doctor: 'shield', cupid: 'heart', gull: 'bird', dove: 'bird', zombie: 'germ', digger: 'spade', escort: 'bed', goethe: 'quill', custom: 'tick', cat: 'paw', drag: 'shot', vote: 'gavel', banish: 'gavel' };
+const PICK_ICON = { werewolf: 'claw', seer: 'eye', witch: 'poison', doctor: 'shield', cupid: 'heart', gull: 'bird', dove: 'bird', zombie: 'germ', digger: 'spade', escort: 'bed', goethe: 'quill', custom: 'tick', cat: 'paw', drag: 'shot', strike: 'aim', vote: 'gavel', banish: 'gavel' };
 const WON = {
   fool: ['Der Narr gewinnt', 'Das Dorf hat ihn nach der ersten Abstimmung hingerichtet.'],
   gull: ['Die Möwe gewinnt', 'Sie hat alle Verbliebenen getroffen.'],
@@ -354,7 +357,7 @@ function updateRoom(msg) {
   loved.forEach((id) => aimed.love.add(id));
   const dosed = room?.phase === 'night' && msg.phase === 'night' && !calm.matches ? msg.players.filter((p) => p.ward && player(p.id) && !player(p.id).ward).map((p) => p.id) : [];
   dosed.forEach((id) => aimed.ward.add(id));
-  const pen = planQuill(msg);
+  const pen = planQuill(msg), attack = planRaid(msg, scenes);
   const joined = !room, wasNight = room?.phase === 'night';
   room = msg;
   const me = player(myId);
@@ -425,8 +428,7 @@ function updateRoom(msg) {
   $('voteBtn').hidden = !voting;
   $('recountBtn').hidden = !voting || poll?.stage !== 'count';
   if (voting) {
-    const tie = poll?.stage === 'count' && poll.round === 1 && poll.leaders.length > 1;
-    $('voteBtn').textContent = !poll ? 'Abstimmung starten' : poll.stage === 'open' ? 'Abstimmung beenden' : poll.stage === 'shown' ? 'Todesurteil vollstrecken' : tie ? 'Stichwahl starten' : 'Resultat zeigen';
+    $('voteBtn').textContent = !poll ? 'Abstimmung starten' : poll.stage === 'open' ? 'Abstimmung beenden' : poll.stage === 'count' ? 'Resultat zeigen' : poll.tie ? 'Stichwahl starten' : 'Todesurteil vollstrecken';
     $('voteBtn').disabled = poll ? poll.stage === 'count' && poll.mustChoose && !poll.choice : report.drags.length > 0;
   }
   // Nach der Abstimmung: Stimmen für alle ausblenden und wieder zeigen, bis die Nacht anbricht.
@@ -490,6 +492,7 @@ function updateRoom(msg) {
   loved.forEach((id, i) => setTimeout(shoot, i * 350, id, 'love'));
   dosed.forEach((id) => shoot(id, 'ward'));
   if (pen) setTimeout(flyQuill, wasNight !== night ? 1150 : 0, pen); // zuerst gleiten die Kacheln an ihren Platz
+  if (attack) startRaid(attack);
   // Am Morgen gleiten die Kacheln zuerst an ihren Platz.
   if (scenes.length) setTimeout(() => scenes.forEach(([id, kind]) => playScene(id, kind)), wasNight && !night ? 1000 : 0);
 }
@@ -684,6 +687,45 @@ function flyQuill(trip) {
   setTimeout(() => { el.remove(); land(); }, T);
 }
 
+// ---------- Luftschlag ----------
+
+// Bis die Bomben fallen, sehen die Ziele noch lebendig aus, und die Jets stehen am Rahmen.
+let raid = null; // { from, to, held: Set, docked, scenes }
+
+// Nimmt die Todeszeichen der Getroffenen aus scenes heraus, sie kommen erst nach dem Einschlag.
+function planRaid(msg, scenes) {
+  if (painted(msg.design) && msg.guide.roles.includes('carrier')) fetchRaid();
+  if (msg.phase === 'lobby') raid = null;
+  if (!room || calm.matches || !msg.strike || room.strike) return null;
+  const { from, to, also } = msg.strike, held = new Set([...to, ...also]);
+  raid = { from, to, held, docked: true, scenes: new Map() };
+  for (let i = scenes.length - 1; i >= 0; i--) if (held.has(scenes[i][0])) raid.scenes.set(...scenes.splice(i, 1)[0]);
+  return raid;
+}
+let raidArt = false;
+function fetchRaid() {
+  if (raidArt) return;
+  raidArt = true;
+  for (const name of ['icon-jet', 'bombe', 'explosion']) new Image().src = `finster/${name}.webp`;
+}
+function startRaid(now) {
+  const free = (id) => {
+    const seat = seats.get(id), p = player(id);
+    if (!now.held.delete(id) || raid !== now || !seat || !p) return;
+    seat.el.classList.toggle('dead', !p.alive);
+    if (now.scenes.has(id)) setTimeout(playScene, 1000, id, now.scenes.get(id));
+  };
+  const home = seats.get(now.from), art = fxArt(room.design);
+  playStrike({
+    grid: $('grid'), art: { ...art, jet: itemSvg('jet1', true, room.design) },
+    from: home && { ...spot(home.el), docks: [...home.items.children].map((el) => el.offsetTop + home.items.offsetTop + el.offsetHeight / 2) },
+    targets: now.to.filter((id) => seats.has(id)).map((id) => ({ ...spot(seats.get(id).el), el: seats.get(id).el, id })),
+    off() { now.docked = false; const p = player(now.from); if (home && p) drawItems(home, p); },
+    hit(id) { if (seats.has(id)) burst(seats.get(id), 'blast'); free(id); },
+    end() { for (const id of [...now.held]) free(id); if (raid === now) raid = null; },
+  });
+}
+
 // ---------- Katze ----------
 
 const showCat = () => showCard('cat', 'Heute sitzt bei dir', 'Die Katze', CAT_HELP, 'cat');
@@ -799,9 +841,10 @@ function meow() {
 }
 
 // Was heute geschehen ist. Rollen werden dabei nie genannt.
-function dayText({ round, died, risen, poll, dragLog, rhymer, cat, catLeft, catGift, catGiven }, names) {
+function dayText({ round, died, risen, poll, dragLog, strike, rhymer, cat, catLeft, catGift, catGiven }, names) {
   const parts = [];
   if (poll?.stage === 'count') parts.push('Die Stimmen werden ausgezählt');
+  else if (poll?.tie) parts.push(`Gleichstand zwischen ${names(poll.tie)}. Gleich folgt die Stichwahl`);
   else if (poll?.stage === 'shown') parts.push('Das Resultat steht fest. Gleich folgt das Todesurteil');
   else if (poll?.stage === 'open') parts.push(poll.round === 2 ? `Stichwahl zwischen ${names(poll.among)}` : 'Wer soll hingerichtet werden? Stimmt ab');
   else if (poll) {
@@ -812,6 +855,10 @@ function dayText({ round, died, risen, poll, dragLog, rhymer, cat, catLeft, catG
   for (const { from, to, also } of dragLog) {
     parts.push(`${names([from])} reisst ${names([to])} mit`);
     if (also.length) parts.push(`${names(also)} stirbt ebenfalls`);
+  }
+  if (strike?.from) {
+    parts.push(`${names([strike.from])} löst einen Luftschlag auf ${names(strike.to)} aus`);
+    if (strike.also.length) parts.push(`${names(strike.also)} stirbt ebenfalls`);
   }
   if (risen.length) parts.push(`${names(risen)} ${risen.length > 1 ? 'stehen' : 'steht'} als Zombie wieder auf`);
   if (catGift) parts.push(`${names([catGift])} entscheidet, was mit der Katze geschieht`);
@@ -846,6 +893,7 @@ function showTask(msg, isNarrator, me) {
       goethe: () => (task.picked.length ? `${nameOf(task.picked[0])} spricht morgen in Reimen.` : 'Wen möchtest du verzaubern?'),
       custom: () => (task.picked.length ? `Gewählt${task.max > 1 ? ` (${task.picked.length} von ${task.max})` : ''}: ${task.picked.map(nameOf).join(', ')}. Du kannst das noch ändern.` : `Du kannst ${people(task.max)} auswählen, musst aber nicht.`),
       drag: () => (task.left > 1 ? `Du scheidest aus. Du kannst noch ${task.left} Personen mitreissen.` : 'Du scheidest aus. Wen reisst du mit?'),
+      strike: () => (task.picked.length && task.picked.length === task.need ? `Ziel${task.need > 1 ? 'e' : ''}: ${task.picked.map(nameOf).join(' und ')}. Die Jets sind startklar.` : task.picked.length ? `Ziel: ${nameOf(task.picked[0])}. Wähle noch eine Person.` : `Du scheidest aus. Wähle ${task.need === 1 ? 'ein Ziel' : 'zwei Ziele'} für deinen Luftschlag.`),
       cat: () => 'Du wirst hingerichtet. Wem übergibst du die Katze? Du darfst sie auch mitnehmen, dann ist sie aus dem Spiel.',
       vote: () => (task.picked.length ? `Deine Stimme: ${nameOf(task.picked[0])}. Du kannst sie noch ändern.` : 'Wer soll hingerichtet werden? Deine Stimme sieht vorerst nur der Erzähler.'),
       banish: () => (poll.leaders.length ? 'Wieder Gleichstand. ' : 'Niemand hat abgestimmt. ') + (poll.choice ? `Hingerichtet wird ${nameOf(poll.choice)}.` : 'Bestimme, wer hingerichtet wird.'),
@@ -857,7 +905,7 @@ function showTask(msg, isNarrator, me) {
   } else if (msg.partner && (me.awake || msg.phase === 'day') && me.alive) {
     text = `Du bist verliebt in ${nameOf(msg.partner)}. Stirbt eine Person von euch, stirbt auch die andere.`;
   } else if (isNarrator && msg.phase === 'day' && report.drags.length) {
-    text = `${report.drags.map((id) => `${nameOf(id)} (${roleName(player(id).role)})`).join(' und ')} darf noch jemanden mitreissen.`;
+    text = report.drags.map((id) => `${nameOf(id)} (${roleName(player(id).role)}) ${player(id).role === 'carrier' ? `kann noch einen Luftschlag auslösen${report.aims.length ? `, Ziel: ${report.aims.map(nameOf).join(' und ')}` : ''}` : 'darf noch jemanden mitreissen'}`).join('. ') + '.';
   } else if (isNarrator && msg.catGift) {
     text = `${nameOf(msg.catGift)} darf die Katze noch jemandem übergeben oder mitnehmen.`;
   } else if (isNarrator && poll?.stage === 'open') {
@@ -869,6 +917,8 @@ function showTask(msg, isNarrator, me) {
       : poll.leaders.length > 1
       ? `Gleichstand mit je ${n === 1 ? '1 Stimme' : `${n} Stimmen`}: ${poll.leaders.map(nameOf).join(', ')}`
       : `Hingerichtet wird ${nameOf(poll.leaders[0])} mit ${n === 1 ? '1 Stimme' : `${n} Stimmen`}. Das siehst erst du.`;
+  } else if (isNarrator && poll?.tie) {
+    text = 'Alle sehen die Stimmen. Mit der Stichwahl verschwinden sie wieder.';
   } else if (isNarrator && poll?.stage === 'shown') {
     text = `Alle sehen die Stimmen. Hingerichtet wird ${nameOf(poll.verdict)}${poll.scapegoat ? ' als Bauernopfer' : ''}, sobald du das Todesurteil vollstreckst.`;
   } else if (isNarrator && msg.phase === 'day' && !poll && report.marks.length) {
@@ -898,17 +948,20 @@ function showTask(msg, isNarrator, me) {
   const drags = isNarrator && msg.phase === 'day' && report?.drags.length > 0, stop = drags || (isNarrator && !!msg.catGift);
   $('doneBtn').hidden = !(task?.mayStop || stop);
   $('winBtn').hidden = $('goonBtn').hidden = !isNarrator || !report?.win;
-  $('doneBtn').textContent = drags ? 'Mitreissen beenden' : stop ? 'Katze geht mit' : task?.duty === 'cat' ? 'Katze mitnehmen' : 'Fertig';
+  $('launchBtn').hidden = task?.duty !== 'strike';
+  $('launchBtn').disabled = task?.picked.length !== task?.need;
+  $('doneBtn').textContent = task?.duty === 'strike' ? 'Kein Luftschlag' : drags ? (report.drags.every((id) => player(id).role === 'carrier') ? 'Kein Luftschlag' : 'Mitreissen beenden') : stop ? 'Katze geht mit' : task?.duty === 'cat' ? 'Katze mitnehmen' : 'Fertig';
 }
 // Wen eine eigene Rolle nachts gewählt hat. Die Wirkung setzt der Erzähler selbst um.
 const marked = ([from, to]) => `${roleName(player(from)?.role)} wählt ${to.map((id) => player(id)?.name).join(', ')}`;
 
 $('healBtn').onclick = () => act('heal');
+$('launchBtn').onclick = () => act('launch');
 $('doneBtn').onclick = () => act('done');
 $('winBtn').onclick = () => act('win');
 $('goonBtn').onclick = () => act('goon');
 $('voteBtn').onclick = (e) => e.detail < 2 && act( // ein Doppelklick auf «Resultat zeigen» soll niemanden hinrichten
-  !room.poll ? 'vote' : { open: 'count', count: 'reveal', shown: 'execute' }[room.poll.stage]);
+  !room.poll ? 'vote' : { open: 'count', count: 'reveal', shown: room.poll.tie ? 'runoff' : 'execute' }[room.poll.stage]);
 $('resultBtn').onclick = () => act('results');
 $('recountBtn').onclick = () => act('count');
 
@@ -929,9 +982,7 @@ function markOf(id) {
   const { poll } = room;
   if (poll) {
     const ballots = (poll.now ?? poll.votes).filter(([, to]) => to === id), n = tally(poll, ballots);
-    // In der Stichwahl zeigt die Kachel den anderen noch die Stimmen der ersten Runde.
-    const label = !poll.now && ['open', 'count'].includes(poll.stage) ? '1. Runde: ' : '';
-    if (n) marks.push(`${label}${n === 1 ? '1 Stimme' : `${n} Stimmen`} (${ballots.map(([from]) => player(from)?.name + (from === poll.double ? ' ×2' : '')).join(', ')})`);
+    if (n) marks.push(`${n === 1 ? '1 Stimme' : `${n} Stimmen`} (${ballots.map(([from]) => player(from)?.name + (from === poll.double ? ' ×2' : '')).join(', ')})`);
   }
   if (report) {
     for (const [from, to] of report.marks) if (to.includes(id)) marks.push(`gewählt von ${roleName(player(from)?.role)}`);
@@ -953,7 +1004,7 @@ function markOf(id) {
 const GROUPS = [
   ['', ['villager']],
   ['Aktive Rollen', ['werewolf', 'zombie', 'seer', 'witch', 'doctor', 'cupid', 'goethe', 'digger', 'escort', 'gull', 'dove']], // handeln nachts
-  ['Passive Rollen', ['hunter', 'fool', 'mayor', 'croc', 'pawn']],
+  ['Passive Rollen', ['hunter', 'carrier', 'fool', 'mayor', 'croc', 'pawn']],
   ['Spezial-Rollen', [...CUSTOM, 'cat']],
 ];
 const ROLE_NOTE = { seer: 'Erfährt nur die Gesinnung einer Person, nie die Rolle.' };
@@ -1570,7 +1621,7 @@ function updateSeat(p, isNarrator, inGame) {
   el.dataset.role = cat ? 'cat' : p.role ?? 'unknown';
   el.classList.toggle('me', p.id === myId);
   el.classList.toggle('cam', p.cam);
-  el.classList.toggle('dead', !p.alive);
+  el.classList.toggle('dead', !p.alive && !raid?.held.has(p.id));
   el.classList.toggle('offline', !p.online);
   el.classList.toggle('awake', p.awake);
   seat.hidden = hiddenFromMe(p);
@@ -1658,10 +1709,12 @@ function updateSeat(p, isNarrator, inGame) {
 
 // Volle oder leere Gegenstände am linken Rand. Den Tipp dazu bekommt nur, wem sie gehören.
 function drawItems(seat, p) {
-  const key = JSON.stringify([p.items, room.design, p.id === myId]);
+  const docked = raid?.docked && raid.from === p.id; // die Jets sind noch nicht gestartet
+  const key = JSON.stringify([p.items, room.design, p.id === myId, docked]);
   if (seat.itemsKey === key) return;
   seat.itemsKey = key;
-  seat.items.replaceChildren(...Object.entries(p.items ?? {}).map(([item, full]) => {
+  seat.items.replaceChildren(...Object.entries(p.items ?? {}).map(([item, left]) => {
+    const full = left || docked;
     const el = make('div', 'item');
     el.dataset.item = item;
     el.classList.toggle('used', !full);

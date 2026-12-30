@@ -276,6 +276,21 @@ button:disabled { opacity: .5; cursor: default; }
 /* Abstand zu Flügel und Geweih in der Ecke */
 .items:has([data-item="arrow"]) { top: 15cqw; }
 .items:has([data-item="shot"]) { top: 13.5cqw; }
+/* Kampfjets des Flugzeugträgers. Sind sie abgeflogen, bleibt nur ihr Umriss. */
+.items:has([data-item="jet1"]) { top: 14.5cqw; }
+.item.item[data-item^="jet"] svg { height: 15.5cqw; }
+.item[data-item^="jet"] .drained { filter: grayscale(1) !important; opacity: .28; }
+/* Luftschlag, gezeichnet von strike.js. Alles liegt in einem Feld über den Kacheln, damit nichts die Seite verbreitert. */
+.raid { position: absolute; inset: -150px 0 -60px; z-index: 5; overflow: hidden; pointer-events: none; }
+.raid > * { position: absolute; left: 0; top: 150px; }
+.raid :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: contain; }
+.raid .jet { filter: drop-shadow(0 0 5px rgb(255 190 90 / .6)) drop-shadow(0 16px 8px rgb(0 0 0 / .5)); }
+.raid .bomb { filter: drop-shadow(0 8px 5px rgb(0 0 0 / .5)); }
+.raid .puff { border-radius: 50%; background: radial-gradient(closest-side, rgb(226 226 222 / .75), rgb(190 190 188 / 0)); }
+.raid .lock { filter: drop-shadow(0 0 5px #ff2a1c); }
+.raid .lock svg { overflow: visible; fill: none; stroke: #ff4a36; stroke-width: 3; stroke-linecap: round; }
+.raid .flash { border-radius: 50%; background: radial-gradient(closest-side, #fff, rgb(255 226 150 / .85) 35%, rgb(255 140 30 / 0)); }
+.burst[data-kind="blast"] { background: radial-gradient(ellipse, rgb(255 150 40 / .75), rgb(30 14 6 / .9) 75%); animation-duration: 1.6s; }
 /* Die Tränke der Hexe sitzen unter dem Hut. */
 .items:has([data-item="heal"], [data-item="poison"]) { top: 12.5cqw; }
 .item.item:is([data-item="heal"], [data-item="poison"]) svg { height: 15.6cqw; }
