@@ -150,6 +150,8 @@
 
 /* ---------- Eintritt ---------- */
 
+[data-design="finster"] #flags button { border: 2px solid transparent; border-image: none; border-radius: 3px; filter: saturate(.75); }
+[data-design="finster"] #flags button[aria-pressed="true"] { border-color: #c9a15a; filter: none; }
 [data-design="finster"] .preview { background: #0a0b0c; border-radius: 2px; }
 [data-design="finster"] #joinForm input { color: var(--ink); background: rgb(5 6 7 / .8); border-color: #594928; border-radius: 3px; }
 [data-design="finster"] #joinForm { background: rgb(12 13 15 / .88); border: 0 solid transparent; border-radius: 3px; border-image: url(finster/rahmen.webp) 19.5% 13.500% / 56px / 24px; margin-top: 18px; box-shadow: 0 14px 40px #000; }

@@ -226,17 +226,42 @@ function mediaError(err, what) {
   return tr`${what}: konnte nicht gestartet werden.`;
 }
 
+// Flaggen beim Eintritt: Sie gelten für die eigene Seite und für einen neuen Raum. Einen bestehenden Raum ändern sie nicht.
+const FLAGS = {
+  de: '<path d="M0 0h60v40H0z"/><path fill="#d00" d="M0 13.3h60V40H0z"/><path fill="#ffce00" d="M0 26.7h60V40H0z"/>',
+  en: '<path fill="#012169" d="M0 0h60v40H0z"/><path stroke="#fff" stroke-width="8" d="m0 0 60 40M60 0 0 40"/><path stroke="#c8102e" stroke-width="3" d="m0 0 60 40M60 0 0 40"/><path stroke="#fff" stroke-width="13" d="M30 0v40M0 20h60"/><path stroke="#c8102e" stroke-width="8" d="M30 0v40M0 20h60"/>',
+  fr: '<path fill="#fff" d="M0 0h60v40H0z"/><path fill="#000091" d="M0 0h20v40H0z"/><path fill="#e1000f" d="M40 0h20v40H40z"/>',
+  it: '<path fill="#fff" d="M0 0h60v40H0z"/><path fill="#009246" d="M0 0h20v40H0z"/><path fill="#ce2b37" d="M40 0h20v40H40z"/>',
+};
+for (const [key, name] of Object.entries(LANGS)) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.lang = key;
+  btn.title = btn.ariaLabel = name;
+  btn.innerHTML = `<svg viewBox="0 0 60 40" aria-hidden="true">${FLAGS[key]}</svg>`;
+  btn.onclick = () => {
+    localStorage.setItem('lang', key);
+    $('joinError').textContent = '';
+    setLang(key);
+  };
+  fix(btn, 'ariaPressed', () => String(lang === key));
+  $('flags').append(btn);
+}
+
+let mediaNotes = [];
+fix($('mediaNote'), 'textContent', () => [...new Set(mediaNotes.map((note) => note()))].join(' '));
 $('mediaBtn').onclick = async () => {
   $('mediaBtn').disabled = true;
+  mediaNotes = [];
   $('mediaNote').textContent = '';
   try {
     await capture({ video: VIDEO, audio: AUDIO });
   } catch {
     // Zusammen ging es nicht: einzeln versuchen, damit eines von beiden reicht.
-    const notes = [];
-    await capture({ audio: AUDIO }).catch((e) => notes.push(mediaError(e, tr('Mikrofon'))));
-    await capture({ video: VIDEO }).catch((e) => notes.push(mediaError(e, tr('Kamera'))));
-    $('mediaNote').textContent = [...new Set(notes)].join(' ');
+    mediaNotes = [];
+    await capture({ audio: AUDIO }).catch((e) => mediaNotes.push(() => mediaError(e, tr('Mikrofon'))));
+    await capture({ video: VIDEO }).catch((e) => mediaNotes.push(() => mediaError(e, tr('Kamera'))));
+    setLang(lang); // Hinweise anzeigen
   }
   $('mediaBtn').disabled = false;
   if (cam) {
@@ -244,7 +269,7 @@ $('mediaBtn').onclick = async () => {
     $('preview').hidden = false;
     $('mediaBtn').hidden = true;
   } else if (mic) {
-    $('mediaBtn').textContent = tr('Mikrofon ist an. Kamera nochmals versuchen');
+    fix($('mediaBtn'), 'textContent', 'Mikrofon ist an. Kamera nochmals versuchen');
   }
 };
 
