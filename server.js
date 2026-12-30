@@ -172,7 +172,7 @@ wss.on('connection', (ws, req) => {
     if (!code || !token) return;
     if (msg.watch) { watch(rooms.get(code), msg, token); return; }
     if (!name) return;
-    const target = rooms.get(code) ?? new Room(code);
+    const target = rooms.get(code) ?? new Room(code, msg.lang);
     const before = target.players.find((p) => p.token === token);
     const player = target.add({ name, token, send });
     if (typeof player === 'string') {

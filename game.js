@@ -17,6 +17,7 @@ const PACKS = { zombie: 'zombie', wolf: 'werewolf' };
 export const ROLES = ['villager', 'werewolf', 'zombie', ...SPECIALS];
 // Die Katze (settings.on.cat) wird niemandem zugeteilt, sie besucht jeden Morgen jemand anderen, siehe unten bei «Katze».
 export const DESIGNS = ['maerchen', 'finster', 'raben'];
+export const LANGS = ['de', 'en', 'fr', 'it']; // Texte dazu in public/words.js
 const SENTENCES = ['burn', 'hang']; // Verbrennen, Hängen
 const SIDES = ['good', 'evil', 'neutral'];
 const FIXED_SIDES = ['werewolf', 'zombie', 'digger', 'escort', 'pawn', 'doctor', 'fool', 'goethe', 'mayor', 'croc', 'villager']; // Gesinnung nicht wählbar
@@ -60,8 +61,9 @@ export function deck(settings, count) {
 }
 
 export class Room {
-  constructor(code) {
+  constructor(code, lang) {
     this.code = code;
+    this.lang = LANGS.includes(lang) ? lang : LANGS[0]; // für alle im Raum. Gehört nicht zu den Voreinstellungen.
     this.botsPlay = true; // false: Bots sitzen nur da (für Tests)
     this.players = []; // Reihenfolge = Sitzordnung
     this.nextId = 1;
@@ -318,8 +320,13 @@ export class Room {
     return false;
   }
 
-  configure({ mode, wolves, zombies, role, on, side, name, rules, icon, wakes, picks, voted, other, design, sentence, reveal, watch, seats, preset }) {
+  configure({ mode, wolves, zombies, role, on, side, name, rules, icon, wakes, picks, voted, other, design, sentence, reveal, watch, seats, preset, lang }) {
     const s = this.settings;
+    if (lang !== undefined) {
+      if (!LANGS.includes(lang)) return false;
+      this.lang = lang;
+      return true;
+    }
     if (preset !== undefined) return this.load(preset);
     if (seats !== undefined) { // nur bei offenem Raum, Bots machen Platz, Leute nicht
       if (this.ready || !Number.isInteger(seats) || seats < Math.max(MIN_PLAYERS - 1, this.people) || seats >= MAX_PLAYERS) return false;
@@ -1160,7 +1167,7 @@ export class Room {
       strike: this.strike && { from: this.idOf(this.strike.from), to: this.ids(this.strike.to), also: this.ids(this.strike.also) },
       poll: this.poll(boss),
       custom: this.phase !== 'lobby' ? this.settings.custom[viewer.role] ?? null : null, // eigene Rolle mit freiem Namen
-      design: this.settings.design, sentence: this.settings.sentence,
+      lang: this.lang, design: this.settings.design, sentence: this.settings.sentence,
       won: this.won, mode: this.settings.mode, turned: !!viewer.key && viewer.key === this.turned,
       rhymer: this.rhymer, quill: this.quill(viewer),
       risen: this.phase === 'day' ? this.ids(this.risen) : [],
