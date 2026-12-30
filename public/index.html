@@ -89,7 +89,8 @@
 <dialog id="settings" class="sheet" aria-labelledby="setTitle">
   <div class="top">
     <h2 id="setTitle">Einstellungen</h2>
-    <div class="acts"><button type="button" class="primary" id="setDeal">Zufällig verteilen</button><button type="button" class="x" data-close aria-label="Schliessen" title="Schliessen">✕</button></div>
+    <div class="acts"><button type="button" class="x" data-close aria-label="Schliessen" title="Schliessen">✕</button></div>
+    <div class="acts left"><select id="setDesign" aria-label="Design" title="Design"><option value="finster">Finsterwald</option><option value="raben">Rabennacht</option><option value="maerchen">Märchendorf</option></select><button type="button" class="primary" id="setDeal">Zufällig verteilen</button></div>
   </div>
   <p id="setNote" class="note" role="status"></p>
   <div class="body">
@@ -99,14 +100,13 @@
     <p id="presetNote" class="note" role="status"></p>
   </div>
   <div class="more"><label><span id="seatsText"></span> <select id="setSeats"></select></label></div>
-  <section id="setRows" aria-labelledby="rolesTitle">
-    <div class="line head"><h3 id="rolesTitle">Rollen</h3><span class="count">Anzahl</span><span class="sides">Gesinnung</span></div>
-  </section>
   <div class="more">
-    <label>Design <select id="setDesign"><option value="finster">Finsterwald</option><option value="raben">Rabennacht</option><option value="maerchen">Märchendorf</option></select></label>
     <label>Rollen am Ende aufdecken <input type="checkbox" id="setReveal"></label>
     <label>Zuschauer sehen <select id="setWatch"><option value="all">alles wie der Erzähler</option><option value="sleep">wie schlafende Spieler</option></select></label>
   </div>
+  <section id="setRows" aria-labelledby="rolesTitle">
+    <div class="line head"><h3 id="rolesTitle">Rollen</h3><span class="count">Anzahl</span><span class="sides">Gesinnung</span></div>
+  </section>
   </div>
 </dialog>
 

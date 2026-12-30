@@ -379,6 +379,12 @@ footer { position: relative; z-index: 6; flex: none; min-height: var(--foot); pa
 .sheet .top { display: flex; align-items: center; gap: 10px; }
 .sheet .top h2 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .acts { display: flex; gap: 8px; }
+/* Oben links Design und Verteilen, rechts Schliessen, der Titel darunter */
+#settings .top { flex-wrap: wrap; }
+#settings .top h2 { order: 1; flex: 1 0 100%; }
+#settings .top .acts { margin-left: auto; }
+#settings .top .left { order: -1; align-items: center; margin-left: 0; }
+#settings #setDesign { min-height: 38px; font-weight: 600; }
 .acts button { min-height: 38px; }
 .sheet .x { min-width: 42px; padding: 0; font-weight: 700; }
 .sheet .body { flex: 0 1 auto; min-height: 0; margin-top: 8px; padding-bottom: 14px; overflow: auto; }
@@ -457,6 +463,9 @@ footer { position: relative; z-index: 6; flex: none; min-height: var(--foot); pa
   #setRows .wide .count label { gap: 0; font-size: 0; }
   .sheet .top { flex-wrap: wrap; }
   .sheet .top h2 { flex: 1 1 auto; }
+  #settings .top :is(button, select) { font-size: 14px; }
+  #settings .top { column-gap: 6px; }
+  #settings #setDeal { padding: 0 8px; }
   #setRows .wide .sides { white-space: nowrap; }
   #iconList:popover-open { grid-template-columns: repeat(4, 1fr); }
   #settings .presets label { flex-direction: column; align-items: stretch; gap: 2px; margin-bottom: 8px; }
