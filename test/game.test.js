@@ -893,7 +893,7 @@ test('Voreinstellung: lädt alles, prüft jeden Wert, null stellt den Standard h
   assert.equal(load(n, 'x'), false);
   room.act(n.id, { do: 'ready' }); room.act(n.id, { do: 'deal' });
   assert.equal(load(n, null), true);
-  standard.on.mayor = false; standard.mode = 'zombie';
+  standard.on.mayor = false;
   assert.deepEqual([room.settings, room.dealt, a.role], [standard, false, null]);
   room.act(n.id, { do: 'deal' }); room.act(n.id, { do: 'start' });
   assert.equal(load(n, null), false);
@@ -1221,10 +1221,11 @@ test('Möwe und Taube: eigene Treffer, jede gewinnt allein', () => {
   assert.equal(room.winner(), 'dove');
 });
 
-test('Spielmodus: Zombies oder Werwölfe, nie beide, Standard ist Zombie', () => {
+test('Spielmodus: Zombies oder Werwölfe, nie beide, Standard ist Werwolf', () => {
   const room = new Room('T'), [n, ...p] = Array.from({ length: 11 }, (_, i) => room.add({ name: 'S' + i, token: 't' + i })), tell = (what, x) => room.act(n.id, { do: what, ...x });
   const roles = () => p.map((x) => x.role);
-  assert.deepEqual([room.settings.mode, room.view(p[0]).guide.roles.slice(0, 2)], ['zombie', ['villager', 'zombie']]);
+  assert.deepEqual([room.settings.mode, room.view(p[0]).guide.roles.slice(0, 2)], ['wolf', ['villager', 'werewolf']]);
+  tell('config', { mode: 'zombie' }); assert.deepEqual(room.view(p[0]).guide.roles.slice(0, 2), ['villager', 'zombie']);
   assert.deepEqual([tell('config', { mode: 'beide' }), tell('config', { mode: '__proto__' }), tell('config', { zombies: 0 }), tell('config', { zombies: 5 }), tell('config', { zombies: 3 })], [false, false, false, false, true]);
   tell('ready'); tell('deal');
   assert.deepEqual([count(roles(), 'zombie'), count(roles(), 'werewolf')], [3, 0]);
@@ -1233,9 +1234,9 @@ test('Spielmodus: Zombies oder Werwölfe, nie beide, Standard ist Zombie', () =>
   assert.equal(tell('config', { mode: 'wolf' }), true);
   assert.deepEqual([room.dealt, v.role], [false, null]);
   tell('deal'); assert.deepEqual([count(roles(), 'zombie'), count(roles(), 'werewolf')], [0, 2]);
-  const mine = structuredClone(room.settings); tell('config', { preset: null }); assert.equal(room.settings.mode, 'zombie');
-  tell('config', { preset: mine }); assert.deepEqual(room.settings, mine);
-  tell('config', { preset: null }); tell('config', { preset: { wolves: 3 } }); // gesichert, bevor es die Modi gab
+  tell('config', { mode: 'zombie' });
+  const mine = structuredClone(room.settings); tell('config', { preset: null }); assert.equal(room.settings.mode, 'wolf');
+  tell('config', { preset: mine }); assert.deepEqual(room.settings, mine); tell('config', { preset: { wolves: 3 } }); // gesichert, bevor es die Modi gab
   assert.deepEqual([room.settings.mode, room.settings.wolves], ['wolf', 3]);
 });
 
