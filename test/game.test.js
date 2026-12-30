@@ -422,7 +422,12 @@ test('Abstimmung: nicht vor Nacht 1, danach Pflicht, geheim bis zur Bestätigung
   assert.ok(!JSON.stringify(room.view(p[3]).poll).includes('leaders'));
   assert.deepEqual(room.view(n).poll.leaders, [p[7].id]);
   assert.equal(p[7].alive, true);
-  tell('reveal');
+  assert.equal(tell('execute'), false);
+  tell('reveal'); // Stimmen für alle, das Todesurteil löst der Erzähler danach aus
+  assert.deepEqual([p[7].alive, room.view(p[3]).poll.stage, room.view(p[3]).poll.votes.length, room.view(p[3]).poll.out, room.view(p[3]).poll.verdict, room.view(n).poll.verdict], [true, 'shown', 3, null, undefined, p[7].id]);
+  assert.deepEqual([tell('phase'), tell('count'), tell('reveal'), pick(p[3], p[0]), room.act(p[3].id, { do: 'execute' })], [false, false, false, false, false]);
+  assert.equal(tell('execute'), true);
+  assert.equal(tell('execute'), false);
   assert.equal(p[7].alive, false);
   assert.deepEqual([room.view(p[3]).poll.out, room.view(p[3]).poll.votes.length], [p[7].id, 3]);
   assert.equal(tell('vote'), false);
@@ -437,6 +442,28 @@ test('Abstimmung: nicht vor Nacht 1, danach Pflicht, geheim bis zur Bestätigung
   assert.equal(room.vote, null);
 });
 
+test('Abstimmung: Zuschauer mit voller Sicht sehen die Stimmen auch erst nach der Freigabe', () => {
+  const { room, n, p, tell, pick } = game(...ALL), w = room.watch({ code: room.watchCode, token: 'z' });
+  tell('phase'); tell('phase'); tell('vote'); pick(p[0], p[7]);
+  assert.ok(room.view(w).report);
+  for (const stage of ['open', 'count']) {
+    const { poll } = room.view(w);
+    assert.deepEqual([poll.stage, poll.votes, poll.now, poll.leaders, poll.missing, poll.choice], [stage, [], undefined, undefined, undefined, undefined]);
+    if (stage === 'open') tell('count');
+  }
+  tell('reveal'); assert.deepEqual([room.view(w).poll.votes.length, room.view(w).poll.verdict], [1, undefined]);
+  tell('execute'); assert.equal(room.view(w).poll.out, p[7].id);
+});
+
+test('Göthe: Feder steckt bis zur nächsten Nacht beim Ziel, nachts sieht das nur er und wer alles sieht', () => {
+  const { room, n, p, tell, wake, pick } = game('werewolf', 'goethe', 'seer', 'villager', 'villager', 'villager', 'villager'), at = (x) => room.view(x).quill;
+  tell('phase'); wake('goethe'); pick(p[1], p[3]);
+  assert.deepEqual([at(p[1]), at(n), at(p[3]), at(p[4])], [p[3].id, p[3].id, null, null]);
+  wake('werewolf'); assert.equal(at(p[1]), p[3].id); // auch wenn er wieder schläft
+  tell('phase'); assert.deepEqual([at(p[1]), at(n), at(p[3]), at(p[4])], Array(4).fill(p[3].id));
+  room.vote = { stage: 'done' }; tell('phase'); assert.deepEqual([at(p[1]), at(n), at(p[4])], [null, null, null]);
+});
+
 test('Abstimmung: Gleichstand gibt Stichwahl, danach oder ohne Stimmen entscheidet der Erzähler', () => {
   const { room, n, p, tell, pick } = game(...ALL);
   tell('phase'); tell('phase'); tell('vote');
@@ -449,12 +476,12 @@ test('Abstimmung: Gleichstand gibt Stichwahl, danach oder ohne Stimmen entscheid
   assert.equal(tell('reveal'), false);
   assert.equal(pick(n, p[5]), false);
   assert.equal(pick(n, p[6]), true);
-  assert.equal(tell('reveal'), true);
+  assert.equal(tell('reveal'), true); tell('execute');
   assert.deepEqual([p[6].alive, p[7].alive], [false, true]);
   tell('phase'); tell('phase'); tell('vote'); tell('count');
   assert.equal(tell('reveal'), false);
   assert.equal(tell('results'), false);
-  pick(n, p[7]); tell('reveal');
+  pick(n, p[7]); tell('reveal'); tell('execute');
   assert.equal(tell('results'), false); // ohne Stimmen gibt es nichts auszublenden
   assert.equal(p[7].alive, false);
 });
@@ -480,7 +507,7 @@ test('Eigene Rollen: Name nötig, Mitreissen je nach Todesart, früher aufhören
   assert.ok(!JSON.stringify(rest).includes('Goethe'));
   tell('phase');
   assert.deepEqual(room.steps(), ['custom1', 'werewolf']);
-  tell('phase'); tell('vote'); pick(p[4], p[0]); tell('count'); tell('reveal');
+  tell('phase'); tell('vote'); pick(p[4], p[0]); tell('count'); tell('reveal'); tell('execute');
   assert.equal(room.view(p[0]).task.left, 2);
   pick(p[0], p[1]);
   assert.equal(room.view(p[1]).task.duty, 'drag');
@@ -619,7 +646,7 @@ test('Gegenstände: nur für die Person selbst und den Erzähler, leer nach dem 
   assert.deepEqual(items(p[4], 4), { shot: false });
 });
 
-const banish = (g, i) => { g.tell('vote'); g.p.filter((x) => x.alive && x !== g.p[i]).forEach((x) => g.pick(x, g.p[i])); g.tell('count'); g.tell('reveal'); };
+const banish = (g, i) => { g.tell('vote'); g.p.filter((x) => x.alive && x !== g.p[i]).forEach((x) => g.pick(x, g.p[i])); g.tell('count'); g.tell('reveal'); g.tell('execute'); };
 
 test('Narr: gewinnt nur, wenn er nach der ersten Abstimmung hingerichtet wird', () => {
   const roles = ['werewolf', 'fool', 'seer', 'villager', 'villager', 'villager', 'villager'];
@@ -795,7 +822,7 @@ test('Bürgermeister: aus und fest gut, zählt erst nach dem Aufdecken doppelt',
   assert.equal(roleSeen(room, a, w), null);
   assert.deepEqual([room.view(a).mayor, room.view(m).canGoPublic], [m.id, false]);
   assert.deepEqual(room.leaders(), [w.key]);
-  tell('count'); tell('reveal');
+  tell('count'); tell('reveal'); tell('execute');
   assert.equal(w.alive, false);
   assert.equal(room.view(a).poll.double, m.id);
   tell('end');
@@ -812,7 +839,7 @@ test('Bürgermeister: Aufdecken nach der ersten Runde ändert deren Stimmen nich
   assert.equal(room.view(room.byKey(room.players[0].key)).poll.double, m.id);
   pick(m, w); pick(w, m); pick(a, m); // 2 zu 2
   assert.equal(room.leaders().length, 2);
-  pick(b, w); tell('count'); tell('reveal');
+  pick(b, w); tell('count'); tell('reveal'); tell('execute');
   assert.equal(room.vote.out, w.key);
 });
 
@@ -1048,6 +1075,7 @@ test('Bots: 1500 zufällige Partien lassen sich bis zum Sieg durchspielen', () =
       if (room.canDusk) assert.ok(tell('phase'));
       else if (!room.vote) assert.ok(tell('vote'));
       else if (room.vote.stage === 'open') assert.ok(tell('count'));
+      else if (room.vote.stage === 'shown') assert.ok(tell('execute'));
       else { const open = room.open(); if (open.length) room.act(n.id, { do: 'pick', id: room.idOf(pickOne(open)) }); assert.ok(tell('reveal')); }
     }
     wins.add(room.won);
@@ -1073,7 +1101,7 @@ test('Katze: kommt am ersten Morgen, zieht jeden Morgen weiter, alle sehen sie',
     assert.equal(room.view(p.find((x) => x.key !== first)).players.find((x) => x.id === room.idOf(first)).role, null);
     tell('vote'); tell('count');
     const out = p.find((x) => x.key !== first && x.role === 'villager') ?? p.find((x) => x.key !== first && !['hunter', 'cupid'].includes(x.role));
-    room.act(n.id, { do: 'pick', id: out.id }); tell('reveal'); tell('phase');
+    room.act(n.id, { do: 'pick', id: out.id }); tell('reveal'); tell('execute'); tell('phase');
     assert.equal(room.catKey, first);
     tell('phase');
     assert.notEqual(room.catKey, first);
@@ -1105,7 +1133,7 @@ test('Katze: keine Stimme und keine Fähigkeit, der Aufruf geht zum Schein weite
   assert.equal(room.view(p[1]).task, null);
   assert.ok(!room.view(n).poll.missing.includes(p[1].id));
   giveCat(g, 5); assert.equal(room.goPublic(p[5]), false); giveCat(g, 1);
-  pick(p[2], p[6]); tell('count'); tell('reveal'); tell('phase');
+  pick(p[2], p[6]); tell('count'); tell('reveal'); tell('execute'); tell('phase');
   assert.ok(room.steps().includes('seer'));
   assert.equal(wake('seer'), true);
   assert.deepEqual([p[1].awake, room.current, pick(p[1], p[3])], [null, 'seer', false]);
@@ -1366,7 +1394,7 @@ test('Bauernopfer: stirbt beim Gleichstand der Stichwahl, auch ohne selbst zur W
   const g = game('werewolf', 'pawn', 'villager', 'villager', 'villager', 'villager', 'villager'), { room, n, p, tell } = g;
   tell('phase'); tell('phase'); tie(g, p[2], p[3]);
   assert.deepEqual([room.view(n).poll.scapegoat, room.view(n).poll.mustChoose, room.view(p[4]).poll.scapegoat], [p[1].id, false, undefined]);
-  assert.equal(tell('reveal'), true);
+  assert.equal(tell('reveal'), true); assert.equal(room.view(n).poll.scapegoat, true); tell('execute');
   assert.deepEqual([p[1].alive, p[2].alive, p[3].alive, room.view(p[4]).poll.goat], [false, true, true, true]);
   tell('phase'); tell('phase'); tie(g, p[2], p[3]);
   assert.equal(tell('reveal'), false); // ohne Bauernopfer entscheidet wieder der Erzähler
@@ -1376,7 +1404,7 @@ test('Bauernopfer: stirbt beim Gleichstand der Stichwahl, auch ohne selbst zur W
   assert.equal(none.tell('reveal'), false); // ohne Stimmen auch
   const cat = game('werewolf', 'pawn', 'villager', 'villager', 'villager', 'villager', 'villager');
   cat.tell('phase'); cat.tell('phase'); cat.room.catKey = cat.p[1].key; tie(cat, cat.p[2], cat.p[3]);
-  assert.equal(cat.tell('reveal'), true); // die Katze schützt es nicht, darf aber weitergegeben werden
+  assert.equal(cat.tell('reveal') && cat.tell('execute'), true); // die Katze schützt es nicht, darf aber weitergegeben werden
   assert.deepEqual([cat.p[1].alive, cat.room.duty(cat.p[1])], [false, 'cat']);
   assert.equal(cat.pick(cat.p[1], cat.p[4]), true); assert.equal(cat.room.catKey, cat.p[4].key);
 });
