@@ -12,7 +12,7 @@ Der Zuschauer ist evtl. für eine Aufnahme beim Streamen geeignet.
 
 ## Sprachen
 
-Das Spiel gibt es auf Deutsch, Englisch, Französisch und Italienisch. Der Erzähler wählt die Sprache bis zum Start in den Einstellungen, sie gilt sofort für alle im Raum, auch für Zuschauer. Ein neuer Raum beginnt in der Sprache, die der Erzähler zuletzt gewählt hat, sonst in der seines Browsers. Selbst geschriebene Namen und Regeln eigener Rollen werden nicht übersetzt. Eine Voreinstellung zu laden ändert die Sprache nicht.
+Das Spiel gibt es auf Deutsch, Englisch, Französisch und Italienisch. Der Erzähler wählt die Sprache bis zum Start in den Einstellungen, sie gilt sofort für alle im Raum, auch für Zuschauer. Auf der Eintrittsseite wählt jeder die Sprache mit einer der vier Flaggen, der Browser merkt sie sich. Ein neuer Raum beginnt in der Sprache der Person, die ihn eröffnet. Ohne eigene Wahl gilt die Sprache des Browsers. Wer einem bestehenden Raum beitritt, sieht ihn in dessen Sprache. Selbst geschriebene Namen und Regeln eigener Rollen werden nicht übersetzt. Eine Voreinstellung zu laden ändert die Sprache nicht.
 
 Alle Texte stehen in `public/words.js`, je Zeile der deutsche Text und seine Übersetzungen. `npm test` meldet, wenn eine fehlt. Für eine weitere Sprache kommt dort eine Spalte dazu, dazu ein Eintrag in `public/i18n.js` (`LANGS` und `COLUMN`) und in `game.js` (`LANGS`).
 
